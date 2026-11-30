@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The picture rules of tools/check.py: every plugin folder has screenshot.png, and the store's
-owner may add or replace the picture of any plugin without a new version (AGENTS.md sections 1
-and 9). Run: python3 tools/tests/test_pictures.py"""
+"""The picture rules of tools/check.py: every plugin folder has screenshot.png in the one size the
+rule book names, and the store's owner may add or replace the picture of any plugin without a
+new version (AGENTS.md sections 1 and 9). Run: python3 tools/tests/test_pictures.py"""
 import json
 import pathlib
 import subprocess
@@ -14,9 +14,24 @@ OWNER = __import__("check").STORE_OWNER
 BASE = {"id": "probe", "version": "1.0.0", "api": 1, "layer": "light", "name": {"en": "Probe"},
         "description": {"en": "A test."}, "author": "someone", "minPecoFence": "0.5.0", "permissions": {}}
 MAIN = "pf.on('start', () => pf.show({ rows: [{ text: 'hi' }] }));\n"
-PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
-                    "1f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082")
+PNG = None  # set below: a picture of the size the rule book names
 failed = 0
+
+
+def png(width, height):
+    """A PNG file of this size, all transparent."""
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    rows = b"".join(b"\0" + bytes(4 * width) for _ in range(height))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+SIZE = __import__("check").picture_size()
+PNG = png(*SIZE)
 
 
 def git(repo, *args):
@@ -77,6 +92,10 @@ case("the author replaces the picture with a new version", "PASS", "someone", Tr
 case("the owner changes the picture and the code: the usual rules", "must be higher than 1.0.0", OWNER, True, picture_and_code)
 case("the owner changes another author's code with a new version: refused", "only someone can change this plugin", OWNER, True,
      lambda root: (picture_and_code(root), raised(root)))
+case("a picture of another size fails", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", OWNER, True,
+     lambda root: (root / "screenshot.png").write_bytes(png(320, 360)))
+case("a picture of the right ratio in another size fails too", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", "someone", True,
+     lambda root: ((root / "screenshot.png").write_bytes(png(SIZE[0] * 2, SIZE[1] * 2)), raised(root)))
 case("a picture that is no PNG file fails", "is not a png file", OWNER, True,
      lambda root: (root / "screenshot.png").write_bytes(b"GIF89a"))
 print("all passed" if not failed else f"{failed} failed")

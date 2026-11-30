@@ -24,13 +24,14 @@ A plugin is one folder `plugins/<id>/`. It comes in one of two layers:
 Choose `light` unless the plugin needs free drawing, animation or a whole page of its own: a light
 plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
 
-- Every folder has `screenshot.png`: one picture of the plugin's fence in use, a PNG of at most
-  300 KB. A new plugin and every new version of a plugin must have it. Show what a user sees, the
-  fence with content in it, and nothing personal (no real names, mail addresses, tokens or
-  addresses of your network). PecoFence versions that show pictures in their plugin list use it;
-  older ones skip the file.
-  <!-- PICTURE-SIZE: the sentence about the picture's size in pixels and its ratio goes here once
-  the card form of PecoFence's plugin list is settled (tools/check.py has the same marker). -->
+- Every folder has `screenshot.png`: one picture of the plugin's fence in use, a PNG of exactly
+  640 x 400 px (16:10) and at most 300 KB. (This sentence is the one place of the size:
+  `tools/check.py` reads the numbers from it.) A new plugin and every new version of a plugin
+  must have it. The picture shows the fence and nothing else: no desktop around it, no other
+  window, no pointer. Show what a user sees, the fence with content in it that still reads when
+  the picture is small (PecoFence's plugin list shows it about 180 px wide), and nothing personal
+  (no real names, mail addresses, tokens or addresses of your network). PecoFence versions that
+  show pictures in their plugin list use it; older ones skip the file.
 - `<id>`: lower-case letters, digits and `-`, 3 to 40 characters, never changed after it is merged.
 - Sizes: `plugin.json` and `README.md` at most 64 KB, `main.js` at most 512 KB (PecoFence 0.5.1 measured that a larger one does not start in the 8 MB engine), any other file at
   most 5 MB, the whole folder at most 20 MB and 500 files. A plugin past the sizes of interface 2
@@ -613,7 +614,8 @@ weather every 30 minutes, a computer's state every 2 to 5 seconds.
 5. Look at it in the light and dark theme, in a narrow (300 px) and a wide fence, in English and
    Chinese.
 6. Take the picture for `screenshot.png` (section 1): the fence with content in it, cut to the
-   fence's rectangle.
+   fence's rectangle, in the size section 1 names. A fence of 400 x 250 px at 100 % scale has the
+   ratio; at 160 % scale it is the size itself.
 
 ## 8. Self-check before the pull request
 

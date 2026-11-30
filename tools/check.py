@@ -14,6 +14,7 @@ import json
 import math
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 
@@ -21,8 +22,6 @@ API = 3
 # The store's owner: the one account that may add or replace any plugin's screenshot.png without
 # a new version (AGENTS.md section 9).
 STORE_OWNER = "DayuanJiang"
-# PICTURE-SIZE: the check of screenshot.png's size in pixels and its ratio goes into check_files
-# once the card form of PecoFence's plugin list is settled (AGENTS.md section 1 has the same marker).
 # The first PecoFence that knows interface 3 (API3_RELEASE in PecoFence's plugins.rs).
 API3_RELEASE = "0.5.1"
 LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"}
@@ -218,6 +217,18 @@ def texts_ok(value, field, max_len):
             fail(f"{field}.{lang} is not a text of at most {max_len} characters")
 
 
+def picture_size():
+    """The one size of screenshot.png as (width, height), read from the rule book's sentence about
+    the file (AGENTS.md section 1), so that the size is written in one place; None when the
+    sentence is not found."""
+    try:
+        rules = (pathlib.Path(__file__).resolve().parent.parent / "AGENTS.md").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"`screenshot\.png`:[^.]*?\b(\d+) x (\d+) px", rules)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def check_files(root, layer):
     """AGENTS.md section 1: the folder's files, their names, sizes and encoding."""
     files, total, lower = {}, 0, set()
@@ -265,6 +276,15 @@ def check_files(root, layer):
                 fail(f"{rel} is not UTF-8 ({e.reason} at byte {e.start})")
         elif ext in MAGIC and not data.startswith(MAGIC[ext]):
             fail(f"{rel} is not a {ext[1:]} file")
+    shot = files.get("screenshot.png", b"")
+    if shot.startswith(MAGIC[".png"]):
+        # A PNG file starts with its IHDR chunk: the width and the height are its first two numbers.
+        want, size = picture_size(), struct.unpack(">II", shot[16:24]) if shot[12:16] == b"IHDR" and len(shot) >= 24 else None
+        if not want:
+            fail("tools/check.py found no picture size in AGENTS.md section 1 (the sentence about screenshot.png)")
+        elif size != want:
+            fail(f"screenshot.png is {size[0]} x {size[1]} px: the store's pictures are {want[0]} x {want[1]} px (AGENTS.md section 1)"
+                 if size else "screenshot.png has no readable size")
     need = ["plugin.json", "README.md", "main.js" if layer == "light" else "index.html", "screenshot.png"]
     for name in need:
         if name not in files:
