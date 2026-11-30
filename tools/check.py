@@ -3,7 +3,7 @@
 
 Usage: python3 tools/check.py plugins/<id> [--base <git ref>] [--pr-author <login>]
        python3 tools/check.py --pictures --base <git ref> --pr-author <login>   (the store owner's pull request
-                                         that only adds or replaces screenshot.png of several plugins)
+                                         that only adds or replaces pictures, more than one file)
        (--base: the plugin as the target branch has it, for the rules of an update; run it in the clone)
        python3 tools/check.py --libraries   (libraries.json, for a pull request that changes only it)
 Prints one line per finding and ends with "RESULT: PASS" or "RESULT: FAIL" (exit code 0 or 1).
@@ -21,9 +21,11 @@ import subprocess
 import sys
 
 API = 3
-# The store's owner: the one account that may add or replace any plugin's screenshot.png without
-# a new version (AGENTS.md section 9).
+# The store's owner: the one account that may add or replace any plugin's pictures without a new
+# version (AGENTS.md section 9).
 STORE_OWNER = "DayuanJiang"
+# A plugin's two pictures: English content (the default) and Chinese content (AGENTS.md section 1).
+PICTURES = ("screenshot.png", "screenshot.zh.png")
 # The first PecoFence that knows interface 3 (API3_RELEASE in PecoFence's plugins.rs).
 API3_RELEASE = "0.5.1"
 LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"}
@@ -62,7 +64,8 @@ REFUSED_PORTS = {22, 23, 135, 139, 445, 2375, 2376, 3389, 4444, 5037, 5555, 5900
 # This computer by name, as PecoFence tells a loopback address (plugins.rs, local_class).
 LOOPBACK = re.compile(r"localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}")
 SETTING_TYPES = {"text", "number", "switch", "choice", "secret", "device"}
-SIZES = {"plugin.json": 64 << 10, "README.md": 64 << 10, "main.js": 200 << 10, "screenshot.png": 300 << 10}
+SIZES = {"plugin.json": 64 << 10, "README.md": 64 << 10, "main.js": 200 << 10, "screenshot.png": 300 << 10,
+         "screenshot.zh.png": 300 << 10}
 OTHER_SIZE, TOTAL_SIZE, MAX_FILES = 1 << 20, 5 << 20, 100
 # Interface 3's sizes (PecoFence's FILES, OTHER_SIZE, MAX_FILES, MAX_TOTAL from 0.5.1); the ones
 # above are interface 2's, which PecoFence 0.5.0 keeps to.
@@ -220,14 +223,14 @@ def texts_ok(value, field, max_len):
 
 
 def picture_size():
-    """The one size of screenshot.png as (width, height), read from the rule book's sentence about
+    """The one size of a plugin's pictures as (width, height), read from the rule book's sentence about
     the file (AGENTS.md section 1), so that the size is written in one place; None when the
     sentence is not found."""
     try:
         rules = (pathlib.Path(__file__).resolve().parent.parent / "AGENTS.md").read_text(encoding="utf-8")
     except OSError:
         return None
-    m = re.search(r"`screenshot\.png`:[^.]*?\b(\d+) x (\d+) px", rules)
+    m = re.search(r"two pictures of the plugin's fence in use, each a PNG of exactly (\d+) x (\d+) px", rules)
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
@@ -236,14 +239,14 @@ def check_picture_size(rel, shot):
     IHDR chunk: the width and the height are its first two numbers."""
     want, size = picture_size(), struct.unpack(">II", shot[16:24]) if shot[12:16] == b"IHDR" and len(shot) >= 24 else None
     if not want:
-        fail("tools/check.py found no picture size in AGENTS.md section 1 (the sentence about screenshot.png)")
+        fail("tools/check.py found no picture size in AGENTS.md section 1 (the sentence about the two pictures)")
     elif size != want:
         fail(f"{rel} is {size[0]} x {size[1]} px: the store's pictures are {want[0]} x {want[1]} px (AGENTS.md section 1)"
              if size else f"{rel} has no readable size")
 
 
 def check_pictures(base, pr_author):
-    """A pull request that only adds or replaces screenshot.png, in any number of plugin folders: the
+    """A pull request that only adds or replaces pictures, in any number of plugin folders: the
     store's owner's way to give plugins their pictures in one go (AGENTS.md section 9)."""
     changed = subprocess.run(["git", "diff", "--name-status", "--no-renames", base], capture_output=True, text=True).stdout
     changed = [line.split("\t") for line in changed.split("\n") if line]
@@ -255,9 +258,9 @@ def check_pictures(base, pr_author):
         fail(f"pictures of several plugins in one pull request are for the store's owner ({STORE_OWNER}); "
              f"this one is by {pr_author or 'nobody named (--pr-author)'}")
     for status, path in changed:
-        m = re.fullmatch(r"plugins/([a-z0-9-]{3,40})/screenshot\.png", path)
+        m = re.fullmatch(r"plugins/([a-z0-9-]{3,40})/screenshot(\.zh)?\.png", path)
         if not m or status not in ("A", "M"):
-            fail(f"{path}: this pull request may only add or replace plugins/<id>/screenshot.png")
+            fail(f"{path}: this pull request may only add or replace plugins/<id>/screenshot.png and screenshot.zh.png")
             continue
         if subprocess.run(["git", "cat-file", "-e", f"{base}:plugins/{m.group(1)}/plugin.json"], capture_output=True).returncode:
             fail(f"{path}: {m.group(1)} is no plugin of the store yet (a new plugin brings its picture in its own pull request)")
@@ -299,11 +302,11 @@ def check_files(root, layer):
             lower.add(rel.lower())
             files[rel] = path.read_bytes()
             total += len(files[rel])
-    light = {"plugin.json", "main.js", "README.md", "screenshot.png"}
+    light = {"plugin.json", "main.js", "README.md", *PICTURES}
     for rel, data in files.items():
         ext = pathlib.PurePosixPath(rel).suffix.lower()
         if layer == "light" and rel not in light:
-            fail(f"{rel}: a light plugin has only plugin.json, main.js, README.md and screenshot.png")
+            fail(f"{rel}: a light plugin has only plugin.json, main.js, README.md, screenshot.png and screenshot.zh.png")
             continue
         if layer == "web" and rel not in SIZES and ext not in WEB_EXT:
             fail(f"{rel}: a web plugin's files are {', '.join(sorted(WEB_EXT))} (AGENTS.md section 1)")
@@ -321,12 +324,13 @@ def check_files(root, layer):
                 fail(f"{rel} is not UTF-8 ({e.reason} at byte {e.start})")
         elif ext in MAGIC and not data.startswith(MAGIC[ext]):
             fail(f"{rel} is not a {ext[1:]} file")
-    if files.get("screenshot.png", b"").startswith(MAGIC[".png"]):
-        check_picture_size("screenshot.png", files["screenshot.png"])
-    need = ["plugin.json", "README.md", "main.js" if layer == "light" else "index.html", "screenshot.png"]
+    for name in PICTURES:
+        if files.get(name, b"").startswith(MAGIC[".png"]):
+            check_picture_size(name, files[name])
+    need = ["plugin.json", "README.md", "main.js" if layer == "light" else "index.html", *PICTURES]
     for name in need:
         if name not in files:
-            fail(f"missing {name}" + (": one picture of the fence in use (AGENTS.md section 1)" if name == "screenshot.png" else ""))
+            fail(f"missing {name}" + (": a picture of the fence in use, English and Chinese (AGENTS.md section 1)" if name in PICTURES else ""))
     if len(files) > MAX_FILES3 or total > TOTAL_SIZE3:
         fail(f"{len(files)} files, {total} bytes: at most {MAX_FILES3} files and {TOTAL_SIZE3} bytes")
     elif len(files) > MAX_FILES or total > TOTAL_SIZE:
@@ -585,11 +589,12 @@ def check_update(m, pid, base, pr_author):
     new = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--", f"plugins/{pid}"],
                          capture_output=True, text=True).stdout.split("\n")
     changed += [["A", path] for path in new if path]
-    if changed and all(path == f"plugins/{pid}/screenshot.png" and status in ("A", "M") for status, path in changed):
+    mine = [f"plugins/{pid}/{name}" for name in PICTURES]
+    if changed and all(path in mine and status in ("A", "M") for status, path in changed):
         if pr_author == STORE_OWNER:
-            print(f"PASS: only screenshot.png changes, by the store's owner: the version stays {old['version']}")
+            print(f"PASS: only pictures change, by the store's owner: the version stays {old['version']}")
             return
-        warn(f"only screenshot.png changes: without a new version that is for the store's owner ({STORE_OWNER})")
+        warn(f"only pictures change: without a new version that is for the store's owner ({STORE_OWNER})")
     if not version_ok(m.get("version")) or version(m["version"]) <= version(old["version"]):
         fail(f"version {m.get('version')} must be higher than {old['version']}")
     if m.get("author") != old["author"]:
@@ -772,7 +777,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("plugin", nargs="?")
     ap.add_argument("--libraries", action="store_true", help="check libraries.json only")
-    ap.add_argument("--pictures", action="store_true", help="check a pull request that only changes screenshot.png files")
+    ap.add_argument("--pictures", action="store_true", help="check a pull request that only changes picture files")
     ap.add_argument("--base", default="", help="git ref of the target branch, for updates")
     ap.add_argument("--pr-author", default="", help="GitHub login of the pull request's author")
     args = ap.parse_args()

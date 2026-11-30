@@ -52,6 +52,7 @@ def case(name, expect, author, picture_before, change):
         (root / "main.js").write_text(MAIN, encoding="utf-8")
         if picture_before:
             (root / "screenshot.png").write_bytes(PNG)
+            (root / "screenshot.zh.png").write_bytes(PNG)
         git(repo, "init", "-q")
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", "first")
@@ -66,7 +67,9 @@ def case(name, expect, author, picture_before, change):
 
 
 def picture(root):
+    """Both pictures, new or other than before."""
     (root / "screenshot.png").write_bytes(PNG + b"\0")
+    (root / "screenshot.zh.png").write_bytes(PNG + b"\0\0")
 
 
 def raised(root, version="1.0.1"):
@@ -83,9 +86,13 @@ def picture_and_version(root):
     raised(root)
 
 
-case("a folder without screenshot.png fails", "missing screenshot.png", "someone", False, raised)
-case("the owner adds the picture of another author's plugin: no new version", "PASS", OWNER, False, picture)
-case("the owner replaces the picture of another author's plugin: no new version", "PASS", OWNER, True, picture)
+case("a folder without pictures fails", "missing screenshot.png", "someone", False, raised)
+case("a folder with the English picture alone fails", "missing screenshot.zh.png", "someone", False,
+     lambda root: ((root / "screenshot.png").write_bytes(PNG), raised(root)))
+case("the owner replaces the Chinese picture alone: no new version", "PASS", OWNER, True,
+     lambda root: (root / "screenshot.zh.png").write_bytes(PNG + b"\0"))
+case("the owner adds the pictures of another author's plugin: no new version", "PASS", OWNER, False, picture)
+case("the owner replaces the pictures of another author's plugin: no new version", "PASS", OWNER, True, picture)
 case("another account adds only the picture: the usual rules", "must be higher than 1.0.0", "stranger", False, picture)
 case("the author replaces only the picture without a new version: the usual rules", "must be higher than 1.0.0", "someone", True, picture)
 case("the author replaces the picture with a new version", "PASS", "someone", True, picture_and_version)
@@ -93,7 +100,7 @@ case("the owner changes the picture and the code: the usual rules", "must be hig
 case("the owner changes another author's code with a new version: refused", "only someone can change this plugin", OWNER, True,
      lambda root: (picture_and_code(root), raised(root)))
 case("a picture of another size fails", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", OWNER, True,
-     lambda root: (root / "screenshot.png").write_bytes(png(320, 360)))
+     lambda root: (root / "screenshot.zh.png").write_bytes(png(320, 360)))
 case("a picture of the right ratio in another size fails too", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", "someone", True,
      lambda root: ((root / "screenshot.png").write_bytes(png(SIZE[0] * 2, SIZE[1] * 2)), raised(root)))
 case("a picture that is no PNG file fails", "is not a png file", OWNER, True,
@@ -111,6 +118,7 @@ def several(name, expect, author, change):
             (root / "README.md").write_text("A test plugin.", encoding="utf-8")
             (root / "main.js").write_text(MAIN, encoding="utf-8")
         (repo / "plugins" / "probe" / "screenshot.png").write_bytes(PNG)
+        (repo / "plugins" / "probe" / "screenshot.zh.png").write_bytes(PNG)
         git(repo, "init", "-q")
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", "first")
@@ -127,11 +135,14 @@ def several(name, expect, author, change):
 def both(plugins):
     (plugins / "probe" / "screenshot.png").write_bytes(PNG + b"\0")
     (plugins / "probe-two" / "screenshot.png").write_bytes(PNG)
+    (plugins / "probe-two" / "screenshot.zh.png").write_bytes(PNG)
 
 
-several("the owner replaces one picture and adds another in one pull request", "PASS", OWNER, both)
+several("the owner replaces one picture and adds two others in one pull request", "PASS", OWNER, both)
+several("the owner replaces both pictures of one plugin in one pull request", "PASS", OWNER,
+        lambda plugins: picture(plugins / "probe"))
 several("another account does the same: refused", "are for the store's owner", "stranger", both)
-several("pictures and a line of code: refused", "may only add or replace plugins/<id>/screenshot.png", OWNER,
+several("pictures and a line of code: refused", "may only add or replace plugins/<id>/screenshot.png and screenshot.zh.png", OWNER,
         lambda plugins: (both(plugins), (plugins / "probe" / "main.js").write_text(MAIN + "// more\n", encoding="utf-8")))
 several("one of the pictures in another size: refused", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", OWNER,
         lambda plugins: (both(plugins), (plugins / "probe-two" / "screenshot.png").write_bytes(png(300, 200))))

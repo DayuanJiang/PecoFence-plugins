@@ -46,9 +46,9 @@ jobs:
             echo "libraries=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Pictures only, of several plugins: the store's owner adds or replaces screenshot.png files
-          # (AGENTS.md section 9). One plugin's picture alone goes the usual way below.
-          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^plugins/[^/]+/screenshot\.png$' \
+          # Pictures only, more than one file: the store's owner adds or replaces screenshot.png and
+          # screenshot.zh.png files (AGENTS.md section 9). One picture file alone goes the usual way below.
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '^plugins/[^/]+/screenshot(\.zh)?\.png$' \
               && [ "$(printf '%s\n' "$files" | wc -l)" -gt 1 ]; then
             echo "pictures=true" >> "$GITHUB_OUTPUT"
             exit 0
@@ -63,7 +63,7 @@ jobs:
       - name: libraries.json (tools/check.py --libraries)
         if: steps.which.outputs.libraries == 'true'
         run: python3 tools/check.py --libraries
-      - name: Pictures of several plugins (tools/check.py --pictures)
+      - name: Pictures only (tools/check.py --pictures)
         if: steps.which.outputs.pictures == 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

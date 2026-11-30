@@ -11,7 +11,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent.parent
 BASE = {"id": "probe", "version": "1.0.0", "api": 1, "layer": "light", "name": {"en": "Probe"},
         "description": {"en": "A test."}, "author": "someone", "minPecoFence": "0.5.0", "permissions": {}}
 MAIN = "pf.on('start', () => pf.show({ rows: [{ text: 'hi' }] }));\n"
-# Every plugin folder has a screenshot.png of the store's size.
+# Every plugin folder has its two pictures of the store's size.
 PNG = None  # set below: a picture of the size the rule book names
 failed = 0
 
@@ -38,6 +38,7 @@ def plugin(tmp, manifest, files=None, readme="A test plugin."):
     (root / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
     (root / "README.md").write_text(readme, encoding="utf-8")
     (root / "screenshot.png").write_bytes(PNG)
+    (root / "screenshot.zh.png").write_bytes(PNG)
     for name, text in (files or {"main.js": MAIN}).items():
         (root / name).write_text(text, encoding="utf-8")
     return root

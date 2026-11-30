@@ -46,7 +46,7 @@ How to review:
 6. For an update, each changed file comes whole in its new version and as a unified diff to the
    old one: say what changed, and check that the change adds nothing the rules forbid or the
    manifest does not declare. A pull request of the store's owner that only adds or replaces
-   `screenshot.png` keeps the version (section 9 of the rules); the static check has already
+   a picture (`screenshot.png`, `screenshot.zh.png`) keeps the version (section 9 of the rules); the static check has already
    checked who opened it and that nothing else changed. Pictures are not shown to you.
 7. Section 6 (performance) is measured by the run check. Mention a likely problem (a busy timer,
    `pf.show` many times a second, frequent network calls, animation while hidden) in the summary
