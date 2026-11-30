@@ -656,12 +656,15 @@ you watch, point to the manifest entry that allows it.
   appears in PecoFence's list a few minutes later (the list is read again each time 设置 › 小工具
   opens).
 - The rules live only in this file at the root. A pull request that changes it, or anything
-  outside its one plugin folder, fails, except the one below.
+  outside its one plugin folder, fails, except the two below.
 - The store's owner (`DayuanJiang`) may add or replace the `screenshot.png` of any plugin, also
   another author's, in a pull request that changes that one file of that plugin's folder and
   nothing else. The version stays as it is: the plugin's code is the same, so PecoFence installs
   no update for it and only its list gets the new picture. The checks, the review and the merge
-  run as for every pull request.
+  run as for every pull request. The owner can also give several plugins their pictures in one
+  pull request that changes nothing but `screenshot.png` files: the check reads each picture's
+  type, size and weight (`tools/check.py --pictures`), nothing is run and nothing is reviewed
+  (a picture is not code), and the owner merges it by hand, like a `libraries.json` change.
 - A library (Chart.js, Day.js, marked, ...) goes into `libraries.json` with a pull request that
   changes only that file: `{ "name", "version", "url", "sha256" }`, the address a `.js` file of an
   npm package on `cdn.jsdelivr.net/npm/` or `unpkg.com/`, or of a project's release on GitHub, and

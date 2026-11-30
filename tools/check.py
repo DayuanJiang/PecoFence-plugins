@@ -2,6 +2,8 @@
 """Static check of one plugin folder against AGENTS.md sections 1, 2, 4 and 5.
 
 Usage: python3 tools/check.py plugins/<id> [--base <git ref>] [--pr-author <login>]
+       python3 tools/check.py --pictures --base <git ref> --pr-author <login>   (the store owner's pull request
+                                         that only adds or replaces screenshot.png of several plugins)
        (--base: the plugin as the target branch has it, for the rules of an update; run it in the clone)
        python3 tools/check.py --libraries   (libraries.json, for a pull request that changes only it)
 Prints one line per finding and ends with "RESULT: PASS" or "RESULT: FAIL" (exit code 0 or 1).
@@ -229,6 +231,49 @@ def picture_size():
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+def check_picture_size(rel, shot):
+    """The width and the height of a PNG file against the store's size. A PNG file starts with its
+    IHDR chunk: the width and the height are its first two numbers."""
+    want, size = picture_size(), struct.unpack(">II", shot[16:24]) if shot[12:16] == b"IHDR" and len(shot) >= 24 else None
+    if not want:
+        fail("tools/check.py found no picture size in AGENTS.md section 1 (the sentence about screenshot.png)")
+    elif size != want:
+        fail(f"{rel} is {size[0]} x {size[1]} px: the store's pictures are {want[0]} x {want[1]} px (AGENTS.md section 1)"
+             if size else f"{rel} has no readable size")
+
+
+def check_pictures(base, pr_author):
+    """A pull request that only adds or replaces screenshot.png, in any number of plugin folders: the
+    store's owner's way to give plugins their pictures in one go (AGENTS.md section 9)."""
+    changed = subprocess.run(["git", "diff", "--name-status", "--no-renames", base], capture_output=True, text=True).stdout
+    changed = [line.split("\t") for line in changed.split("\n") if line]
+    new = subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], capture_output=True, text=True).stdout
+    changed += [["A", path] for path in new.split("\n") if path]
+    if not changed:
+        fail(f"nothing changes against {base}")
+    if pr_author != STORE_OWNER:
+        fail(f"pictures of several plugins in one pull request are for the store's owner ({STORE_OWNER}); "
+             f"this one is by {pr_author or 'nobody named (--pr-author)'}")
+    for status, path in changed:
+        m = re.fullmatch(r"plugins/([a-z0-9-]{3,40})/screenshot\.png", path)
+        if not m or status not in ("A", "M"):
+            fail(f"{path}: this pull request may only add or replace plugins/<id>/screenshot.png")
+            continue
+        if subprocess.run(["git", "cat-file", "-e", f"{base}:plugins/{m.group(1)}/plugin.json"], capture_output=True).returncode:
+            fail(f"{path}: {m.group(1)} is no plugin of the store yet (a new plugin brings its picture in its own pull request)")
+            continue
+        before = failures
+        data = pathlib.Path(path).read_bytes()
+        if not data.startswith(MAGIC[".png"]):
+            fail(f"{path} is not a png file")
+        else:
+            check_picture_size(path, data)
+        if len(data) > SIZES["screenshot.png"]:
+            fail(f"{path} is {len(data)} bytes, more than {SIZES['screenshot.png']}")
+        if failures == before:
+            print(f"PASS: {path} ({'new' if status == 'A' else 'replaced'}, {len(data)} bytes)")
+
+
 def check_files(root, layer):
     """AGENTS.md section 1: the folder's files, their names, sizes and encoding."""
     files, total, lower = {}, 0, set()
@@ -276,15 +321,8 @@ def check_files(root, layer):
                 fail(f"{rel} is not UTF-8 ({e.reason} at byte {e.start})")
         elif ext in MAGIC and not data.startswith(MAGIC[ext]):
             fail(f"{rel} is not a {ext[1:]} file")
-    shot = files.get("screenshot.png", b"")
-    if shot.startswith(MAGIC[".png"]):
-        # A PNG file starts with its IHDR chunk: the width and the height are its first two numbers.
-        want, size = picture_size(), struct.unpack(">II", shot[16:24]) if shot[12:16] == b"IHDR" and len(shot) >= 24 else None
-        if not want:
-            fail("tools/check.py found no picture size in AGENTS.md section 1 (the sentence about screenshot.png)")
-        elif size != want:
-            fail(f"screenshot.png is {size[0]} x {size[1]} px: the store's pictures are {want[0]} x {want[1]} px (AGENTS.md section 1)"
-                 if size else "screenshot.png has no readable size")
+    if files.get("screenshot.png", b"").startswith(MAGIC[".png"]):
+        check_picture_size("screenshot.png", files["screenshot.png"])
     need = ["plugin.json", "README.md", "main.js" if layer == "light" else "index.html", "screenshot.png"]
     for name in need:
         if name not in files:
@@ -734,9 +772,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("plugin", nargs="?")
     ap.add_argument("--libraries", action="store_true", help="check libraries.json only")
+    ap.add_argument("--pictures", action="store_true", help="check a pull request that only changes screenshot.png files")
     ap.add_argument("--base", default="", help="git ref of the target branch, for updates")
     ap.add_argument("--pr-author", default="", help="GitHub login of the pull request's author")
     args = ap.parse_args()
+    if args.pictures:
+        check_pictures(args.base or "origin/main", args.pr_author)
+        finish()
     if args.libraries or not args.plugin:
         check_libraries()
         finish()

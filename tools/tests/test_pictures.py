@@ -98,5 +98,47 @@ case("a picture of the right ratio in another size fails too", f"the store's pic
      lambda root: ((root / "screenshot.png").write_bytes(png(SIZE[0] * 2, SIZE[1] * 2)), raised(root)))
 case("a picture that is no PNG file fails", "is not a png file", OWNER, True,
      lambda root: (root / "screenshot.png").write_bytes(b"GIF89a"))
+def several(name, expect, author, change):
+    """A repository with two plugins (each with its picture); `change` edits the tree; then the check
+    of a pull request that is to change pictures only, by `author`."""
+    global failed
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = pathlib.Path(tmp)
+        for pid in ("probe", "probe-two"):
+            root = repo / "plugins" / pid
+            root.mkdir(parents=True)
+            (root / "plugin.json").write_text(json.dumps({**BASE, "id": pid}), encoding="utf-8")
+            (root / "README.md").write_text("A test plugin.", encoding="utf-8")
+            (root / "main.js").write_text(MAIN, encoding="utf-8")
+        (repo / "plugins" / "probe" / "screenshot.png").write_bytes(PNG)
+        git(repo, "init", "-q")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "first")
+        change(repo / "plugins")
+        out = subprocess.run([sys.executable, str(TOOLS / "check.py"), "--pictures", "--base", "HEAD", "--pr-author", author],
+                             capture_output=True, text=True, cwd=repo).stdout
+    ok = out.rstrip().endswith("RESULT: PASS") if expect == "PASS" else ("RESULT: FAIL" in out and expect in out)
+    print(f"{'ok  ' if ok else 'FAIL'} {name}")
+    if not ok:
+        failed += 1
+        print(out)
+
+
+def both(plugins):
+    (plugins / "probe" / "screenshot.png").write_bytes(PNG + b"\0")
+    (plugins / "probe-two" / "screenshot.png").write_bytes(PNG)
+
+
+several("the owner replaces one picture and adds another in one pull request", "PASS", OWNER, both)
+several("another account does the same: refused", "are for the store's owner", "stranger", both)
+several("pictures and a line of code: refused", "may only add or replace plugins/<id>/screenshot.png", OWNER,
+        lambda plugins: (both(plugins), (plugins / "probe" / "main.js").write_text(MAIN + "// more\n", encoding="utf-8")))
+several("one of the pictures in another size: refused", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", OWNER,
+        lambda plugins: (both(plugins), (plugins / "probe-two" / "screenshot.png").write_bytes(png(300, 200))))
+several("a picture for a folder that is no plugin yet: refused", "is no plugin of the store yet", OWNER,
+        lambda plugins: (both(plugins), (plugins / "newcomer").mkdir(), (plugins / "newcomer" / "screenshot.png").write_bytes(PNG)))
+several("a picture over 300 KB: refused", "more than 307200", OWNER,
+        lambda plugins: (both(plugins), (plugins / "probe-two" / "screenshot.png").write_bytes(PNG + bytes(310 * 1024))))
+several("nothing changed: refused", "nothing changes", OWNER, lambda plugins: None)
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
