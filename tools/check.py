@@ -2,6 +2,7 @@
 """Static check of one plugin folder against AGENTS.md sections 1, 2, 4 and 5.
 
 Usage: python3 tools/check.py plugins/<id> [--base <git ref>] [--pr-author <login>]
+       (--base: the plugin as the target branch has it, for the rules of an update; run it in the clone)
        python3 tools/check.py --libraries   (libraries.json, for a pull request that changes only it)
 Prints one line per finding and ends with "RESULT: PASS" or "RESULT: FAIL" (exit code 0 or 1).
 WARN lines do not fail the check; the review reads them.
@@ -17,6 +18,11 @@ import subprocess
 import sys
 
 API = 3
+# The store's owner: the one account that may add or replace any plugin's screenshot.png without
+# a new version (AGENTS.md section 9).
+STORE_OWNER = "DayuanJiang"
+# PICTURE-SIZE: the check of screenshot.png's size in pixels and its ratio goes into check_files
+# once the card form of PecoFence's plugin list is settled (AGENTS.md section 1 has the same marker).
 # The first PecoFence that knows interface 3 (API3_RELEASE in PecoFence's plugins.rs).
 API3_RELEASE = "0.5.1"
 LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"}
@@ -259,10 +265,10 @@ def check_files(root, layer):
                 fail(f"{rel} is not UTF-8 ({e.reason} at byte {e.start})")
         elif ext in MAGIC and not data.startswith(MAGIC[ext]):
             fail(f"{rel} is not a {ext[1:]} file")
-    need = ["plugin.json", "README.md", "main.js" if layer == "light" else "index.html"]
+    need = ["plugin.json", "README.md", "main.js" if layer == "light" else "index.html", "screenshot.png"]
     for name in need:
         if name not in files:
-            fail(f"missing {name}")
+            fail(f"missing {name}" + (": one picture of the fence in use (AGENTS.md section 1)" if name == "screenshot.png" else ""))
     if len(files) > MAX_FILES3 or total > TOTAL_SIZE3:
         fail(f"{len(files)} files, {total} bytes: at most {MAX_FILES3} files and {TOTAL_SIZE3} bytes")
     elif len(files) > MAX_FILES or total > TOTAL_SIZE:
@@ -512,6 +518,20 @@ def check_update(m, pid, base, pr_author):
             fail(f"a new plugin comes from its author: plugin.json says {m.get('author')}, the pull request is by {pr_author}")
         return
     old = json.loads(old.stdout.decode("utf-8-sig"))
+    # The store's owner adds or replaces the picture of any plugin: nothing else of the folder
+    # changes, so the version and the author stay (AGENTS.md section 9).
+    changed = subprocess.run(["git", "diff", "--name-status", "--no-renames", base, "--", f"plugins/{pid}"],
+                             capture_output=True, text=True).stdout.split("\n")
+    changed = [line.split("\t") for line in changed if line]
+    # A file not added to git yet (a self-check before the commit) counts as added.
+    new = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--", f"plugins/{pid}"],
+                         capture_output=True, text=True).stdout.split("\n")
+    changed += [["A", path] for path in new if path]
+    if changed and all(path == f"plugins/{pid}/screenshot.png" and status in ("A", "M") for status, path in changed):
+        if pr_author == STORE_OWNER:
+            print(f"PASS: only screenshot.png changes, by the store's owner: the version stays {old['version']}")
+            return
+        warn(f"only screenshot.png changes: without a new version that is for the store's owner ({STORE_OWNER})")
     if not version_ok(m.get("version")) or version(m["version"]) <= version(old["version"]):
         fail(f"version {m.get('version')} must be higher than {old['version']}")
     if m.get("author") != old["author"]:

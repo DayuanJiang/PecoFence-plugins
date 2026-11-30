@@ -1,4 +1,4 @@
-<!-- Title: "Add <id>" or "Update <id> to <version>". One plugin folder per pull request. -->
+<!-- Title: "Add <id>" or "Update <id> to <version>". One plugin folder per pull request, with its screenshot.png. -->
 
 **What the plugin does** (or what changed):
 

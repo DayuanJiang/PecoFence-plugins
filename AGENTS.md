@@ -18,13 +18,19 @@ A plugin is one folder `plugins/<id>/`. It comes in one of two layers:
 
 | Layer | Files | What PecoFence does |
 |---|---|---|
-| `light` | `plugin.json`, `main.js`, `README.md` | runs `main.js` in a small JavaScript engine inside PecoFence (QuickJS); the plugin says what to show with `pf.show`, PecoFence draws it like its own rows |
-| `web` | `plugin.json`, `index.html` and the `.js`, `.css`, pictures and fonts it uses (sub-folders allowed), `README.md`; optional `main.js` | shows `index.html` in the fence (WebView2, the engine of Edge), at `pecofence-plugin://<id>/` |
+| `light` | `plugin.json`, `main.js`, `README.md`, `screenshot.png` | runs `main.js` in a small JavaScript engine inside PecoFence (QuickJS); the plugin says what to show with `pf.show`, PecoFence draws it like its own rows |
+| `web` | `plugin.json`, `index.html` and the `.js`, `.css`, pictures and fonts it uses (sub-folders allowed), `README.md`, `screenshot.png`; optional `main.js` | shows `index.html` in the fence (WebView2, the engine of Edge), at `pecofence-plugin://<id>/` |
 
 Choose `light` unless the plugin needs free drawing, animation or a whole page of its own: a light
 plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
 
-- Every folder may also have `screenshot.png` (one picture of the fence, at most 300 KB).
+- Every folder has `screenshot.png`: one picture of the plugin's fence in use, a PNG of at most
+  300 KB. A new plugin and every new version of a plugin must have it. Show what a user sees, the
+  fence with content in it, and nothing personal (no real names, mail addresses, tokens or
+  addresses of your network). PecoFence versions that show pictures in their plugin list use it;
+  older ones skip the file.
+  <!-- PICTURE-SIZE: the sentence about the picture's size in pixels and its ratio goes here once
+  the card form of PecoFence's plugin list is settled (tools/check.py has the same marker). -->
 - `<id>`: lower-case letters, digits and `-`, 3 to 40 characters, never changed after it is merged.
 - Sizes: `plugin.json` and `README.md` at most 64 KB, `main.js` at most 512 KB (PecoFence 0.5.1 measured that a larger one does not start in the 8 MB engine), any other file at
   most 5 MB, the whole folder at most 20 MB and 500 files. A plugin past the sizes of interface 2
@@ -65,7 +71,8 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
 ```
 
 - `version` and `minPecoFence` are `x.y.z`. Raise `version` in every pull request that changes the
-  plugin. `api` is the plugin interface version: `2` for a plugin that uses any of `commands`,
+  plugin (one exception: the store's owner adding or replacing its `screenshot.png`, section 9).
+  `api` is the plugin interface version: `2` for a plugin that uses any of `commands`,
   `drop`, `launch`, `media`, `apps` or `local`, `folders` `"readwrite"`, or a `secret` or
   `device` setting (with `minPecoFence` `0.5.0` or later), else `1`. A PecoFence that knows only
   interface 1 shows such a plugin as 需要更新 PecoFence. `3` (with `minPecoFence` `0.5.1` or
@@ -79,7 +86,8 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   `0.5.0`.
 - `name` (at most 60 characters) and `description` (at most 300) need `en`; add the languages you
   can: `zh-CN`, `zh-TW`, `ja`, `ko`, `de`, `fr`, `es`, `pt-BR`, `ru`, `it`.
-- `author` is the GitHub account that owns the plugin. Only that account can change it later.
+- `author` is the GitHub account that owns the plugin. Only that account can change it later (the
+  same exception: its `screenshot.png`, section 9).
 - `permissions` is a promise that the checks hold the code to. Declare only what you use; leave
   out what you do not (the defaults are none):
 
@@ -604,6 +612,8 @@ weather every 30 minutes, a computer's state every 2 to 5 seconds.
    serial than the last one it read, so after a reset of your branch give `--serial` a higher one.
 5. Look at it in the light and dark theme, in a narrow (300 px) and a wide fence, in English and
    Chinese.
+6. Take the picture for `screenshot.png` (section 1): the fence with content in it, cut to the
+   fence's rectangle.
 
 ## 8. Self-check before the pull request
 
@@ -645,6 +655,11 @@ you watch, point to the manifest entry that allows it.
   opens).
 - The rules live only in this file at the root. A pull request that changes it, or anything
   outside its one plugin folder, fails, except the one below.
+- The store's owner (`DayuanJiang`) may add or replace the `screenshot.png` of any plugin, also
+  another author's, in a pull request that changes that one file of that plugin's folder and
+  nothing else. The version stays as it is: the plugin's code is the same, so PecoFence installs
+  no update for it and only its list gets the new picture. The checks, the review and the merge
+  run as for every pull request.
 - A library (Chart.js, Day.js, marked, ...) goes into `libraries.json` with a pull request that
   changes only that file: `{ "name", "version", "url", "sha256" }`, the address a `.js` file of an
   npm package on `cdn.jsdelivr.net/npm/` or `unpkg.com/`, or of a project's release on GitHub, and

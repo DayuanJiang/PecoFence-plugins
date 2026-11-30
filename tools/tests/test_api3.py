@@ -11,6 +11,9 @@ TOOLS = pathlib.Path(__file__).resolve().parent.parent
 BASE = {"id": "probe", "version": "1.0.0", "api": 1, "layer": "light", "name": {"en": "Probe"},
         "description": {"en": "A test."}, "author": "someone", "minPecoFence": "0.5.0", "permissions": {}}
 MAIN = "pf.on('start', () => pf.show({ rows: [{ text: 'hi' }] }));\n"
+# The smallest picture that is a PNG file: every plugin folder has a screenshot.png.
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+                    "1f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082")
 failed = 0
 
 
@@ -19,6 +22,7 @@ def plugin(tmp, manifest, files=None, readme="A test plugin."):
     root.mkdir(parents=True, exist_ok=True)
     (root / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
     (root / "README.md").write_text(readme, encoding="utf-8")
+    (root / "screenshot.png").write_bytes(PNG)
     for name, text in (files or {"main.js": MAIN}).items():
         (root / name).write_text(text, encoding="utf-8")
     return root
