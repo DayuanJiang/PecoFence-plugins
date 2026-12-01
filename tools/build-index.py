@@ -97,7 +97,7 @@ def entry(folder, disabled):
     m = json.loads((folder / "plugin.json").read_bytes().decode("utf-8-sig"))
     if not isinstance(m, dict) or m.get("id") != folder.name:
         raise ValueError("plugin.json is no object whose id is the folder's name")
-    files = []
+    files, pictures = [], {}
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
         data, name = path.read_bytes(), path.relative_to(folder).as_posix()
         # The same names tools/check.py allows: no "..", no leading "/", no backslash or drive, no
@@ -109,10 +109,20 @@ def entry(folder, disabled):
             raise ValueError(f"the file name {name!r} is not allowed")
         if any(f["name"].lower() == name.lower() for f in files):
             raise ValueError(f"the file names of {name!r} differ only in case")
-        files.append({"name": name, "size": len(data),
-                      "sha256": hashlib.sha256(data).hexdigest()})
+        listed = {"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+        # The picture for one interface language (screenshot.zh.png) is named in "pictures", not in
+        # "files": PecoFence 0.5.0 to 0.5.2 refuse a light plugin's entry whose "files" list any name
+        # but their four (the plugin would vanish from their lists), and ignore a field they do not
+        # know. The feed's copy of the folder holds the file all the same.
+        lang = re.fullmatch(r"screenshot\.([a-z]{2})\.png", name)
+        if lang:
+            pictures[lang.group(1)] = listed
+        else:
+            files.append(listed)
     e = {k: m[k] for k in FIELDS if k in m}
     e["files"] = files
+    if pictures:
+        e["pictures"] = pictures
     if m["id"] in disabled:
         e["disabled"] = disabled[m["id"]]
     return e

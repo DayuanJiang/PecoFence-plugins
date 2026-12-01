@@ -11,7 +11,25 @@ TOOLS = pathlib.Path(__file__).resolve().parent.parent
 BASE = {"id": "probe", "version": "1.0.0", "api": 1, "layer": "light", "name": {"en": "Probe"},
         "description": {"en": "A test."}, "author": "someone", "minPecoFence": "0.5.0", "permissions": {}}
 MAIN = "pf.on('start', () => pf.show({ rows: [{ text: 'hi' }] }));\n"
+# Every plugin folder has its two pictures of the store's size.
+PNG = None  # set below: a picture of the size the rule book names
 failed = 0
+
+
+def png(width, height):
+    """A PNG file of this size, all transparent."""
+    import struct
+    import zlib
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    rows = b"".join(b"\0" + bytes(4 * width) for _ in range(height))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+sys.path.insert(0, str(TOOLS))
+PNG = png(*__import__("check").picture_size())
 
 
 def plugin(tmp, manifest, files=None, readme="A test plugin."):
@@ -19,6 +37,8 @@ def plugin(tmp, manifest, files=None, readme="A test plugin."):
     root.mkdir(parents=True, exist_ok=True)
     (root / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
     (root / "README.md").write_text(readme, encoding="utf-8")
+    (root / "screenshot.png").write_bytes(PNG)
+    (root / "screenshot.zh.png").write_bytes(PNG)
     for name, text in (files or {"main.js": MAIN}).items():
         (root / name).write_text(text, encoding="utf-8")
     return root
