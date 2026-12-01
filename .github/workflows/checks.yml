@@ -16,8 +16,9 @@ env:
   # The PecoFence commit whose crates/plugin-check the run check uses. It must be a commit pushed
   # to DayuanJiang/PecoFence that has the plugin host PecoFence ships (the owner sets it after
   # pushing PecoFence; README.md lists it). Raise it when PecoFence's plugin host changes.
-  # PecoFence 0.5.2 (tag v0.5.2): the plugin host it ships, with plugin interface 3 and pf.sys.gpu.
-  PECOFENCE_COMMIT: 994cd6cee723010b8c41b6148ce8870304688955
+  # PecoFence 0.5.4 (tag v0.5.4): the plugin host it ships, with plugin interface 3, pf.sys.gpu and
+  # pf.http.save.
+  PECOFENCE_COMMIT: eb59ce416a9e268d4cf89df7d107305315445931
   PLAYWRIGHT_VERSION: 1.65.2
 
 jobs:
