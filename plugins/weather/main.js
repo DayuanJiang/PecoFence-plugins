@@ -2,7 +2,8 @@
 // "city" (empty: the place wttr.in finds from the network address). It asks every 30 minutes
 // while the fence shows, at once when the city changes, and when the user clicks the last row
 // (not within a minute of the last request). When wttr.in says to wait (Retry-After), nothing
-// asks before then. wttr.in writes the description of the weather in the display language.
+// asks before then. wttr.in writes the description of the weather in the display language; where
+// it leaves one in English, the plugin's own name of that kind of weather is shown (KINDS).
 
 const TEXTS = {
   en: { feels: "Feels like {0}°C, humidity {1}%, wind {2} km/h",
@@ -75,13 +76,45 @@ let askedAt = 0; // when the last request went out
 let problem = ""; // why the last request failed
 let busy = false;
 
+// wttr.in's weather codes (those of World Weather Online, its source) by kind of weather, and a
+// short name of each kind in the display languages but English, in the order of COLUMNS. wttr.in
+// has no translation for many descriptions ("Smoky haze" in Chinese, "Patchy rain nearby" in
+// Japanese, every one in Korean): read() takes the name from here then.
+const COLUMNS = ["zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"];
+const KINDS = [
+  [[113], "晴", "晴", "晴れ", "맑음", "Klar", "Dégagé", "Despejado", "Céu limpo", "Ясно", "Sereno"],
+  [[116], "少云", "晴時多雲", "晴れ時々曇り", "구름 조금", "Leicht bewölkt", "Partiellement nuageux", "Parcialmente nublado", "Parcialmente nublado", "Переменная облачность", "Parzialmente nuvoloso"],
+  [[119], "多云", "多雲", "曇り", "구름 많음", "Wolkig", "Nuageux", "Nublado", "Nublado", "Облачно", "Nuvoloso"],
+  [[122], "阴", "陰", "曇り", "흐림", "Bedeckt", "Couvert", "Cubierto", "Encoberto", "Пасмурно", "Coperto"],
+  [[125, 149], "霾", "霾", "煙霧", "연무", "Dunst", "Brume sèche", "Calima", "Névoa seca", "Мгла", "Caligine"],
+  [[128, 131, 158, 161], "沙尘", "沙塵", "砂じん", "먼지", "Staub", "Poussière", "Polvo", "Poeira", "Пыль", "Polvere"],
+  [[134, 137, 140], "沙尘暴", "沙塵暴", "砂嵐", "모래폭풍", "Sandsturm", "Tempête de sable", "Tormenta de arena", "Tempestade de areia", "Песчаная буря", "Tempesta di sabbia"],
+  [[143], "轻雾", "薄霧", "もや", "박무", "Leichter Nebel", "Brume", "Neblina", "Neblina", "Дымка", "Foschia"],
+  [[146], "烟雾", "煙霧", "煙", "연기", "Rauch", "Fumée", "Humo", "Fumaça", "Дым", "Fumo"],
+  [[152, 155], "雾霾", "霧霾", "スモッグ", "스모그", "Smog", "Smog", "Esmog", "Smog", "Смог", "Smog"],
+  [[248, 260], "雾", "霧", "霧", "안개", "Nebel", "Brouillard", "Niebla", "Nevoeiro", "Туман", "Nebbia"],
+  [[263, 266], "毛毛雨", "毛毛雨", "霧雨", "이슬비", "Nieselregen", "Bruine", "Llovizna", "Garoa", "Морось", "Pioviggine"],
+  [[176, 293, 296, 353], "小雨", "小雨", "小雨", "약한 비", "Leichter Regen", "Pluie légère", "Lluvia ligera", "Chuva fraca", "Небольшой дождь", "Pioggia leggera"],
+  [[299, 302, 356], "中雨", "中雨", "雨", "비", "Regen", "Pluie", "Lluvia", "Chuva", "Дождь", "Pioggia"],
+  [[305, 308, 359], "大雨", "大雨", "大雨", "강한 비", "Starker Regen", "Forte pluie", "Lluvia fuerte", "Chuva forte", "Сильный дождь", "Pioggia forte"],
+  [[185, 281, 284, 311, 314], "冻雨", "凍雨", "着氷性の雨", "어는 비", "Gefrierender Regen", "Pluie verglaçante", "Lluvia helada", "Chuva congelante", "Ледяной дождь", "Pioggia gelata"],
+  [[182, 317, 320, 362, 365], "雨夹雪", "雨夾雪", "みぞれ", "진눈깨비", "Schneeregen", "Neige fondue", "Aguanieve", "Chuva com neve", "Мокрый снег", "Nevischio"],
+  [[179, 323, 326, 368], "小雪", "小雪", "小雪", "약한 눈", "Leichter Schneefall", "Neige légère", "Nevada ligera", "Neve fraca", "Небольшой снег", "Neve leggera"],
+  [[329, 332, 371], "中雪", "中雪", "雪", "눈", "Schneefall", "Neige", "Nevada", "Neve", "Снег", "Neve"],
+  [[335, 338], "大雪", "大雪", "大雪", "많은 눈", "Starker Schneefall", "Fortes chutes de neige", "Nevada fuerte", "Neve forte", "Сильный снег", "Neve forte"],
+  [[227, 230], "暴风雪", "暴風雪", "吹雪", "눈보라", "Schneesturm", "Tempête de neige", "Ventisca", "Nevasca", "Метель", "Bufera di neve"],
+  [[350, 374, 377], "冰粒", "冰珠", "凍雨", "얼음싸라기", "Eiskörner", "Grésil", "Gránulos de hielo", "Grãos de gelo", "Ледяная крупа", "Granuli di ghiaccio"],
+  [[200, 386, 389], "雷阵雨", "雷陣雨", "雷雨", "뇌우", "Gewitter", "Orage", "Tormenta", "Trovoada", "Гроза", "Temporale"],
+  [[392, 395], "雷雪", "雷雪", "雷を伴う雪", "천둥을 동반한 눈", "Schneegewitter", "Orage de neige", "Nevada con tormenta", "Neve com trovoada", "Снежная гроза", "Neve con temporale"],
+];
+
 // An emoji for wttr.in's weather code.
 function icon(code) {
   const c = Number(code);
   if (c === 113) return "☀️";
   if (c === 116) return "⛅";
   if (c === 119 || c === 122) return "☁️";
-  if ([143, 248, 260].includes(c)) return "🌫️";
+  if ((c >= 125 && c <= 161) || c === 248 || c === 260) return "🌫️"; // haze, dust, mist, smoke, smog, fog
   if ([200, 386, 389, 392, 395].includes(c)) return "⛈️";
   if ([176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359].includes(c)) return "🌧️";
   return c ? "❄️" : "🌡️";
@@ -93,12 +126,13 @@ function read(w, city, lang) {
   const [today, tomorrow] = w.weather;
   const area = w.nearest_area && w.nearest_area[0];
   const place = city || (area ? area.areaName[0].value : "");
-  // wttr.in leaves a description now and then in English ("Smoky haze"): its translation of
-  // the same weather code elsewhere in the answer is taken then.
+  // wttr.in leaves many descriptions in English ("Smoky haze"): its translation of the same
+  // weather code elsewhere in the answer is taken then, else the plugin's own name of the kind.
   const own = (e) => (e["lang_" + lang] || e.weatherDesc)[0].value;
   const english = (e) => own(e).trim() === e.weatherDesc[0].value.trim();
   const same = lang && english(now) && w.weather.flatMap((d) => d.hourly).find((h) => h.weatherCode === now.weatherCode && !english(h));
-  const desc = own(same || now);
+  const kind = lang && english(now) && !same && KINDS.find((k) => k[0].includes(Number(now.weatherCode)));
+  const desc = (kind && kind[COLUMNS.indexOf(pf.lang) + 1]) || own(same || now);
   const rain = Math.max(0, ...tomorrow.hourly.map((h) => Number(h.chanceofrain) || 0));
   return [
     { text: `${place}  ${now.temp_C}°C  ${desc}`, icon: icon(now.weatherCode), size: "large" },
