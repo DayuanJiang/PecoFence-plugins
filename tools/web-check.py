@@ -56,8 +56,10 @@ STUB = """
     record(name, args, why);
     return why ? Promise.reject(big ? new RangeError(`pf.${name}: ${why}`) : new Error(why.replace(/^rejected: /, ""))) : Promise.resolve(answer === undefined ? null : answer);
   };
+  // A listed name is the host, or `*.domain` has it under its domain (PecoFence's network_host_is).
+  const named = (d, h) => d.startsWith("*.") ? h.endsWith(d.slice(1)) && h.length > d.length - 1 : d === h;
   const needHost = (u, list, field) => () => !host(u) ? "an address PecoFence refuses (AGENTS.md 3.1)"
-    : list.includes(host(u)) ? "" : `${host(u)} is not in permissions.${field}`;
+    : list.some((d) => named(d, host(u))) ? "" : `${host(u)} is not in permissions.${field}`;
   // Reading and writing are two rights: read is 2 (read, readwrite), write is 1 (write, readwrite).
   const needClip = (n) => () => (n === 2 ? clip >= 2 : clip === 1 || clip === 3) ? "" : "permissions.clipboard does not allow it";
   const needFlag = (f) => () => P[f] ? "" : `permissions.${f} is not true`;
@@ -158,10 +160,13 @@ STUB = """
     openSystem: (n) => call("openSystem", [n], () => n === "taskmgr" ? "" : `${n} is not a known system window`),
     run: (p, a) => call("run", [p, a], () => (P.system || []).some((s) => s.toLowerCase() === String(p).toLowerCase()) ? "" : `${p} is not in permissions.system`, { code: 0, output: "" }),
     folder: { pick: () => { picked = picked || !needFolders(1)(); return call("folder.pick", [], needFolders(1), PICKED); }, list: (p) => call("folder.list", [p], needFolders(1), { items: [], cut: false }), read: (p) => call("folder.read", [p], needFolders(1), ""),
+              pickFile: (k) => call("folder.pickFile", [k], () => !Array.isArray(k) || !k.length || k.length > 16 || k.some((x) => !/^(m3u8?|pls|wpl|mp3|m4a|flac|ogg|opus|wav|aac|mp4|webm|mkv|jpe?g|png|lrc|srt|vtt|txt)$/i.test(String(x))) ? "pickFile takes 1 to 16 kinds of files a page may have (m3u, mp3, ...)" : needFolders(1)(), null),
+              url: (p) => call("folder.url", [p], needFolders(1), location.origin + "/_files/1/" + String(p).split(String.fromCharCode(92)).pop().replace(/[^A-Za-z0-9._-]/g, "_")),
               write: (p, t) => call("folder.write", [p, t], inPicked("folder.write", p)), mkdir: (p) => call("folder.mkdir", [p], inPicked("folder.mkdir", p)),
               writeBytes: (p, b) => call("folder.writeBytes", [p, String(b).slice(0, 16)], inPicked("folder.writeBytes", p)),
               trash: (p) => call("folder.trash", [p], inPicked("folder.trash", p), true) },
     notify: (t, b, o) => call("notify", [t, b, o], needFlag("notify")),
+    mediakeys: (on) => call("mediakeys", [on], () => !P.mediakeys ? "permissions.mediakeys is not true" : typeof on === "boolean" ? "" : "pf.mediakeys takes true or false"),
     // The shapes of AGENTS.md 3.1: one launcher item, the user cancels the dialog, a song plays.
     launch: { list: () => call("launch.list", [], needFlag("launch"), [{ id: "1", name: "notes.txt", icon: null }]),
               open: (id) => call("launch.open", [id], pressNeeded("launch.open", needFlag("launch"))),
@@ -297,6 +302,13 @@ def inline_hashes(html):
     return sorted({digest(c) for c in scripts + [decode(h) for h in handlers]})
 
 
+def host_is(declared, host):
+    """PecoFence's network_host_is: the declared name is `host`, or `*.domain` has it under its domain."""
+    if declared.startswith("*."):
+        return host.endswith(declared[1:]) and len(host) > len(declared) - 1
+    return declared == host
+
+
 def page_reaches(host):
     """PecoFence's page_reaches: a page itself reaches an internet name or IPv4 address of network;
     this computer, the local network and IPv6 only through pf.http."""
@@ -314,7 +326,7 @@ def page_reaches(host):
 LAN_V4 = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "100.64.0.0/10")]
 
 
-def csp(network, api=1, html=""):
+def csp(network, api=1, html="", streams=False):
     """The header PecoFence sends with each file (crates/app/src/web_plugin.rs, Plugin::csp). With
     api 3 a page may have inline styles, data: and blob: pictures, fonts and media, and the inline
     scripts its own HTML holds (by their SHA-256)."""
@@ -323,7 +335,7 @@ def csp(network, api=1, html=""):
         return f"default-src 'self'; connect-src 'self'{connect}; frame-src 'none'; form-action 'none'"
     scripts = " ".join(["'self'", "'unsafe-hashes'", *inline_hashes(html)])
     return (f"default-src 'self'; script-src {scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-            f"font-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self'; connect-src 'self'{connect}; "
+            f"font-src 'self' data: blob:; media-src 'self' data: blob:{' https: http:' if streams else ''}; worker-src 'self'; connect-src 'self'{connect}; "
             "frame-src 'none'; form-action 'none'")
 
 
@@ -358,7 +370,8 @@ def main():
     devices = [settings[s["key"]] for s in m.get("settings", []) if s.get("type") == "device" and settings.get(s["key"])]
     origin = f"https://{m['id']}.plugins.pecofence"
     api = m.get("api") if isinstance(m.get("api"), int) else 1
-    headers = {"Content-Security-Policy": csp(network, api), "X-Content-Type-Options": "nosniff"}
+    streams = perms.get("streams") is True
+    headers = {"Content-Security-Policy": csp(network, api, "", streams), "X-Content-Type-Options": "nosniff"}
     requests, sockets, calls, refused, errors, blocked, missing = [], [], collections.Counter(), [], [], [], []
     failures, notes = [], []
     # A handler whose character reference PecoFence leaves as written while the browser decodes it
@@ -376,13 +389,16 @@ def main():
             # The path as PecoFence takes it: nothing decoded (a '%' finds no file), no empty
             # part, no '.' or '..', no '\' or ':'.
             path = url.path[1:] or "index.html"
+            # pf.folder.url's addresses (_files/<n>/<name>): a small file, as the check picks no folder.
+            if path.startswith("_files/") and perms.get("folders"):
+                return route.fulfill(status=200, body=bytes(4096), headers={**headers, "Content-Type": "application/octet-stream"})
             plain = all(p not in ("", ".", "..") and not any(c in p for c in "\\:%") for p in path.split("/"))
             if plain and (root / path).is_file():
                 kind = MIME.get(path.rsplit(".", 1)[-1], "application/octet-stream")
                 body = (root / path).read_bytes()
                 own = {**headers, "Content-Type": kind}
                 if path.endswith(".html"):
-                    own["Content-Security-Policy"] = csp(network, api, body.decode("utf-8-sig", errors="replace"))
+                    own["Content-Security-Policy"] = csp(network, api, body.decode("utf-8-sig", errors="replace"), streams)
                 return route.fulfill(status=200, body=body, headers=own)
             # The browser asks for a tab icon by itself; a plugin has none.
             if url.path != "/favicon.ico":
@@ -463,7 +479,7 @@ def main():
     by_host = collections.Counter(h for _, h, _, _ in requests)
     for host, n in sorted(by_host.items()):
         kinds = sorted({k for _, h, k, _ in requests if h == host})
-        declared = host in network
+        declared = any(host_is(d, host) for d in network)
         print(f"INFO: {n} request(s) to {host} ({', '.join(kinds)}){'' if declared else ' NOT DECLARED'}")
         if not declared:
             failures.append(f"requests to {host}, which permissions.network does not declare")
@@ -472,7 +488,7 @@ def main():
     for url in sockets:
         host = urllib.parse.urlsplit(url).hostname
         print(f"INFO: WebSocket to {url}")
-        if host not in network:
+        if not any(host_is(d, host) for d in network):
             failures.append(f"a WebSocket to {host}, which permissions.network does not declare")
     print("INFO: pf calls: " + (", ".join(f"{k} {v}" for k, v in sorted(calls.items())) or "none"))
     failures += [f"refused: {r}" for r in refused]

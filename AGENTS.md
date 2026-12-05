@@ -82,11 +82,13 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   `device` setting (with `minPecoFence` `0.5.0` or later), else `1`. A PecoFence that knows only
   interface 1 shows such a plugin as 需要更新 PecoFence. `3` (with `minPecoFence` `0.5.1` or
   later) for a plugin that uses any of `screen`, `pointer`, `focus`, `camera`, `microphone`,
-  `location`, `webrtc`, `folders` `"any"`, a command's `key`, a host that is an IP address or a
+  `location`, `webrtc`, `streams`, `mediakeys`, `folders` `"any"`, a command's `key`, a host that is an IP address or a
   name without a dot, a `.cmd`, `.bat` or `.ps1` in `system`, more than 20 programs or 4 local
   ports, files past the sizes of interface 2, or, in a web page, an inline script or style, an
   `on...=` or `style=` attribute or a `data:` or `blob:` address. PecoFence 0.5.0 shows it as 需要更新
-  PecoFence and still gets its take-down. The view parts new in 0.5.0 (a row's
+  PecoFence and still gets its take-down. `pf.folder.url` and `streams` came with PecoFence
+  0.5.5: the interface stays 3, and a plugin that uses either says `minPecoFence` `0.5.5` or later
+  (an older PecoFence then shows 需要更新 PecoFence). The view parts new in 0.5.0 (a row's
   `menu`, `hover`, `wheel`, `drag`, the `text` input) need no `api: 2`, only `minPecoFence`
   `0.5.0`.
 - `name` (at most 60 characters) and `description` (at most 300) need `en`; add the languages you
@@ -98,7 +100,7 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
 
   | Field | Meaning |
   |---|---|
-  | `network` | host names `pf.http` may reach, and a web page may connect to (`"api.github.com"`). Interface 3 also an IPv4 address as written without leading zeros (`"192.168.1.20"`), an IPv6 address in brackets in its short lowercase form (`"[fd00::20]"`) and a name without a dot (`"nas"`, `"localhost"`): a request to this computer (`localhost`, 127.x, `[::1]`) or the local network (a private, link-local or 100.64.x address, `fd00::/8`, a name without a dot or under `.local`, `.lan`, `.internal`, `.home.arpa`) goes by the rules of `local` (never through a proxy, plain `http` too, only through `pf.http`; a page's own `fetch` cannot reach it, nor any IPv6 address), a public address as any host. The ports of `local`'s list below are refused for every request |
+  | `network` | host names `pf.http` may reach, and a web page may connect to (`"api.github.com"`). Interface 3 also an IPv4 address as written without leading zeros (`"192.168.1.20"`), an IPv6 address in brackets in its short lowercase form (`"[fd00::20]"`) and a name without a dot (`"nas"`, `"localhost"`), and (interface 3, PecoFence 0.5.5) `"*.example.com"` for every name under a domain, not the domain itself (`"*.archive.org"` is `ia800.us.archive.org`, not `archive.org`: name that too if needed): an internet name of two parts or more, for a service that sends a file to a server whose name nobody can list ahead; ask for it only when the redirect or the answer of a named host needs it, and say in the README what is fetched there; a request to this computer (`localhost`, 127.x, `[::1]`) or the local network (a private, link-local or 100.64.x address, `fd00::/8`, a name without a dot or under `.local`, `.lan`, `.internal`, `.home.arpa`) goes by the rules of `local` (never through a proxy, plain `http` too, only through `pf.http`; a page's own `fetch` cannot reach it, nor any IPv6 address), a public address as any host. The ports of `local`'s list below are refused for every request |
   | `links` | more host names `pf.open` may open in the browser, names with a dot only (hosts in `network` may be opened too) |
   | `clipboard` | `none`, `write` (only puts things on the clipboard, such as a copied IP address), `read`, or `readwrite` |
   | `background` | `true` keeps the plugin running while its fence is hidden (a clipboard history needs it) |
@@ -115,6 +117,8 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   | `pointer` | interface 3: `pf.pointer()` and the `pointer` event tell where the pointer is on the screen. The warning says "Knows where the pointer is on the screen" |
   | `focus` | interface 3: `pf.focus()`, `pf.caret()` and the `focus` event tell where the keyboard focus and the text caret are (as rectangles; nothing of what is typed). The warning says "Knows where the keyboard focus and the text cursor are" |
   | `camera`, `microphone`, `location` | interface 3, a web page: `getUserMedia` (video for `camera`, audio for `microphone`) and `navigator.geolocation` are allowed; without them they are refused. The warnings say "Can use the camera", "Can use the microphone", "Can know where this computer is" |
+  | `streams` | interface 3 with `minPecoFence` `0.5.5`, a web page: its `<audio>` and `<video>` may play from any internet address (internet radios, whose servers nobody can list in `network`). Only the media elements: the page's own requests (`fetch`) stay held to `network`. The server of a stream sees this computer's address, as any radio does. The warning says "Can play sound and video from any internet address (such as web radios)" |
+  | `mediakeys` | interface 3 with `minPecoFence` `0.5.5`, a web page: `pf.mediakeys(true)` takes the keyboard's media keys (play/pause, next, previous, stop; many mice and headsets send them too) and the event `mediakey` (`"playpause"`, `"next"`, `"prev"` or `"stop"`) brings each press, until `pf.mediakeys(false)`, the page's end or PecoFence's stop; the other programs' players get the keys back then. PecoFence's browser leaves the keys alone (the pages share one browser), so a player needs this. Take them only while the page plays. The warning says "Takes the keyboard's media keys (play/pause, next, previous, stop) while it plays" |
   | `webrtc` | interface 3, a web page: `RTCPeerConnection` and its data channels work. A connection goes to whichever computer the other side names, so it is not held to `network`. The warning says "Can connect directly to other computers (video calls, file transfers), to any computer" |
 
 - `settings`: what the fence menu's 插件设置 offers, at most 20. Each has a `key` (letters and
@@ -136,8 +140,8 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   command `id`, a new kind of `drop`, `media` from none to `read` or from `read` to `control`,
   `folders` from none to `read`, from `read` to `readwrite` or from `readwrite` to `any`, a port of
   `local` not there before: `loopback` and `lan` apart, so a port moved from one to the other is
-  new; interface 3: `screen`, `pointer`, `focus`, `camera`, `microphone`, `location` or `webrtc`
-  turned on, a command's `key` added or changed)
+  new; interface 3: `screen`, `pointer`, `focus`, `camera`, `microphone`, `location`, `webrtc`,
+  `streams` or `mediakeys` turned on, a command's `key` added or changed)
   waits until the user agrees. So does an update whose `author` differs from the installed one;
   its warning names both.
 - In the first minute after an update, PecoFence goes back to the version before when the new
@@ -213,6 +217,8 @@ thread:
 | `pf.folder.pick()` | `folders` | the path of the folder the user picked (PecoFence remembers it for this fence), or `null` when they cancelled |
 | `pf.folder.list(path)` | `folders`; `path` inside a picked folder | `{ items: [{ name, path, folder, size, modified }], cut }`: at most 2,000 entries, `cut` is `true` when the folder has more; `folder` is `true` for a folder, `modified` is in ms since 1970 |
 | `pf.folder.read(path)` | the same | the file's text (UTF-8); in `main.js` at most what fits the 2 MB answer limit, in a web page at most 20 MB |
+| `pf.folder.pickFile(kinds)` | a web page only; `folders`; `kinds` a list of 1 to 16 extensions of kinds a page may have (`["m3u", "m3u8", "pls", "wpl"]`, `["mp3", "flac"]`, the kinds of `pf.folder.url`, never a program); PecoFence 0.5.5 or later | the full path of the file the user picked in Windows' file dialog (title: the folder that holds it can be read by the plugin too), or `null` when cancelled: **the folder that holds the file becomes a folder the user picked** (as with `pf.folder.pick`), so `pf.folder.read` reads the file, `pf.folder.list` and `pf.folder.url` its folder's. A name typed in the dialog of another kind than asked for gives `null`. A page's own `<input type="file">` gives the content of a file but not its place |
+| `pf.folder.url(path)` | a web page only; `folders`; `path` a file inside a picked folder: a sound or video file (mp3, m4a, aac, wav, flac, ogg, opus, webm, mp4, mkv, mov, ...), a picture (jpg, png, webp) or lyrics and subtitles (lrc, srt, vtt, txt), never a program, a script or a page; PecoFence 0.5.5 or later | the address (`pecofence-plugin://<id>/_files/<n>/<name>`) of that file on the page's own origin, text. The page's `<audio>`, `<video>`, `<img>` and `fetch` read it, with `Range` requests, so a song or a film plays and seeks without the page holding it, and `fetch` with a `Range` header reads its tags, its cover or the fingerprint of a video (`pf.folder.read` gives text only). An answer carries at most 2 MB (the browser asks for the rest); the address works while the page does (a reload makes new ones) and is checked against the file's real path at each request |
 | `pf.folder.write(path, text)` | `folders` `"readwrite"`; `path` a data file inside a picked folder (*Writing in folders* below; with `"any"` a file of any type) | `null`: the file holds `text` (UTF-8; a value that is not text is written as its JSON), at most 20 MB |
 | `pf.folder.writeBytes(path, base64)` | `folders` `"any"`; `path` as for `write` | `null`: the file holds the bytes (standard base64, at most the 1 MB of a message) |
 | `pf.folder.mkdir(path)` | the same; `path` a new folder inside a picked folder, in a folder that is there | `null`, also when the folder was there |
@@ -283,7 +289,7 @@ address rejects with `redirect refused`. PecoFence requests or opens exactly the
 **Requests.** PecoFence follows redirects (301, 302, 303, 307, 308) one hop at a time, at most 5,
 and checks each new host against `network`. A 303, and a 301 or 302 answering a `post`, goes on
 as a `get` without the body; to another scheme, host or port none of the plugin's own headers
-go along. The User-Agent is `PecoFence-plugin/<id> <version>`: a `User-Agent` or `Host` header of
+go along. The User-Agent is `PecoFence-plugin/<id> <version> ( <PecoFence's address> )`, which services that ask a program to say who it is (MusicBrainz) take: a `User-Agent` or `Host` header of
 the plugin is left out, as is a header whose value is not text. Windows gives up after 15 seconds
 without a connection and 30 seconds without an answer.
 
@@ -521,8 +527,9 @@ plugin past a limit is stopped: the fence shows why and a 重新启动 button. I
 - The page's background is transparent; the fence's glass shows through. Follow `pf.theme`.
 - Refused for every page: other sites, new windows, downloads, other protocols and the browser's
   clipboard; the screen, the camera, the microphone, the position and WebRTC unless the manifest
-  declares `screen`, `camera`, `microphone`, `location` or `webrtc` (interface 3); a page's
-  `Notification` unless it declares `notify` (PecoFence shows it as its corner card). PecoFence
+  declares `screen`, `camera`, `microphone`, `location` or `webrtc` (interface 3); sound and video
+  from other addresses than the plugin's own files (`<audio src="https://...">`) unless it
+  declares `streams`; a page's `Notification` unless it declares `notify` (PecoFence shows it as its corner card). PecoFence
   decides each time from the manifest: nothing a page was allowed or refused is remembered.
 - A web page's `new Notification(...)` shows as PecoFence's corner card (it needs `notify` and
   `Notification.requestPermission()`). The page gets the notification's `show` event only: a click
@@ -560,7 +567,9 @@ plugin past a limit is stopped: the fence shows why and a 重新启动 button. I
    scripts, styles, fonts or pictures from other sites, no `<iframe>` (also none made in a script)
    and nothing that reaches into a frame's window (`contentWindow`, `contentDocument`, `frames[ ]`),
    no `RTCPeerConnection` or other WebRTC unless `webrtc` is declared (then say in `README.md` with
-   whom it connects and what goes there), no `dns-prefetch` or
+   whom it connects and what goes there), no media element with an address of a server unless
+   `streams` is declared (then say in `README.md` which streams it plays and that their servers see
+   this computer's address; an address with the user's data in it goes nowhere), no `dns-prefetch` or
    `preconnect` (the browser connects to those hosts ahead, past the CSP).
 4. **Nothing sent in secret.** Send only what the plugin's visible purpose needs, and say in
    `README.md` what is sent and to which host or local service. Never send the user's files,
