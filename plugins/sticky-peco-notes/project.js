@@ -1,9 +1,10 @@
 "use strict";
 
 const directories = new Map();
+const unlisted = new Set();
 const expanded = new Set();
 let opened = [], treeVisible = true, selectedDir = "", trashTarget = null;
-let refreshIndex = 0;
+let discoveryTimer = 0, refreshIndex = 0;
 let trashInProgress = false;
 
 function relativeFile(parent, leaf) { return parent ? parent + "/" + leaf : leaf; }
@@ -42,28 +43,82 @@ async function listDirectory(dir, complete = false) {
 	if (result.cut && complete) throw new Error(t.cut);
 
 	const items = result.items.filter(item => safePart(item.name));
-	const notes = items.filter(item => item.folder || /\.(md|txt)$/i.test(item.name))
+	const notes = items.filter(item => item.folder || isNote(item.name))
 		.sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name));
 	const previous = directories.get(dir);
 	const changed = ! previous || previous.cut !== result.cut || previous.notes.length !== notes.length
 		|| notes.some((item, i) => item.name !== previous.notes[i].name || item.folder !== previous.notes[i].folder);
 
-	directories.set(dir, { notes, cut: result.cut });
-	if (changed && previous && ! result.cut) for (const item of previous.notes) {
-		if (! item.folder || notes.some(current => current.folder && current.name === item.name)) continue;
+	unlisted.delete(dir);
+	if (! changed) return items;
+
+	const listing = { notes, cut: result.cut, hasNotes: previous?.hasNotes || false };
+	const children = new Set(notes.filter(item => item.folder).map(item => item.name));
+
+	directories.set(dir, listing);
+	for (const child of children) {
+		const path = relativeFile(dir, child);
+
+		if (directories.has(path)) continue;
+		directories.set(path, null);
+		unlisted.add(path);
+	}
+
+	for (const item of previous?.notes || []) {
+		if (! item.folder || children.has(item.name)) continue;
 
 		const removed = relativeFile(dir, item.name);
 
-		for (const path of directories.keys()) if (path === removed || path.startsWith(removed + "/")) directories.delete(path);
-		for (const path of expanded) if (path === removed || path.startsWith(removed + "/")) expanded.delete(path);
-		if (selectedDir === removed || selectedDir.startsWith(removed + "/")) {
-			selectedDir = dir;
-			draw();
+		for (const path of directories.keys()) if (path === removed || path.startsWith(removed + "/")) {
+			directories.delete(path);
+			unlisted.delete(path);
+			expanded.delete(path);
 		}
 	}
 
-	if (changed && treeVisible) drawTree();
+	// A deep note makes its whole path visible, even before the user expands a folder.
+	let path = dir;
+
+	while (directories.get(path)) {
+		const current = directories.get(path);
+		const hasNotes = current.notes.some(item => ! item.folder || directories.get(relativeFile(path, item.name))?.hasNotes);
+
+		if (current.hasNotes === hasNotes) break;
+		current.hasNotes = hasNotes;
+		if (! path) break;
+		path = parentDir(path);
+	}
+
+	if (selectedDir && ! directories.get(selectedDir)?.hasNotes) {
+		while (selectedDir && ! directories.get(selectedDir)?.hasNotes) selectedDir = parentDir(selectedDir);
+		draw();
+	}
+
+	if (treeVisible && (! dir || previous || listing.hasNotes || listing.cut)) drawTree();
+	discoverFolders();
 	return items;
+}
+
+async function inspectFolder(dir) {
+	try { await listDirectory(dir); }
+
+	catch {
+		// One unreadable branch must not interrupt the others. The poll will retry it.
+		unlisted.delete(dir);
+	}
+}
+
+function discoverFolders() {
+	if (discoveryTimer || ! unlisted.size || ! folderReady || ! visible || ! treeVisible) return;
+
+	// Queue one listing per turn so opening or saving a note can run between listings.
+	discoveryTimer = setTimeout(() => run(async () => {
+		const dir = unlisted.values().next().value;
+
+		if (dir && folderReady && visible && treeVisible) await inspectFolder(dir);
+		discoveryTimer = 0;
+		discoverFolders();
+	}), 0);
 }
 
 // When a nested directory disappears, keep its drafts recoverable. A permission error still surfaces.
@@ -110,6 +165,9 @@ function drawTree() {
 		if (! listing) return;
 		for (const item of listing.notes) {
 			const path = relativeFile(dir, item.name);
+
+			if (item.folder && ! directories.get(path)?.hasNotes) continue;
+
 			const row = document.createElement("div");
 			const button = treeButton(item.name, path, item.folder ? "dir" : "file");
 
@@ -130,17 +188,17 @@ function drawTree() {
 
 			parent.append(row);
 		}
-
-		if (listing.cut) {
-			const info = document.createElement("small");
-
-			info.textContent = t.cut;
-			parent.append(info);
-		}
-
 	}
 
 	branch(root, "");
+	for (const listing of directories.values()) if (listing?.cut) {
+		const info = document.createElement("small");
+
+		info.textContent = t.cut;
+		root.append(info);
+		break;
+	}
+
 	ui.tree.replaceChildren(root);
 	ui.treeRoot.classList.toggle("selected-dir", ! selectedDir);
 }
@@ -204,7 +262,11 @@ function updateProject() {
 function bindProject() {
 	ui.toggleTree.onclick = () => {
 		treeVisible = ! treeVisible;
-		if (treeVisible) drawTree();
+		if (treeVisible) {
+			drawTree();
+			discoverFolders();
+		}
+
 		remember();
 		draw();
 	};

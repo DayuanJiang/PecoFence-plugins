@@ -2,7 +2,7 @@
 
 PecoFence draws the fence material and native title. Changes to the fence tint, opacity and title appearance apply there. The editor and preview use the light or dark text selected by PecoFence for this fence.
 
-Choose a project folder. The collapsible file sidebar shows folders and UTF-8 `.md` and `.txt` files. Expand a folder to list its contents. Click a file to open it in a tab. Click a folder to choose where **＋** creates a file. Click the project name or the empty space below the file list to choose the root. You can change the destination while the filename field is open. Each tab has its own **×**. Scroll the tab strip horizontally to reach more notes. A dot beside a filename indicates unsaved edits. In the editor, a thin bar marks changed lines and a short notch marks a deletion. Each file saves after a short pause. **Save** or **Ctrl+S** saves the current file immediately. **Recycle file** shows the active file’s relative path for confirmation and moves it to the Windows Recycle Bin. Save or resolve any draft before recycling its file.
+Choose a project folder. The sidebar shows UTF-8 `.md` and `.txt` files, including uppercase extensions. A folder appears when the notebook finds a matching file in it or any of its subfolders. Click a file to open it in a tab. Click a folder to choose where **＋** creates a file. Click the project name or the empty space below the file list to choose the root. You can change the destination while the filename field is open. Each tab has its own **×**. Scroll the tab strip horizontally to reach more notes. A dot beside a filename indicates unsaved edits. In the editor, a thin bar marks changed lines and a short notch marks a deletion. Each file saves after a short pause. **Save** or **Ctrl+S** saves the current file immediately. **Recycle file** shows the active file’s relative path for confirmation and moves it to the Windows Recycle Bin. Save or resolve any draft before recycling its file.
 
 In PecoFence's plugin settings, **Notebook folder path** accepts an existing absolute path such as `D:\Notes`. The default is blank. Choose a folder inside the notebook, or use **Allow folder access** if the configured folder needs permission. The **Folder** button shows the folder name; hover for its full path or click to choose another folder in Windows. The fence remembers the last folder you opened, including after a restart. Changing the path in plugin settings applies the new setting. A switch waits for pending drafts to be saved or resolved. Existing notes stay where they were.
 
@@ -14,7 +14,7 @@ Use `![Block diagram](./images/board.svg)` to display a local vector drawing. Th
 
 Fenced code shows its language and uses bundled Prism grammars, including C, C++, ARM assembly, Bash, CMake, JavaScript, Python, Verilog and VHDL. Mermaid flowcharts, sequence diagrams, Gantt charts and mind maps render locally. Other diagram types and invalid diagrams show their original source. Code over 64,000 characters and diagrams over 32,000 characters use the source view. Editing always preserves the fence syntax.
 
-An editor or AI with access to the same folder can read, create or edit notes directly, even while PecoFence is closed. For example, ask it to create `Open questions.md` in the notebook folder. While visible, the fence refreshes the root and the active file’s directory about every three seconds and checks the other expanded directories in rotation. Opening a directory refreshes it immediately. New files appear in the sidebar. Your open tabs stay selected across refreshes.
+An editor or AI with access to the same folder can read, create or edit notes directly, even while PecoFence is closed. For example, ask it to create `Open questions.md` in the notebook folder. While visible, the fence refreshes the root and the active file’s directory about every three seconds and, while the sidebar is open, checks the other project folders in rotation. Opening a directory refreshes it immediately. New files appear in the sidebar. Your open tabs stay selected across refreshes.
 
 Before saving, the plugin compares the current file with the version you started editing. If another editor changed or removed it, **Save draft as a copy** preserves both versions. If the parent folder was removed or renamed, the recovery button offers to save the copy in the project root. **Discard draft** accepts the external change. PecoFence replaces whole files and offers no conditional write, so simultaneous writes in the interval between comparison and save can still race.
 
@@ -26,7 +26,7 @@ The only permission is read/write access to the folder you choose. Each fence re
 
 圍欄材質、色調、透明度及原生標題由 PecoFence 繪製。編輯器和預覽會跟隨 PecoFence 為這個圍欄選擇的深色或淺色文字。
 
-選擇專案根資料夾後，左側可收合的檔案樹會列出子資料夾及 UTF-8 `.md`、`.txt` 檔。展開資料夾才會讀取該層內容。點檔案可開分頁，每頁的 **×** 只會關閉該頁。分頁列可水平捲動。檔名前的圓點表示該檔案有未儲存的內容；編輯區左側的細線標出改動的行，短橫線標出刪除的位置。每份筆記在停筆後各自儲存。點左側資料夾後按 **＋**，檔案會建在該資料夾。點專案名稱或檔案清單下方的空白處可選回根目錄。輸入檔名時也能改選位置。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
+選擇專案根資料夾後，左側檔案樹只列出 UTF-8 `.md`、`.txt` 檔，副檔名不分大小寫。找到筆記後，側欄會顯示從根目錄通往這份筆記的每一層資料夾。點檔案可開分頁，每頁的 **×** 只會關閉該頁。分頁列可水平捲動。檔名前的圓點表示該檔案有未儲存的內容；編輯區左側的細線標出改動的行，短橫線標出刪除的位置。每份筆記在停筆後各自儲存。點左側資料夾後按 **＋**，檔案會建在該資料夾。點專案名稱或檔案清單下方的空白處可選回根目錄。輸入檔名時也能改選位置。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
 
 在 PecoFence 的小工具設定中，**筆記資料夾路徑** 可以填入已存在的完整路徑，例如 `D:\Notes`。預設為空白，可在筆記本內按 **選擇資料夾**。若設定的路徑尚未授權，請按 **授權資料夾** 並在系統視窗選取資料夾。左下角顯示「資料夾：名稱」，游標移上去可看完整路徑，點擊可開啟 Windows 資料夾選擇視窗。重新開啟時會回到上次選擇的資料夾；手動變更設定值時，會套用新路徑。切換前會等舊頁的草稿儲存或處理完畢，原有筆記仍留在原處。
 
@@ -38,7 +38,7 @@ The only permission is read/write access to the folder you choose. Each fence re
 
 頁內跳轉有加減速捲動效果，開啟系統「減少動畫」時會立即定位。跨資料夾連結以目前筆記為基準，例如 `[規格](../硬體/規格.md#電源)`。程式碼區塊顯示語言名稱，內建 Prism 語法上色包含 C、C++、ARM 組合語言、Bash、CMake、JavaScript、Python、Verilog、VHDL 等。Mermaid 可離線繪製流程圖、循序圖、甘特圖及心智圖。其他圖種、解析失敗及超過 32,000 字元的圖會顯示原始碼；超過 64,000 字元的程式碼保留純文字。
 
-可以請有資料夾存取權的 AI「在筆記資料夾建立 `待確認事項.md`」。圍欄顯示時約每三秒更新根目錄和目前檔案所在的目錄，並輪流檢查其他已展開的目錄。展開資料夾時會立即讀取。新增檔案會出現在側欄，點擊即可開啟。每個圍欄各自記住資料夾、已開啟的分頁及未儲存的草稿。
+可以請有資料夾存取權的 AI「在筆記資料夾建立 `待確認事項.md`」。圍欄顯示時約每三秒更新根目錄和目前檔案所在的目錄，側欄開啟時也會輪流檢查專案中的其他資料夾。展開資料夾時會立即讀取。新增檔案會出現在側欄，點擊即可開啟。每個圍欄各自記住資料夾、已開啟的分頁及未儲存的草稿。
 
 儲存前會重新讀取檔案。若 AI 或其他編輯器已修改或移除同一頁，可選 **將草稿另存副本** 保留雙方內容，或 **捨棄草稿** 採用外部版本。原資料夾被移除或改名時，可將草稿副本存到專案根目錄。比對與寫入之間仍有極短的競爭區間。外掛只要求所選資料夾的讀寫權限。
 

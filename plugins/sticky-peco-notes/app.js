@@ -234,6 +234,7 @@ async function scan(wanted = name, force = false, requireNote = false, closing =
 		if (! absoluteFolder(folder)) throw new Error(t.pathHint);
 		root = await listDirectory("");
 		folderReady = true;
+		discoverFolders();
 	}
 
 	catch (error) {
@@ -366,6 +367,8 @@ async function applyFolder(wanted = name) {
 		name = base = seenVersion = wanted = "";
 		opened = [];
 		directories.clear();
+		unlisted.clear();
+		refreshIndex = 0;
 		expanded.clear();
 		selectedDir = "";
 		trashTarget = null;
@@ -629,11 +632,12 @@ function watch() {
 		if (folderChangePending() && ! drafts.size) run(() => applyFolder());
 		else if (folderReady || drafts.size) run(async () => {
 			await scan();
-			if (! folderReady || ! treeVisible || ! expanded.size) return;
+			if (! folderReady || ! visible || ! treeVisible) return;
 
-			const dirs = [...expanded].filter(dir => dir !== parentDir(name) && dir.split("/").slice(0, -1).every((_, i, parts) => expanded.has(parts.slice(0, i + 1).join("/"))));
+			const activeDir = parentDir(name);
+			const dirs = [...directories.keys()].filter(dir => dir && dir !== activeDir);
 
-			if (dirs.length) await listDirectory(dirs[refreshIndex++ % dirs.length]);
+			if (dirs.length) await inspectFolder(dirs[refreshIndex++ % dirs.length]);
 		});
 	}, 3000);
 }
