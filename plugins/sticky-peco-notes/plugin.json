@@ -1,0 +1,27 @@
+{
+	"id": "sticky-peco-notes",
+	"version": "1.0.0",
+	"api": 2,
+	"layer": "web",
+	"name": { "en": "Sticky Peco Notes v1.0.0", "zh-TW": "Sticky Peco Notes v1.0.0", "zh-CN": "Sticky Peco Notes v1.0.0" },
+	"description": {
+		"en": "Keep text and Markdown notes in tabs. Each tab is a file in a folder you choose, so another editor or AI can work on the same notes.",
+		"zh-TW": "在同一個圍欄分頁編輯純文字或 Markdown 筆記。每頁都是所選資料夾裡的檔案，可與其他編輯器或 AI 共用。",
+		"zh-CN": "在同一围栏内分标签编辑纯文本或 Markdown 笔记。每页都是所选文件夹里的文件，可与其他编辑器或 AI 共用。"
+	},
+	"author": "LunaticGhoulPiano",
+	"minPecoFence": "0.5.0",
+	"permissions": { "folders": "readwrite" },
+	"settings": [
+		{
+			"key": "notebookPath",
+			"type": "text",
+			"label": {
+				"en": "Notebook folder path (blank to choose in the notebook)",
+				"zh-TW": "筆記資料夾路徑（留白可在筆記本內選擇）",
+				"zh-CN": "笔记文件夹路径（留空可在笔记本内选择）"
+			},
+			"default": ""
+		}
+	]
+}
