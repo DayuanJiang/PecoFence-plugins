@@ -2,33 +2,33 @@
 # approves it or requests changes. It runs this repository's own tools from main and reads the pull
 # request's files as text through the GitHub API; it never checks out or runs them. Only this
 # workflow file on main can assume the AWS role (its trust policy names it).
+# It starts when the checks of a pull request's commit completed (workflow_run), never by
+# pull_request_target: GitHub blocks that event in public repositories unless an Actions policy
+# allows it (since 2026-12-02). A first-time contributor's checks wait for the owner's approval,
+# and so does the review. Running the checks of a commit again reviews it again.
 name: review
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-  # A first-time contributor's checks wait for the owner's approval; the review that gave up
-  # waiting for them (its comment says so) runs here once they completed, from main as well.
   workflow_run:
     workflows: [checks]
     types: [completed]
 permissions:
   contents: read
   pull-requests: write
-  # The review waits for the static check of the same commit (tools/review.py).
+  # The review reads the static check of the same commit (tools/review.py).
   checks: read
   id-token: write
 concurrency:
-  group: review-${{ github.event.pull_request.number || github.event.workflow_run.head_sha }}
+  group: review-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
 jobs:
   review:
+    # Checks that still wait for the owner's approval have not run: nothing to review yet.
     if: >-
-      ${{ github.event_name == 'pull_request_target' && !github.event.pull_request.draft
-      || github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' }}
+      ${{ github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion != 'action_required' }}
     runs-on: ubuntu-latest
-    # At most 20 minutes waiting for the static check, then the review itself.
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       # Actions by commit, packages by version: what runs next to the AWS role changes only
       # through a change to this repository.
@@ -45,7 +45,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          # One of the two: the pull request, or the commit whose checks completed.
-          PR: ${{ github.event.pull_request.number }}
+          # The commit whose checks completed: the head of the pull request.
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: '"$RUNNER_TEMP/venv/bin/python" -I tools/review.py'
