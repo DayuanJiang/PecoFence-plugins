@@ -2,7 +2,7 @@
 
 PecoFence draws the fence material and native title. Changes to the fence tint, opacity and title appearance apply there. The editor and preview use the light or dark text selected by PecoFence for this fence.
 
-Choose a project folder. The collapsible file sidebar shows folders and UTF-8 `.md` and `.txt` files. Expand a folder to list its contents. Click a file to open it in a tab. The root name selects the project root. **＋** creates a file in the selected directory. **×** closes the active tab. **Recycle file** shows the active file’s relative path for confirmation and moves it to the Windows Recycle Bin. Save or resolve any draft before recycling its file. Edits save after a short pause. **Save** or **Ctrl+S** saves immediately.
+Choose a project folder. The collapsible file sidebar shows folders and UTF-8 `.md` and `.txt` files. Expand a folder to list its contents. Click a file to open it in a tab. Click a folder to choose where **＋** creates a file. Click the project name or the empty space below the file list to choose the root. You can change the destination while the filename field is open. Each tab has its own **×**. Scroll the tab strip horizontally to reach more notes. A dot beside a filename indicates unsaved edits. In the editor, a thin bar marks changed lines and a short notch marks a deletion. Each file saves after a short pause. **Save** or **Ctrl+S** saves the current file immediately. **Recycle file** shows the active file’s relative path for confirmation and moves it to the Windows Recycle Bin. Save or resolve any draft before recycling its file.
 
 In PecoFence's plugin settings, **Notebook folder path** accepts an existing absolute path such as `D:\Notes`. The default is blank. Choose a folder inside the notebook, or use **Allow folder access** if the configured folder needs permission. The **Folder** button shows the folder name; hover for its full path or click to choose another folder in Windows. The fence remembers the last folder you opened, including after a restart. Changing the path in plugin settings applies the new setting. A switch waits for pending drafts to be saved or resolved. Existing notes stay where they were.
 
@@ -26,7 +26,7 @@ The only permission is read/write access to the folder you choose. Each fence re
 
 圍欄材質、色調、透明度及原生標題由 PecoFence 繪製。編輯器和預覽會跟隨 PecoFence 為這個圍欄選擇的深色或淺色文字。
 
-選擇專案根資料夾後，左側可收合的檔案樹會列出子資料夾及 UTF-8 `.md`、`.txt` 檔。展開資料夾才會讀取該層內容。點檔案可開分頁，按 **×** 關閉目前分頁。點子資料夾或根目錄名稱可指定新增位置，按 **＋** 建立實體檔案。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
+選擇專案根資料夾後，左側可收合的檔案樹會列出子資料夾及 UTF-8 `.md`、`.txt` 檔。展開資料夾才會讀取該層內容。點檔案可開分頁，每頁的 **×** 只會關閉該頁。分頁列可水平捲動。檔名前的圓點表示該檔案有未儲存的內容；編輯區左側的細線標出改動的行，短橫線標出刪除的位置。每份筆記在停筆後各自儲存。點左側資料夾後按 **＋**，檔案會建在該資料夾。點專案名稱或檔案清單下方的空白處可選回根目錄。輸入檔名時也能改選位置。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
 
 在 PecoFence 的小工具設定中，**筆記資料夾路徑** 可以填入已存在的完整路徑，例如 `D:\Notes`。預設為空白，可在筆記本內按 **選擇資料夾**。若設定的路徑尚未授權，請按 **授權資料夾** 並在系統視窗選取資料夾。左下角顯示「資料夾：名稱」，游標移上去可看完整路徑，點擊可開啟 Windows 資料夾選擇視窗。重新開啟時會回到上次選擇的資料夾；手動變更設定值時，會套用新路徑。切換前會等舊頁的草稿儲存或處理完畢，原有筆記仍留在原處。
 

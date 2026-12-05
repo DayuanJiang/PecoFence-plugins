@@ -55,12 +55,14 @@ const labels = {
 const ui = Object.fromEntries(Array.from(document.querySelectorAll("[id]"), el => [el.id, el]));
 const key = "sticky-peco-notes/" + pf.fence.id;
 const drafts = new Map();
+const saveTimers = new Map();
+let writingDraft = null;
 let folder = "", name = "", base = "", seenVersion = "";
 let manualFolder = "", settingAtPick = null, folderReady = false;
 let conflict = false, preview = false, visible = true, draftStorageFailed = false;
 let missingDirectory = false;
 let recoveryFolder = "";
-let message = "", pollTimer = 0, saveTimer = 0, jobs = 0;
+let message = "", pollTimer = 0, jobs = 0;
 let queue = Promise.resolve();
 let t = labels[pf.lang] || labels.en;
 
@@ -121,32 +123,45 @@ function fileText(draft) {
 
 function drawTabs() {
 	const names = (! folderReady && drafts.size) ? [...drafts.keys()] : opened;
-	const buttons = Array.from(ui.tabs.children);
+	const tabs = ui.tabs.children;
 
-	if (names.length !== buttons.length || names.some((file, i) => buttons[i].dataset.file !== file)) {
+	if (names.length !== tabs.length || names.some((file, i) => tabs[i].firstElementChild.dataset.file !== file)) {
 		ui.tabs.replaceChildren(...names.map(file => {
+			const tab = document.createElement("span");
 			const button = document.createElement("button");
+			const close = document.createElement("button");
+			const duplicate = names.some(other => other !== file && leafName(other).toLowerCase() === leafName(file).toLowerCase());
 
+			tab.className = "note-tab";
 			button.type = "button";
 			button.dataset.file = file;
-			button.textContent = names.some(other => other !== file && leafName(other).toLowerCase() === leafName(file).toLowerCase()) ? file : leafName(file);
+			button.textContent = (duplicate) ? file : leafName(file);
 			button.title = file;
-			return button;
+			close.type = "button";
+			close.className = "close-tab";
+			close.textContent = "×";
+			tab.append(button, close);
+			return tab;
 		}));
-
 	}
 
-	for (const button of ui.tabs.children) {
-		if (button.dataset.file === name) button.setAttribute("aria-current", "page");
+	for (const tab of tabs) {
+		const button = tab.firstElementChild, close = tab.lastElementChild;
+		const file = button.dataset.file, dirty = drafts.has(file);
+
+		tab.classList.toggle("dirty", dirty);
+		button.ariaLabel = button.textContent + ((dirty) ? " · " + t.dirty : "");
+		close.title = close.ariaLabel = t.closeTab + " · " + file;
+		if (file === name) button.setAttribute("aria-current", "page");
 		else button.removeAttribute("aria-current");
 	}
-
 }
 
 function draw() {
 	const editable = folderReady && writablePath(name);
 
 	updateProject();
+	drawTabs();
 	ui.add.hidden = ! folderReady;
 	ui.add.disabled = ! writablePath(selectedDir);
 	ui.folder.hidden = ! folder || (! folderReady && ! name);
@@ -176,7 +191,8 @@ function draw() {
 	ui.save.disabled = ! editable || ! drafts.has(name) || conflict;
 	ui.save.textContent = t.save;
 	ui.save.title = name ? pathFor(name) : "";
-	ui.editor.hidden = ! name || preview;
+	ui.editPane.hidden = ! name || preview;
+	drawChangeLines(ui.editPane.hidden ? null : drafts.get(name));
 	ui.editor.readOnly = ! editable || Boolean(trashInProgress);
 	ui.editor.setAttribute("aria-label", t.editor);
 	ui.preview.hidden = ! name || ! preview;
@@ -207,7 +223,7 @@ function showText(raw, dirty) {
 	if (preview) renderView(text);
 }
 
-async function scan(wanted = name, force = false, requireNote = false) {
+async function scan(wanted = name, force = false, requireNote = false, closing = "") {
 	if (! folder) return;
 
 	const dir = parentDir(wanted);
@@ -234,13 +250,15 @@ async function scan(wanted = name, force = false, requireNote = false) {
 			seenVersion = "";
 			showText("", drafts.get(name));
 			message = failure;
-			drawTabs();
 			draw();
 			return;
 		}
 
 		throw error;
 	}
+
+	// Restored drafts and drafts kept while offline have no running save timer.
+	if (! wasReady) for (const file of drafts.keys()) scheduleSave(file);
 
 	let entry, next = "", missingParent = false;
 
@@ -260,7 +278,10 @@ async function scan(wanted = name, force = false, requireNote = false) {
 		else if (requireNote) throw new Error(t.missingNote + " " + wanted);
 		else {
 			opened = opened.filter(file => file !== wanted);
-			if (opened.length) return scan(opened.at(-1), true);
+
+			const fallback = (closing) ? adjacentTab(closing) : opened.at(-1);
+
+			if (fallback) return scan(fallback, true, false, closing);
 		}
 
 	}
@@ -272,10 +293,10 @@ async function scan(wanted = name, force = false, requireNote = false) {
 		const raw = entry ? await pf.folder.read(entry.path) : null;
 		const dirty = drafts.get(next); // Input can arrive while the file is being read.
 
+		if (closing && drafts.has(closing)) return;
 		openTab(next);
 		if (switched) {
 			trashTarget = null;
-			selectedDir = parentDir(next);
 			preview = Boolean(next);
 		}
 
@@ -287,9 +308,8 @@ async function scan(wanted = name, force = false, requireNote = false) {
 		if (switched) ui.preview.scrollTop = ui.editor.scrollTop = 0;
 		if (treeVisible) drawTree();
 		remember();
-		drawTabs();
 		draw();
-		if (switched) ui.tabs.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+		if (switched) ui.tabs.querySelector('[aria-current="page"]')?.parentElement.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}
 
 }
@@ -305,6 +325,7 @@ async function save(file) {
 	if (! item && directories.get(dir)?.cut) throw new Error(t.cut);
 	const disk = item ? await pf.folder.read(item.path) : null;
 
+	if (drafts.get(file) !== draft) return;
 	if (disk !== draft.base) {
 		if (name === file) conflict = true;
 		draw();
@@ -313,7 +334,12 @@ async function save(file) {
 
 	const sent = fileText(draft);
 
-	if (sent !== disk) await pf.folder.write(pathFor(file), sent);
+	if (sent !== disk) {
+		writingDraft = draft;
+		try { await pf.folder.write(pathFor(file), sent); }
+		finally { writingDraft = null; }
+	}
+
 	draft.base = sent;
 	if (name === file) {
 		base = sent;
@@ -322,7 +348,7 @@ async function save(file) {
 
 	if (draft.text === editorText(sent)) drafts.delete(file);
 	remember();
-	message = "";
+	if (name === file) message = "";
 	draw();
 }
 
@@ -334,7 +360,8 @@ async function applyFolder(wanted = name) {
 	}
 
 	if (folderChangePending() && ! drafts.size) {
-		clearTimeout(saveTimer);
+		for (const timer of saveTimers.values()) clearTimeout(timer);
+		saveTimers.clear();
 		folder = targetFolder();
 		name = base = seenVersion = wanted = "";
 		opened = [];
@@ -346,7 +373,6 @@ async function applyFolder(wanted = name) {
 		folderReady = preview = conflict = false;
 		ui.create.hidden = true;
 		remember();
-		drawTabs();
 	}
 
 	draw();
@@ -367,10 +393,8 @@ async function pickFolder() {
 
 function openCreate() {
 	if (! writablePath(selectedDir)) return;
-	createAt = selectedDir;
-	updateProject();
+	if (ui.create.hidden) ui.title.value = "";
 	ui.create.hidden = false;
-	ui.title.value = "";
 	ui.title.focus();
 }
 
@@ -390,24 +414,27 @@ async function writeNew(file, text, root = folder) {
 	await pf.folder.write(pathFor(file, root), text);
 }
 
-async function createNote() {
-	if (ui.create.hidden) return;
+function createNote() {
+	if (ui.create.hidden || ui.make.disabled) return;
 
 	const title = ui.title.value.trim();
+	const file = relativeFile(selectedDir, title + ui.format.value);
+	const root = folder;
 
-	if (! title || ! validName(title)) throw new Error(t.invalid);
+	run(async () => {
+		if (ui.create.hidden || root !== folder) return;
+		if (! title || ! validName(title)) throw new Error(t.invalid);
+		if (! writablePath(file)) throw new Error(t.readOnly);
+		if (name && ! conflict) await save(name);
+		await writeNew(file, "", root);
+		ui.create.hidden = true;
+		message = "";
+		await scan(file, true);
+		preview = false;
+		draw();
+		ui.editor.focus();
+	});
 
-	const file = relativeFile(createAt, title + ui.format.value);
-
-	if (! writablePath(file)) throw new Error(t.readOnly);
-	if (name && ! conflict) await save(name);
-	await writeNew(file, "");
-	ui.create.hidden = true;
-	message = "";
-	await scan(file, true);
-	preview = false;
-	draw();
-	ui.editor.focus();
 }
 
 function requestResolution(copy) {
@@ -459,7 +486,6 @@ async function resolveDraft(copy, file, draft, current, offline, destination) {
 	if (offline) {
 		name = base = seenVersion = "";
 		conflict = preview = false;
-		drawTabs();
 		await applyFolder();
 		if (copy && ! drafts.size && folder === destination && folderReady) await scan(target, true);
 		return;
@@ -469,9 +495,16 @@ async function resolveDraft(copy, file, draft, current, offline, destination) {
 }
 
 function scheduleSave(file) {
-	clearTimeout(saveTimer);
-	saveTimer = setTimeout(() => run(() => save(file)), 750);
+	const root = folder;
+
+	clearTimeout(saveTimers.get(file));
+	saveTimers.set(file, setTimeout(() => {
+		saveTimers.delete(file);
+		run(() => { if (folder === root) return save(file); });
+	}, 750));
 }
+
+ui.editor.addEventListener("scroll", () => { ui.changeLines.scrollTop = ui.editor.scrollTop; });
 
 ui.editor.addEventListener("input", () => {
 	if (! name || ! folderReady || ! writablePath(name) || trashInProgress) return;
@@ -486,26 +519,16 @@ ui.editor.addEventListener("input", () => {
 
 	draft.text = ui.editor.value;
 	draft.revision = (draft.revision || 0) + 1;
+	if (! conflict && draft !== writingDraft && draft.text === editorText(draft.base)) drafts.delete(name);
 	message = "";
 	remember();
 	draw();
-	if (! conflict) scheduleSave(name);
+	if (! conflict && drafts.has(name)) scheduleSave(name);
 });
 
 async function selectTab(file, requireNote = false) {
 	if (file === name) return;
 	message = "";
-	if (name && ! conflict) {
-		try {
-			await save(name);
-		}
-
-		catch (error) {
-			message = name + " · " + (error.message || String(error));
-		}
-
-	}
-
 	await scan(file, true, requireNote);
 }
 
@@ -543,20 +566,29 @@ ui.preview.addEventListener("click", event => {
 });
 
 ui.tabs.addEventListener("click", event => {
-	const file = event.target.closest("button")?.dataset.file;
+	const button = event.target.closest("button");
 
-	if (file) run(() => selectTab(file));
+	if (! button) return;
+
+	const file = button.parentElement.firstElementChild.dataset.file;
+
+	if (button.classList.contains("close-tab")) run(() => closeTab(file));
+	else run(() => selectTab(file));
+});
+
+ui.tabs.addEventListener("mousedown", event => {
+	if (document.activeElement === ui.editor && event.target.closest(".close-tab")) event.preventDefault();
 });
 
 ui.start.onclick = () => folderReady ? openCreate() : run(pickFolder);
 ui.folder.onclick = () => run(pickFolder);
 ui.add.onclick = openCreate;
-ui.make.onclick = () => run(createNote);
+ui.make.onclick = createNote;
 ui.cancel.onclick = () => { ui.create.hidden = true; message = ""; draw(); };
 
 ui.title.onkeydown = event => {
 	if (event.isComposing) return;
-	if (event.key === "Enter") run(createNote);
+	if (event.key === "Enter") ui.make.click();
 	if (event.key === "Escape") ui.cancel.click();
 };
 
@@ -610,11 +642,11 @@ pf.on("hide", () => {
 	visible = false;
 	ui.preview.scrollTo({ top: ui.preview.scrollTop, behavior: "instant" });
 	watch();
-	clearTimeout(saveTimer);
+	for (const timer of saveTimers.values()) clearTimeout(timer);
+	saveTimers.clear();
+	const root = folder;
 
-	const file = name;
-
-	if (file && ! conflict) run(() => save(file));
+	for (const file of drafts.keys()) run(() => { if (folder === root) return save(file); });
 });
 
 pf.on("show", () => { visible = true; watch(); run(() => applyFolder()); });

@@ -11,7 +11,6 @@
 		<header>
 			<button id="toggleTree" type="button" aria-controls="project" hidden>☰</button>
 			<nav id="tabs"></nav>
-			<button id="closeTab" type="button" hidden>×</button>
 			<button id="add" type="button" hidden>＋</button>
 		</header>
 		<div id="create" class="bar" hidden>
@@ -32,7 +31,10 @@
 				<p id="hint"></p>
 				<button id="start" type="button"></button>
 			</div>
-			<textarea id="editor" spellcheck="false" hidden></textarea>
+			<div id="editPane" hidden>
+				<div id="changeLines" aria-hidden="true"></div>
+				<textarea id="editor" spellcheck="false"></textarea>
+			</div>
 			<article id="preview" hidden></article>
 			</main>
 		</div>
@@ -60,6 +62,7 @@
 		<script src="fences.js"></script>
 		<script src="markdown.js"></script>
 		<script src="project.js"></script>
+		<script src="changes.js"></script>
 		<script defer src="app.js"></script>
 	</body>
 </html>

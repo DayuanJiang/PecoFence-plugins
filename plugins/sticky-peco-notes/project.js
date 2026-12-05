@@ -2,7 +2,7 @@
 
 const directories = new Map();
 const expanded = new Set();
-let opened = [], treeVisible = true, selectedDir = "", createAt = "", trashTarget = null;
+let opened = [], treeVisible = true, selectedDir = "", trashTarget = null;
 let refreshIndex = 0;
 let trashInProgress = false;
 
@@ -149,6 +149,38 @@ function openTab(file) {
 	if (isNote(file) && ! opened.includes(file)) opened.push(file);
 }
 
+function selectDirectory(dir) {
+	if (selectedDir === dir) return;
+	selectedDir = dir;
+	drawTree();
+	draw();
+}
+
+function adjacentTab(file) {
+	const index = opened.indexOf(file);
+
+	return opened[index + 1] || opened[index - 1] || "";
+}
+
+async function closeTab(file) {
+	if (! opened.includes(file)) return;
+	await save(file);
+	if (drafts.has(file)) throw new Error(file + " · " + t.resolveFirst);
+
+	const tabHadFocus = ui.tabs.contains(document.activeElement);
+
+	if (file === name) await scan(adjacentTab(file), true, false, file);
+	if (drafts.has(file)) return;
+	opened = opened.filter(other => other !== file);
+	remember();
+	draw();
+	if (tabHadFocus && document.activeElement === document.body) {
+		const next = ui.tabs.querySelector('[aria-current="page"]') || ui.start;
+
+		next.focus();
+	}
+}
+
 function updateProject() {
 	ui.toggleTree.hidden = ! folderReady;
 	ui.toggleTree.title = ui.toggleTree.ariaLabel = t.files;
@@ -156,13 +188,13 @@ function updateProject() {
 	ui.project.hidden = ! folderReady || ! treeVisible;
 	ui.treeRoot.textContent = folder.split(/[\\/]/).filter(Boolean).pop() || folder;
 	ui.treeRoot.title = folder;
-	ui.closeTab.hidden = ! name;
-	ui.closeTab.title = ui.closeTab.ariaLabel = t.closeTab;
 	ui.trash.hidden = ! name;
 	ui.trash.disabled = ! folderReady || ! writablePath(name);
 	ui.trash.textContent = t.trash;
 	ui.trash.title = name;
-	ui.createDir.textContent = (createAt || ".") + "/";
+	ui.createDir.textContent = (selectedDir || ".") + "/";
+	ui.createDir.title = pathFor(selectedDir);
+	ui.make.disabled = ! folderReady || ! writablePath(selectedDir);
 	ui.confirmTrash.textContent = t.trash;
 	ui.cancelTrash.textContent = t.cancel;
 	ui.removePrompt.hidden = ! trashTarget;
@@ -176,21 +208,23 @@ function bindProject() {
 		remember();
 		draw();
 	};
-	ui.treeRoot.onclick = () => { selectedDir = ""; drawTree(); draw(); };
+	ui.treeRoot.onclick = () => selectDirectory("");
 	ui.tree.addEventListener("click", event => {
+		if (event.target === ui.tree) return selectDirectory("");
+
 		const button = event.target.closest("button");
 
 		if (! button) return;
-		if (button.dataset.file) run(async () => {
-			await selectTab(button.dataset.file, true);
-			selectedDir = parentDir(name);
-			drawTree();
-			draw();
-		});
-		else if (button.dataset.dir) run(async () => {
-			const dir = button.dataset.dir;
 
-			selectedDir = dir;
+		const { dir, file } = button.dataset;
+
+		if (file) {
+			selectDirectory(parentDir(file));
+			return run(() => selectTab(file, true));
+		}
+
+		selectDirectory(dir);
+		run(async () => {
 			if (expanded.has(dir)) expanded.delete(dir);
 			else {
 				await listDirectory(dir);
@@ -198,19 +232,8 @@ function bindProject() {
 			}
 
 			drawTree();
-			draw();
 		});
 
-	});
-	ui.closeTab.onclick = () => run(async () => {
-		if (! name) return;
-		await save(name);
-		if (drafts.has(name)) throw new Error(t.resolveFirst);
-
-		const index = opened.indexOf(name);
-
-		opened.splice(index, 1);
-		await scan(opened[index] || opened[index - 1] || "", true);
 	});
 	ui.trash.onclick = () => {
 		if (! name || ! folderReady || ! writablePath(name)) return;
