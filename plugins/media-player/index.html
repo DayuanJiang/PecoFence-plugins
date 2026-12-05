@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <nav id="tabs">
+      <button id="tabPlay" class="tab on" data-tab="play" data-t="tabPlayback"></button>
+      <button id="tabList" class="tab" data-tab="list" data-t="tabPlaylist"></button>
+      <button id="tabRadio" class="tab" data-tab="radio" data-t="tabRadios"></button>
+    </nav>
+
+    <!-- Playback -->
+    <section id="panePlay" class="pane">
+      <div id="source" class="row">
+        <span id="srcIcon" class="ico">&#x1F4C1;</span>
+        <span id="srcPath" class="grow ellipsis"></span>
+      </div>
+      <div class="row wrap">
+        <button id="bBrowsePlay" class="text"><span class="ico">&#x1F50D;</span> <span data-t="browse"></span></button>
+        <button id="bOpenList" class="text"><span class="ico">&#x1F4C2;</span> <span data-t="playlist"></span></button>
+      </div>
+      <div id="top">
+        <div id="stage">
+          <video id="v0" playsinline preload="metadata"></video>
+          <video id="v1" playsinline preload="metadata"></video>
+          <img id="cover" alt="">
+        </div>
+        <div id="info">
+          <div class="irow title"><span id="titleIcon" class="ico"></span><span id="title"></span></div>
+          <div class="irow"><span class="ico">&#x1F3A4;</span><span id="artist"></span></div>
+          <div class="irow dim"><span class="ico">&#x1F4BF;</span><span id="album"></span></div>
+          <div class="irow dim"><span class="ico">&#x1F3F7;</span><span id="genre"></span></div>
+          <div class="irow dim tech"><span class="ico">&#x1F39A;</span><span id="tech"></span></div>
+        </div>
+      </div>
+      <div class="row">
+        <button id="bMute" class="icon small"></button>
+        <input id="volume" type="range" min="0" max="100" value="80" step="1" data-title="volume">
+        <span id="volPct" class="time right">80%</span>
+      </div>
+      <div class="row center wrap">
+        <button id="bPrev" class="icon" data-title="prev"></button>
+        <button id="bPlay" class="icon" data-title="play"></button>
+        <button id="bPause" class="icon" data-title="pause"></button>
+        <button id="bStop" class="icon" data-title="stop"></button>
+        <button id="bNext" class="icon" data-title="next"></button>
+        <button id="bRepeat" class="icon"></button>
+        <button id="bShuffle" class="icon"><span class="lucide"></span></button>
+        <button id="bFade" class="icon"></button>
+        <span class="speed">
+          <button id="speedValue" class="speedValue">1.00</button>
+          <button id="bSlower" class="icon small">&#xE76B;</button>
+          <button id="bFaster" class="icon small">&#xE76C;</button>
+        </span>
+      </div>
+      <div class="row">
+        <span id="pos" class="time">0:00</span>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="1" data-title="seek">
+        <span id="dur" class="time right">0:00</span>
+      </div>
+      <div id="boxes" class="row wrap">
+        <label class="check"><input id="onlineLyrics" type="checkbox"><span data-t="online"></span></label>
+        <label class="check"><input id="onlineSubs" type="checkbox"><span data-t="onlineSubs"></span></label>
+      </div>
+      <div id="syncRow" class="row">
+        <span data-t="syncLabel" class="dim"></span>
+        <button id="syncValue" class="speedValue">0,000 s</button>
+        <button id="bEarlier" class="icon small">&#xE76B;</button>
+        <button id="bLater" class="icon small">&#xE76C;</button>
+      </div>
+      <div id="lyricsBox">
+        <div id="lyrics"></div>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <!-- Playlist -->
+    <section id="paneList" class="pane hidden">
+      <div class="row">
+        <button id="bBrowse" class="text"><span class="ico">&#x1F50D;</span> <span data-t="browse"></span></button>
+        <input id="filter" type="text" class="grow" autocomplete="off" spellcheck="false">
+      </div>
+      <div id="playlists" class="row wrap chips"></div>
+      <div id="listInfo" class="dim small"></div>
+      <div id="list" class="list"></div>
+    </section>
+
+    <!-- Radios -->
+    <section id="paneRadio" class="pane hidden">
+      <div class="row wrap">
+        <button id="rPopular" class="text"><span class="ico">&#x1F525;</span> <span data-t="radioPopular"></span></button>
+        <button id="rCountries" class="text"><span class="ico">&#x1F30D;</span> <span data-t="radioCountries"></span></button>
+        <button id="rGenres" class="text"><span class="ico">&#x1F3F7;</span> <span data-t="radioGenres"></span></button>
+        <button id="rFavorites" class="text"><span class="ico">&#x2B50;</span> <span data-t="radioFavorites"></span></button>
+      </div>
+      <div class="row">
+        <input id="rQuery" type="text" class="grow" autocomplete="off" spellcheck="false" maxlength="100">
+        <button id="rSearch" class="text"><span class="ico">&#x1F50D;</span> <span data-t="radioSearchGo"></span></button>
+      </div>
+      <div id="rLabel" class="dim small"></div>
+      <div id="rList" class="list"></div>
+      <div id="rMessage" class="status"></div>
+    </section>
+  </div>
+
+  <script src="strings.js"></script>
+  <script src="util.js"></script>
+  <script src="tags.js"></script>
+  <script src="lyrics.js"></script>
+  <script src="files.js"></script>
+  <script src="online.js"></script>
+  <script src="radio.js"></script>
+  <script src="player.js"></script>
+  <script src="lists.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
