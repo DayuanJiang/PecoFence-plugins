@@ -12,6 +12,7 @@
 			<button id="toggleTree" type="button" aria-controls="project" hidden>☰</button>
 			<nav id="tabs"></nav>
 			<button id="add" type="button" hidden>＋</button>
+			<select id="noteFormat" hidden><option value="md">MD</option><option value="txt">TXT</option></select>
 		</header>
 		<div id="create" class="bar" hidden>
 			<span id="createDir"></span>
@@ -20,10 +21,17 @@
 			<button id="make" type="button"></button>
 			<button id="cancel" type="button">×</button>
 		</div>
+		<div id="renameBar" class="bar" hidden>
+			<input id="pageTitle" type="text" maxlength="200" autocomplete="off">
+			<button id="applyTitle" type="button"></button>
+			<button id="cancelTitle" type="button">×</button>
+		</div>
 		<div class="workspace">
 			<section id="project" hidden>
 				<div class="tree-heading"><button id="treeRoot" type="button"></button></div>
+				<div id="allNotes" class="tree-heading" hidden></div>
 				<div id="tree"></div>
+				<button id="renameNote" type="button" hidden></button>
 				<button id="trash" type="button" hidden></button>
 			</section>
 			<main>
@@ -49,6 +57,7 @@
 			<button id="discard" type="button"></button>
 		</aside>
 		<footer>
+			<button id="modeSwitch" type="button"></button>
 			<button id="folder" type="button" aria-describedby="folderPath" hidden></button>
 			<span id="folderPath" role="tooltip"></span>
 			<span id="status" role="status"></span>
@@ -62,6 +71,7 @@
 		<script src="fences.js"></script>
 		<script src="markdown.js"></script>
 		<script src="project.js"></script>
+		<script src="notebook.js"></script>
 		<script src="changes.js"></script>
 		<script defer src="app.js"></script>
 	</body>

@@ -9,6 +9,8 @@ function notebookLink(destination, from) {
 
 	try {
 		const decode = value => decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, "%25"));
+		if (path && from === null) return null;
+
 		const file = path ? projectRelativePath(from, decode(path)) : "";
 
 		if ((path && ! isNote(file)) || (! path && hash < 0)) return null;
@@ -169,7 +171,7 @@ function renderMarkdown(target, source, strings, from) {
 				image.setAttribute("aria-label", strings.imageUnavailable + " " + image.textContent);
 				image.dataset.label = strings.imageUnavailable;
 				parent.append(image);
-				if (/\.svg$/i.test(path)) try {
+				if (from !== null && /\.svg$/i.test(path)) try {
 					const file = projectRelativePath(from, decodeURIComponent(path));
 
 					if (file && /\.svg$/i.test(file)) {

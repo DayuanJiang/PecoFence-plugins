@@ -5,9 +5,9 @@
 	"layer": "web",
 	"name": { "en": "Sticky Peco Notes v1.0.0", "zh-TW": "Sticky Peco Notes v1.0.0", "zh-CN": "Sticky Peco Notes v1.0.0" },
 	"description": {
-		"en": "Keep text and Markdown notes in tabs. Each tab is a file in a folder you choose, so another editor or AI can work on the same notes.",
-		"zh-TW": "在同一個圍欄分頁編輯純文字或 Markdown 筆記。每頁都是所選資料夾裡的檔案，可與其他編輯器或 AI 共用。",
-		"zh-CN": "在同一围栏内分标签编辑纯文本或 Markdown 笔记。每页都是所选文件夹里的文件，可与其他编辑器或 AI 共用。"
+		"en": "Start writing quick notes in your fence, or open a project folder to edit Markdown and text files alongside your editor or AI.",
+		"zh-TW": "在圍欄內直接寫隨手記，或開啟專案資料夾，與編輯器或 AI 共用 Markdown 和純文字檔。",
+		"zh-CN": "在围栏内直接写随手记，或打开项目文件夹，与编辑器或 AI 共用 Markdown 和纯文本文件。"
 	},
 	"author": "LunaticGhoulPiano",
 	"minPecoFence": "0.5.0",
@@ -17,9 +17,9 @@
 			"key": "notebookPath",
 			"type": "text",
 			"label": {
-				"en": "Notebook folder path (blank to choose in the notebook)",
-				"zh-TW": "筆記資料夾路徑（留白可在筆記本內選擇）",
-				"zh-CN": "笔记文件夹路径（留空可在笔记本内选择）"
+				"en": "Project folder path (optional)",
+				"zh-TW": "專案資料夾路徑（選填）",
+				"zh-CN": "项目文件夹路径（选填）"
 			},
 			"default": ""
 		}

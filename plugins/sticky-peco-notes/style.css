@@ -58,6 +58,11 @@ option { background: var(--surface); color: var(--ink); }
 main { flex: 1; min-height: 0; min-width: 0; overflow: hidden; }
 #project { display: flex; flex-direction: column; width: clamp(7.2em, 24%, 17em); border-inline-end: 1px solid var(--line); font-size: 12px; }
 #tree { flex: 1; overflow: auto; }
+#allNotes { padding: 4px 8px; }
+#tree button[data-page] span, #tree button[data-page] small { display: block; overflow: hidden; text-overflow: ellipsis; }
+#tree button[data-page] small { opacity: .85; }
+#modeSwitch, #noteFormat { flex: none; }
+footer { flex-wrap: wrap; }
 #project button { display: block; text-align: start; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-heading { border-bottom: 1px solid var(--line); font-weight: 700; }
 #tree button[aria-expanded]::before { content: "▸ "; }
@@ -94,7 +99,6 @@ footer button[aria-pressed="true"], footer button[aria-pressed="true"]:hover {
 	background: var(--active); color: var(--on-active); font-weight: 700;
 }
 footer button[aria-pressed="true"]:focus-visible { outline-color: var(--on-active); }
-footer:has(#folder[hidden]):has(#status:empty) { display: none; }
 #folder { max-width: 35%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #folderPath {
 	display: none; position: absolute; left: 6px; bottom: calc(100% + 3px);

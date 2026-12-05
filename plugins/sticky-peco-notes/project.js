@@ -109,13 +109,13 @@ async function inspectFolder(dir) {
 }
 
 function discoverFolders() {
-	if (discoveryTimer || ! unlisted.size || ! folderReady || ! visible || ! treeVisible) return;
+	if (mode !== "project" || discoveryTimer || ! unlisted.size || ! folderReady || ! visible || ! treeVisible) return;
 
 	// Queue one listing per turn so opening or saving a note can run between listings.
 	discoveryTimer = setTimeout(() => run(async () => {
 		const dir = unlisted.values().next().value;
 
-		if (dir && folderReady && visible && treeVisible) await inspectFolder(dir);
+		if (dir && mode === "project" && folderReady && visible && treeVisible) await inspectFolder(dir);
 		discoveryTimer = 0;
 		discoverFolders();
 	}), 0);
@@ -220,15 +220,30 @@ function adjacentTab(file) {
 	return opened[index + 1] || opened[index - 1] || "";
 }
 
-async function closeTab(file) {
+async function closeTab(file, discard = null) {
 	if (! opened.includes(file)) return;
-	await save(file);
-	if (drafts.has(file)) throw new Error(file + " · " + t.resolveFirst);
+
+	const draft = drafts.get(file);
+	const canClose = () => ! drafts.has(file) || (discard && drafts.get(file) === discard.discardDraft && discard.revision === discard.discardDraft.revision);
+
+	if (! canClose()) {
+		if (mode !== "quick" || discard) throw new Error(((mode === "quick") ? noteTitle(file) : file) + " · " + t.closeDirty);
+		trashTarget = { file, discardDraft: draft, revision: draft.revision };
+		draw();
+		ui.cancelTrash.focus();
+		return;
+	}
 
 	const tabHadFocus = ui.tabs.contains(document.activeElement);
 
-	if (file === name) await scan(adjacentTab(file), true, false, file);
-	if (drafts.has(file)) return;
+	if (file === name) {
+		if (mode === "quick") await openQuickPage(adjacentTab(file), false, canClose);
+		else await scan(adjacentTab(file), true, false, file);
+	}
+
+	if (! canClose()) return;
+	if (discard) drafts.delete(file);
+	if (mode === "quick" && ! notebookPages.get(file)?.stored) notebookPages.delete(file);
 	opened = opened.filter(other => other !== file);
 	remember();
 	draw();
@@ -240,29 +255,35 @@ async function closeTab(file) {
 }
 
 function updateProject() {
-	ui.toggleTree.hidden = ! folderReady;
-	ui.toggleTree.title = ui.toggleTree.ariaLabel = t.files;
+	const quick = mode === "quick";
+
+	ui.toggleTree.hidden = ! quick && ! folderReady;
+	ui.toggleTree.title = ui.toggleTree.ariaLabel = quick ? t.allNotes : t.files;
 	ui.toggleTree.setAttribute("aria-expanded", String(treeVisible));
-	ui.project.hidden = ! folderReady || ! treeVisible;
+	ui.project.hidden = (! quick && ! folderReady) || ! treeVisible;
+	ui.treeRoot.parentElement.hidden = quick;
+	ui.allNotes.hidden = ! quick;
+	ui.allNotes.textContent = t.allNotes;
+	if (quick && treeVisible) drawNotebookList();
 	ui.treeRoot.textContent = folder.split(/[\\/]/).filter(Boolean).pop() || folder;
 	ui.treeRoot.title = folder;
 	ui.trash.hidden = ! name;
-	ui.trash.disabled = ! folderReady || ! writablePath(name);
-	ui.trash.textContent = t.trash;
-	ui.trash.title = name;
+	ui.trash.disabled = quick ? ! notebookLoaded : ! folderReady || ! writablePath(name);
+	ui.trash.textContent = quick ? t.removeNote : t.trash;
+	ui.trash.title = quick ? noteTitle(name) : name;
 	ui.createDir.textContent = (selectedDir || ".") + "/";
 	ui.createDir.title = pathFor(selectedDir);
 	ui.make.disabled = ! folderReady || ! writablePath(selectedDir);
-	ui.confirmTrash.textContent = t.trash;
+	ui.confirmTrash.textContent = trashTarget?.discardDraft ? t.discard : ui.trash.textContent;
 	ui.cancelTrash.textContent = t.cancel;
 	ui.removePrompt.hidden = ! trashTarget;
-	if (trashTarget) ui.removeLabel.textContent = t.trashPrompt + " " + trashTarget.file;
+	if (trashTarget) ui.removeLabel.textContent = quick ? (trashTarget.discardDraft ? t.discardTab : t.confirmNote) + " " + noteTitle(trashTarget.file) : t.trashPrompt + " " + trashTarget.file;
 }
 
 function bindProject() {
 	ui.toggleTree.onclick = () => {
 		treeVisible = ! treeVisible;
-		if (treeVisible) {
+		if (treeVisible && mode === "project") {
 			drawTree();
 			discoverFolders();
 		}
@@ -272,6 +293,13 @@ function bindProject() {
 	};
 	ui.treeRoot.onclick = () => selectDirectory("");
 	ui.tree.addEventListener("click", event => {
+		if (mode === "quick") {
+			const page = event.target.closest("button[data-page]")?.dataset.page;
+
+			if (page) run(() => selectTab(page));
+			return;
+		}
+
 		if (event.target === ui.tree) return selectDirectory("");
 
 		const button = event.target.closest("button");
@@ -287,6 +315,7 @@ function bindProject() {
 
 		selectDirectory(dir);
 		run(async () => {
+			if (mode !== "project") return;
 			if (expanded.has(dir)) expanded.delete(dir);
 			else {
 				await listDirectory(dir);
@@ -298,7 +327,7 @@ function bindProject() {
 
 	});
 	ui.trash.onclick = () => {
-		if (! name || ! folderReady || ! writablePath(name)) return;
+		if (! name || (mode === "project" && (! folderReady || ! writablePath(name)))) return;
 		trashTarget = { folder, file: name, base: base, draft: drafts.get(name)?.text };
 		draw();
 		ui.cancelTrash.focus();
@@ -309,6 +338,12 @@ function bindProject() {
 
 		trashTarget = null;
 		draw();
+		if (mode === "quick" && target) {
+			if (target.discardDraft) return closeTab(target.file, target);
+			if (target.draft !== undefined || target.base !== base) throw new Error(t.resolveFirst);
+			return removeQuickPage(target.file);
+		}
+
 		if (! target || target.folder !== folder || target.file !== name || ! isNote(name)) return;
 		if (drafts.has(name) || target.draft !== undefined) throw new Error(t.resolveFirst);
 		if (await pf.folder.read(pathFor(name)) !== target.base) {
