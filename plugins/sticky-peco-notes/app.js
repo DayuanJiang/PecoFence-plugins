@@ -292,7 +292,6 @@ async function scan(wanted = name, force = false, requireNote = false, closing =
 		if (! absoluteFolder(folder)) throw new Error(t.pathHint);
 		root = await listDirectory("");
 		folderReady = true;
-		discoverFolders();
 	}
 
 	catch (error) {
@@ -853,8 +852,21 @@ document.addEventListener("keydown", event => {
 
 function watch() {
 	clearInterval(pollTimer);
-	if (visible && mode === "project") pollTimer = setInterval(() => {
+	if (! visible || mode !== "project") return;
+
+	// Check the active note every three seconds. Use the intervening tick for one new folder.
+	let discoveryTurn = false;
+
+	pollTimer = setInterval(() => {
+		discoveryTurn = ! discoveryTurn;
 		if (jobs) return;
+		if (discoveryTurn) {
+			const dir = unlisted.values().next().value;
+
+			if (dir && treeVisible && folderReady) run(() => inspectFolder(dir));
+			return;
+		}
+
 		if (folderChangePending() && ! drafts.size) run(() => applyFolder());
 		else if (folderReady || drafts.size) run(async () => {
 			await scan();
@@ -865,7 +877,7 @@ function watch() {
 
 			if (dirs.length) await inspectFolder(dirs[refreshIndex++ % dirs.length]);
 		});
-	}, 3000);
+	}, 1500);
 }
 
 pf.on("hide", () => {

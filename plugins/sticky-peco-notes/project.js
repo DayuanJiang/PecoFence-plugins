@@ -4,7 +4,7 @@ const directories = new Map();
 const unlisted = new Set();
 const expanded = new Set();
 let opened = [], treeVisible = true, selectedDir = "", trashTarget = null;
-let discoveryTimer = 0, refreshIndex = 0;
+let refreshIndex = 0;
 let trashInProgress = false;
 
 function relativeFile(parent, leaf) { return parent ? parent + "/" + leaf : leaf; }
@@ -95,7 +95,6 @@ async function listDirectory(dir, complete = false) {
 	}
 
 	if (treeVisible && (! dir || previous || listing.hasNotes || listing.cut)) drawTree();
-	discoverFolders();
 	return items;
 }
 
@@ -106,19 +105,6 @@ async function inspectFolder(dir) {
 		// One unreadable branch must not interrupt the others. The poll will retry it.
 		unlisted.delete(dir);
 	}
-}
-
-function discoverFolders() {
-	if (mode !== "project" || discoveryTimer || ! unlisted.size || ! folderReady || ! visible || ! treeVisible) return;
-
-	// Queue one listing per turn so opening or saving a note can run between listings.
-	discoveryTimer = setTimeout(() => run(async () => {
-		const dir = unlisted.values().next().value;
-
-		if (dir && mode === "project" && folderReady && visible && treeVisible) await inspectFolder(dir);
-		discoveryTimer = 0;
-		discoverFolders();
-	}), 0);
 }
 
 // When a nested directory disappears, keep its drafts recoverable. A permission error still surfaces.
@@ -284,10 +270,7 @@ function updateProject() {
 function bindProject() {
 	ui.toggleTree.onclick = () => {
 		treeVisible = ! treeVisible;
-		if (treeVisible && mode === "project") {
-			drawTree();
-			discoverFolders();
-		}
+		if (treeVisible && mode === "project") drawTree();
 
 		remember();
 		draw();
