@@ -2,8 +2,10 @@
 
 const labels = {
 	en: {
+		images: "Images", deleteImage: "Delete image", confirmImage: "Remove this image from the note on Save? Links in the text will remain.",
+		screenshot: "Screenshot", pasteAgain: "Paste the unsaved screenshot again and remove its old reference before saving.", pasteChanged: "The text changed before the image was inserted. Paste the image again.", imageTooLarge: "This image exceeds the notebook storage limit.",
 		quick: "Quick notes", projectMode: "Project", allNotes: "All notes", renameNote: "Rename note", openProject: "Open project folder",
-		switchTo: "Switch to", removeNote: "Delete note", confirmNote: "Delete this note from the notebook?", unreadable: "This note could not be read.",
+		switchTo: "Switch to", removeNote: "Delete note", confirmNote: "Delete this note and its stored attachments?", unreadable: "This note could not be read.",
 		indexError: "Could not cache the note list. Saved notes can be reopened.", incomplete: "Some notes could not be read. Reopen the fence to retry.",
 		readOnly: "Read-only path", recoverIn: "Save draft copy in", chooseRecovery: "Choose a folder for the draft copy.",
 		files: "Project files", closeTab: "Close tab", trash: "Recycle file", trashPrompt: "Move this file to the Recycle Bin?", changed: "The file changed. Review it before deleting.",
@@ -22,8 +24,10 @@ const labels = {
 		accessHint: "Check that this folder exists, then select it to allow access:"
 	},
 	"zh-TW": {
+		images: "圖片", deleteImage: "刪除圖片", confirmImage: "儲存時從便箋刪除這張圖片？正文中的連結會保留。",
+		screenshot: "截圖", pasteAgain: "請重新貼上未儲存的截圖，並移除舊的圖片引用，再儲存便箋。", pasteChanged: "貼圖前正文已有變更，請重新貼上圖片。", imageTooLarge: "這張圖片超過筆記本的儲存上限。",
 		quick: "隨手記", projectMode: "專案", allNotes: "所有便箋", renameNote: "重新命名便箋", openProject: "開啟專案資料夾",
-		switchTo: "切換到", removeNote: "刪除便箋", confirmNote: "從筆記本刪除這張便箋？", unreadable: "無法讀取這張便箋。",
+		switchTo: "切換到", removeNote: "刪除便箋", confirmNote: "刪除這張便箋及其儲存的附件？", unreadable: "無法讀取這張便箋。",
 		indexError: "無法快取便箋清單，已儲存的便箋仍可重新開啟。", incomplete: "部分便箋讀取失敗，重新顯示圍欄即可重試。",
 		readOnly: "唯讀路徑", recoverIn: "將草稿副本存到", chooseRecovery: "請選擇草稿副本的資料夾。",
 		files: "專案檔案", closeTab: "關閉分頁", trash: "移到回收筒", trashPrompt: "將這個檔案移到資源回收筒？", changed: "檔案內容已變更，請重新檢視再刪除。",
@@ -42,8 +46,10 @@ const labels = {
 		accessHint: "請確認資料夾已存在，再選取它以授權讀寫："
 	},
 	"zh-CN": {
+		images: "图片", deleteImage: "删除图片", confirmImage: "保存时从便签删除这张图片？正文里的链接会保留。",
+		screenshot: "截图", pasteAgain: "请重新粘贴未保存的截图，并移除旧的图片引用，再保存便签。", pasteChanged: "贴图前正文已有更改，请重新粘贴图片。", imageTooLarge: "此图片超出笔记本的存储上限。",
 		quick: "随手记", projectMode: "项目", allNotes: "所有便签", renameNote: "重命名便签", openProject: "打开项目文件夹",
-		switchTo: "切换到", removeNote: "删除便签", confirmNote: "从笔记本删除这张便签？", unreadable: "无法读取这张便签。",
+		switchTo: "切换到", removeNote: "删除便签", confirmNote: "删除这张便签及其保存的附件？", unreadable: "无法读取这张便签。",
 		indexError: "无法缓存便签列表，已保存的便签仍可重新打开。", incomplete: "部分便签读取失败，重新显示围栏即可重试。",
 		readOnly: "只读路径", recoverIn: "将草稿副本保存到", chooseRecovery: "请选择草稿副本的文件夹。",
 		files: "项目文件", closeTab: "关闭标签", trash: "移到回收站", trashPrompt: "将此文件移到回收站？", changed: "文件已更改，请重新查看后再删除。",
@@ -92,8 +98,21 @@ function run(work) {
 function currentSession() {
 	const session = { name, opened, treeVisible, preview, drafts: Array.from(drafts) };
 
-	if (mode === "quick") session.blankPages = opened.filter(id => notebookPages.get(id)?.stored === false)
-		.map(id => [id, notebookPages.get(id).format || "md", notebookPages.get(id).order]);
+	if (mode === "quick") {
+		session.blankPages = opened.filter(id => notebookPages.get(id)?.stored === false)
+			.map(id => [id, notebookPages.get(id).format || "md", notebookPages.get(id).order]);
+
+		// Recover text edits after a restart. Uncommitted renames live only in this WebView.
+		session.drafts = [];
+		for (const [id, draft] of drafts) {
+			if (draft.title === undefined) session.drafts.push([id, draft]);
+			else if (! notebookPages.has(id) || ! draftUnchanged(id, draft, false)) {
+				const { title, ...recoverable } = draft;
+
+				session.drafts.push([id, recoverable]);
+			}
+		}
+	}
 	return session;
 }
 
@@ -187,11 +206,9 @@ function draw() {
 
 	updateProject();
 	drawTabs();
-	ui.renameNote.hidden = ! quick || ! name;
-	ui.renameNote.disabled = ! editable;
-	ui.renameNote.textContent = t.renameNote;
 	if (! quick || renamingPage !== name) renamingPage = "";
 	ui.renameBar.hidden = ! renamingPage;
+	ui.renamePrefix.textContent = (renamingPage) ? formatPrefix(ui.noteFormat.value) : "";
 	ui.pageTitle.ariaLabel = t.title;
 	ui.applyTitle.textContent = t.apply;
 	ui.cancelTitle.ariaLabel = ui.cancelTitle.title = t.cancel;
@@ -199,8 +216,8 @@ function draw() {
 	ui.modeSwitch.title = ui.modeSwitch.ariaLabel = t.switchTo + " " + (quick ? t.projectMode : t.quick);
 	ui.add.hidden = ! quick && ! folderReady;
 	ui.add.disabled = ! quick && ! writablePath(selectedDir);
-	ui.noteFormat.hidden = ! quick || ! name;
-	ui.noteFormat.disabled = ! editable;
+	ui.noteFormat.hidden = ! quick || ! name || preview || Boolean(renamingPage);
+	ui.noteFormat.disabled = ui.noteFormat.hidden || ! editable;
 	ui.noteFormat.ariaLabel = ui.noteFormat.title = t.format;
 	ui.folder.hidden = ui.folderPath.hidden = quick;
 	ui.empty.hidden = Boolean(name);
@@ -227,7 +244,9 @@ function draw() {
 	ui.edit.title = editable ? "" : t.readOnly;
 	ui.view.setAttribute("aria-pressed", String(preview));
 	ui.edit.setAttribute("aria-pressed", String(! preview));
-	ui.save.disabled = ! editable || ! drafts.has(name) || conflict;
+	const blankNote = quick && notebookPages.get(name)?.stored === false;
+
+	ui.save.disabled = ! editable || trashInProgress || (! drafts.has(name) && ! blankNote && renamingPage !== name && readingPaste?.id !== name) || conflict;
 	ui.save.textContent = t.save;
 	ui.save.title = name ? (quick ? noteTitle(name) : pathFor(name)) : "";
 	ui.editPane.hidden = ! name || preview;
@@ -439,11 +458,11 @@ function restoreSession(state) {
 
 	if (quick) {
 		for (const [id, format, order] of state.blankPages || []) if (valid(id) && opened.includes(id) && ! notebookPages.has(id)) {
-			notebookPages.set(id, { title: "", summary: "", order, stored: false, format: (format === "txt") ? "txt" : "md" });
+			notebookPages.set(id, { title: defaultNoteTitle(id), summary: "", order, stored: false, format: (format === "txt") ? "txt" : "md" });
 			if (Number.isSafeInteger(order)) lastPageTime = Math.max(lastPageTime, order);
 		}
 
-		for (const id of drafts.keys()) if (! notebookPages.has(id)) notebookPages.set(id, { title: "", summary: "", stored: false });
+		for (const id of drafts.keys()) if (! notebookPages.has(id)) notebookPages.set(id, { title: defaultNoteTitle(id), summary: "", stored: false });
 		for (const id of opened) pageFiles.add(pageFile(id));
 	}
 
@@ -592,16 +611,22 @@ async function resolveDraft(copy, file, draft, current, offline, destination) {
 
 ui.editor.addEventListener("scroll", () => { ui.changeLines.scrollTop = ui.editor.scrollTop; });
 
-function draftUnchanged(file, draft) {
+function draftUnchanged(file, draft, includeTitle = true) {
 	if (mode === "project") return draft.text === editorText(draft.base);
 
 	const page = notebookPages.get(file);
 	const sameFormat = draft.format === draft.baseFormat || (! page.stored && ! draft.text);
 
-	return sameFormat && (draft.title === undefined || draft.title === page.title) && draft.text === draft.base;
+	for (const key of Object.keys(draft.removedImages || {})) if (page.images?.[key]) return false;
+	for (const [key, value] of Object.entries(draft.pastedImages || {})) {
+		if (draft.removedImages?.[key]) continue;
+		if (! page.images?.[key] && (imageSource(value).path || clipboardPixels.get(draft)?.has(key) || (draft.format === "md" && draft.text.includes("attachments/" + key + ".")))) return false;
+	}
+
+	return sameFormat && (! includeTitle || draft.title === undefined || draft.title === page.title) && draft.text === draft.base;
 }
 
-function editDraft(newTitle) {
+function editDraft(changes = {}) {
 	const quick = mode === "quick";
 
 	if (! name || trashInProgress || (quick ? activeQuickPage !== name : ! folderReady || ! writablePath(name))) return;
@@ -618,8 +643,10 @@ function editDraft(newTitle) {
 	draft.text = ui.editor.value;
 	if (quick) {
 		draft.format = ui.noteFormat.value;
-		if (typeof newTitle === "string") draft.title = newTitle;
+		if (typeof changes.title === "string") draft.title = changes.title;
 		draft.summary = noteSummary(draft.text);
+		if (changes.pastedImages) draft.pastedImages = { ...draft.pastedImages, ...changes.pastedImages };
+		if (changes.removeImage) draft.removedImages = { ...draft.removedImages, [changes.removeImage]: true };
 	}
 
 	draft.revision = (draft.revision || 0) + 1;
@@ -629,34 +656,47 @@ function editDraft(newTitle) {
 	draw();
 }
 
-ui.editor.addEventListener("input", editDraft);
-ui.renameNote.onclick = () => {
+ui.editor.addEventListener("input", () => editDraft());
+
+function startRename() {
 	renamingPage = name;
 	ui.pageTitle.value = noteTitle(name);
 	draw();
 	ui.pageTitle.focus();
 	ui.pageTitle.select();
-};
+}
+
+function formatPrefix(format) { return "【" + format + "】"; }
+
+function finishRename() {
+	const row = ui.tree.querySelector('[data-note="' + renamingPage + '"]');
+
+	renamingPage = "";
+	draw();
+	row?.querySelector("[data-page]")?.focus({ preventScroll: true });
+}
+
 ui.applyTitle.onclick = () => {
 	if (mode !== "quick" || ! name || renamingPage !== name) return;
 
 	const title = ui.pageTitle.value.trim();
 
-	renamingPage = "";
-	editDraft((title === defaultNoteTitle(name)) ? "" : title);
-	ui.renameNote.focus();
+	editDraft({ title: title || defaultNoteTitle(name) });
+	finishRename();
 };
-ui.cancelTitle.onclick = () => { renamingPage = ""; draw(); ui.renameNote.focus(); };
+ui.cancelTitle.onclick = finishRename;
 ui.pageTitle.onkeydown = event => {
 	if (event.isComposing) return;
 	if (event.key === "Enter") ui.applyTitle.click();
 	if (event.key === "Escape") ui.cancelTitle.click();
 };
 ui.noteFormat.onchange = () => {
-	if (mode !== "quick" || ! name) return;
-	notebookPages.get(name).format = ui.noteFormat.value;
+	if (mode !== "quick" || ! name || preview || renamingPage || ui.noteFormat.disabled) return;
+
+	const page = notebookPages.get(name);
+
+	if (! page.stored) page.format = ui.noteFormat.value;
 	editDraft();
-	if (preview) renderView(ui.editor.value);
 };
 
 async function selectTab(file, requireNote = false) {
@@ -750,17 +790,26 @@ ui.edit.onclick = () => {
 	ui.editor.focus();
 };
 
-ui.save.onclick = () => {
+function captureNoteSave() {
 	const file = name;
-	const draft = drafts.get(file);
+
+	if (trashInProgress) return;
+	if (file && mode === "quick" && renamingPage === file) ui.applyTitle.click();
+
+	let draft = drafts.get(file);
+
+	if (! draft && mode === "quick" && notebookPages.get(file)?.stored === false) {
+		draft = { base, text: ui.editor.value, baseFormat: savedNoteFormat, format: ui.noteFormat.value };
+		drafts.set(file, draft);
+	}
 
 	if (! draft) return;
 
-	// Capture exactly what was on screen when Save was pressed, even if another job is queued.
+	// Keep this revision even if the user edits again before the queued write starts.
 	const snapshot = { ...draft };
 
 	pendingSaves.set(draft, snapshot);
-	run(async () => {
+	return async () => {
 		try { await save(file, draft, snapshot); }
 
 		finally {
@@ -772,7 +821,24 @@ ui.save.onclick = () => {
 			remember();
 			draw();
 		}
-	});
+	};
+}
+
+ui.save.onclick = () => {
+	const paste = readingPaste;
+
+	if (paste?.id === name) {
+		if (paste.saveRequested) return;
+
+		// Reserve this write's place before the next tab or mode action can be queued.
+		paste.saveRequested = true;
+		run(() => paste.writeSnapshot?.());
+		return;
+	}
+
+	const writeSnapshot = captureNoteSave();
+
+	if (writeSnapshot) run(writeSnapshot);
 };
 
 ui.copy.onclick = () => requestResolution(true);
@@ -834,6 +900,8 @@ pf.on("lang", lang => {
 document.documentElement.lang = pf.lang;
 document.documentElement.classList.toggle("dark", pf.theme === "dark");
 bindProject();
+bindNotebookMenu();
+bindImagePaste();
 draw();
 
 run(async () => {

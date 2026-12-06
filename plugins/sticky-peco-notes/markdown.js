@@ -62,18 +62,38 @@ function previewLink(token, strings, from) {
 	return node;
 }
 
+async function showFileImage(path, placeholders, target) {
+	const url = await pf.folder.url(path);
+
+	for (const { node, alt } of placeholders) {
+		if (! target.contains(node)) continue;
+
+		const img = document.createElement("img");
+
+		img.alt = alt;
+		img.className = "note-image";
+		img.addEventListener("load", () => { if (target.contains(node)) node.replaceWith(img); }, { once: true });
+		img.src = url;
+	}
+}
+
 async function loadNoteImages(images, target, project) {
 	for (const [path, placeholders] of images) {
 		if (folder !== project || ! target.contains(placeholders[0].node)) return;
 
 		try {
+			if (! /\.svg$/i.test(path)) {
+				await showFileImage(pathFor(path, project), placeholders, target);
+				continue;
+			}
+
 			// Read only a bounded vector file in the folder granted to this notebook.
-			const listing = await pf.folder.list(pathFor(parentDir(path)));
+			const listing = await pf.folder.list(pathFor(parentDir(path), project));
 			const file = listing.items.find(item => ! item.folder && item.name.toLowerCase() === leafName(path).toLowerCase());
 
 			if (! file || file.size > 512 * 1024 || folder !== project || ! target.contains(placeholders[0].node)) continue;
 
-			const source = await pf.folder.read(pathFor(path));
+			const source = await pf.folder.read(pathFor(path, project));
 
 			if (source.length > 512 * 1024 || folder !== project || ! target.contains(placeholders[0].node)) continue;
 
@@ -171,10 +191,19 @@ function renderMarkdown(target, source, strings, from) {
 				image.setAttribute("aria-label", strings.imageUnavailable + " " + image.textContent);
 				image.dataset.label = strings.imageUnavailable;
 				parent.append(image);
-				if (from !== null && /\.svg$/i.test(path)) try {
+				if (from === null) {
+					const key = quickImageReference.exec(path)?.[1];
+
+					if (key) {
+						if (! images.has(key)) images.set(key, []);
+						images.get(key).push({ node: image, alt });
+					}
+				}
+
+				if (from !== null) try {
 					const file = projectRelativePath(from, decodeURIComponent(path));
 
-					if (file && /\.svg$/i.test(file)) {
+					if (file && (/\.svg$/i.test(file) || (typeof pf.folder.url === "function" && /\.(?:png|jpe?g|webp)$/i.test(file)))) {
 						if (! images.has(file)) images.set(file, []);
 						images.get(file).push({ node: image, alt });
 					}
@@ -205,5 +234,6 @@ function renderMarkdown(target, source, strings, from) {
 	notebookMarkdown ??= window.markdownit({ html: false, linkify: false, typographer: false });
 	appendTokens(notebookMarkdown.parse(source, {}), fragment);
 	target.replaceChildren(fragment);
-	if (images.size) void loadNoteImages(images, target, folder);
+	if (images.size && from === null) void loadQuickImages(images, target, name);
+	else if (images.size) void loadNoteImages(images, target, folder);
 }

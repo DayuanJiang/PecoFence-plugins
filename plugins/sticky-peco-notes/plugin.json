@@ -11,7 +11,7 @@
 	},
 	"author": "LunaticGhoulPiano",
 	"minPecoFence": "0.5.0",
-	"permissions": { "folders": "readwrite" },
+	"permissions": { "folders": "readwrite", "clipboard": "read" },
 	"settings": [
 		{
 			"key": "notebookPath",

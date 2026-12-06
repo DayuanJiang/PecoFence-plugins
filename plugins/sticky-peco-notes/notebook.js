@@ -80,6 +80,11 @@ async function loadNotebook() {
 	const files = await pf.data.list();
 	let index;
 
+	if (files.includes(pageFile("image-commit"))) {
+		imageCommit = JSON.parse(await pf.data.read(pageFile("image-commit")));
+		await finishImageCommit();
+	}
+
 	try { index = JSON.parse(await pf.data.read(pageFile("index"))); }
 	catch { index = null; }
 
@@ -141,6 +146,11 @@ async function openQuickPage(id, editing = false, canOpen = null) {
 
 	const draft = drafts.get(id);
 
+	if (meta) {
+		meta.images = record.images || {};
+		meta.format = record.format;
+		meta.expanded = true;
+	}
 	name = activeQuickPage = id;
 	savedNoteFormat = record.format;
 	if (id && ! opened.includes(id)) opened.push(id);
@@ -169,7 +179,7 @@ async function newQuickPage() {
 
 	pageFiles.add(pageFile(id));
 	lastPageTime = Math.max(now.getTime(), lastPageTime + 1);
-	notebookPages.set(id, { title: "", summary: "", order: lastPageTime, stored: false });
+	notebookPages.set(id, { title: defaultNoteTitle(id), summary: "", order: lastPageTime, stored: false });
 	await openQuickPage(id, true);
 }
 
@@ -190,8 +200,9 @@ async function saveQuickPage(id, draft, snapshot) {
 	// An interruption between the page and index writes must leave a rebuildable index.
 	if (page.stored && changedIndex) await pf.data.remove(pageFile("index"));
 	if (changedIndex) indexDirty = true;
-	await pf.data.write(pageFile(id), JSON.stringify({ id, title, order, text, format }));
-	Object.assign(page, { title, summary, order, stored: true });
+	await writeQuickNoteImages(page, draft, snapshot, { id, title, order, text, format });
+	if (trashTarget?.file === id && ! trashTarget.discardDraft) trashTarget = null;
+	Object.assign(page, { title, summary, order, format, stored: true });
 	if (indexDirty) await writeNoteIndex();
 
 	draft.base = text;
@@ -202,48 +213,33 @@ async function saveQuickPage(id, draft, snapshot) {
 	}
 }
 
-function drawNotebookList() {
-	const ids = [...notebookPages.keys()].sort((a, b) => (notebookPages.get(b).order || 0) - (notebookPages.get(a).order || 0));
-	const rows = ui.tree.children;
-
-	if (rows.length !== ids.length || ids.some((id, i) => rows[i].dataset.page !== id)) {
-		ui.tree.replaceChildren(...ids.map(id => {
-			const button = treeButton("", id, "page");
-
-			button.append(document.createElement("span"), document.createElement("small"));
-			return button;
-		}));
-	}
-
-	for (const row of rows) {
-		const id = row.dataset.page;
-		const draft = drafts.get(id);
-		const summary = draft ? draft.summary : notebookPages.get(id).summary;
-		const title = noteTitle(id);
-
-		if (row.firstChild.textContent !== title) row.firstChild.textContent = title;
-		if (row.lastChild.textContent !== summary) row.lastChild.textContent = summary;
-		row.title = title;
-		if (id === name) row.setAttribute("aria-current", "page");
-		else row.removeAttribute("aria-current");
-	}
-}
 
 async function removeQuickPage(id) {
-	if (id !== name || ! notebookPages.has(id)) return;
-	if (drafts.has(id)) throw new Error(t.resolveFirst);
+	const page = notebookPages.get(id);
 
-	const next = adjacentTab(id);
+	if (! page) return;
+	if (drafts.has(id)) throw new Error(noteTitle(id) + " · " + t.resolveFirst);
 
-	trashInProgress = ui.editor.readOnly = true;
+	const active = id === name;
+	const next = active ? adjacentTab(id) : "";
+
+	if (active) trashInProgress = ui.editor.readOnly = true;
 	try {
-		if (notebookPages.get(id).stored) await pf.data.remove(pageFile(id));
+		if (page.stored) {
+			const record = await readPageFile(pageFile(id));
+
+			if ((record.id ?? (legacyPageId.test(id) ? id : "")) !== id) throw new Error(t.unreadable);
+			await beginImageCommit(id, record.images || {});
+			await pf.data.remove(pageFile(id));
+		}
+
 		notebookPages.delete(id);
 		opened = opened.filter(other => other !== id);
-		name = "";
+		if (active) name = activeQuickPage = "";
 		remember();
-		await openQuickPage(next);
 		await writeNoteIndex();
+		if (active) await openQuickPage(next);
+		await finishImageCommit();
 	}
 
 	finally { trashInProgress = false; draw(); }

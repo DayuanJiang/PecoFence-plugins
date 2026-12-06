@@ -267,17 +267,18 @@ function updateProject() {
 	if (quick && treeVisible) drawNotebookList();
 	ui.treeRoot.textContent = folder.split(/[\\/]/).filter(Boolean).pop() || folder;
 	ui.treeRoot.title = folder;
-	ui.trash.hidden = ! name;
+	ui.trash.hidden = quick || ! name;
 	ui.trash.disabled = quick ? ! notebookLoaded : ! folderReady || ! writablePath(name);
 	ui.trash.textContent = quick ? t.removeNote : t.trash;
 	ui.trash.title = quick ? noteTitle(name) : name;
 	ui.createDir.textContent = (selectedDir || ".") + "/";
 	ui.createDir.title = pathFor(selectedDir);
 	ui.make.disabled = ! folderReady || ! writablePath(selectedDir);
-	ui.confirmTrash.textContent = trashTarget?.discardDraft ? t.discard : ui.trash.textContent;
+	ui.confirmTrash.textContent = (trashTarget?.image) ? t.deleteImage : (trashTarget?.discardDraft) ? t.discard : ui.trash.textContent;
 	ui.cancelTrash.textContent = t.cancel;
 	ui.removePrompt.hidden = ! trashTarget;
-	if (trashTarget) ui.removeLabel.textContent = quick ? (trashTarget.discardDraft ? t.discardTab : t.confirmNote) + " " + noteTitle(trashTarget.file) : t.trashPrompt + " " + trashTarget.file;
+	if (trashTarget?.image) ui.removeLabel.textContent = t.confirmImage + " " + noteTitle(trashTarget.file) + " · " + quickImageTitle(trashTarget.file, trashTarget.image);
+	else if (trashTarget) ui.removeLabel.textContent = quick ? (trashTarget.discardDraft ? t.discardTab : t.confirmNote) + " " + noteTitle(trashTarget.file) : t.trashPrompt + " " + trashTarget.file;
 }
 
 function bindProject() {
@@ -294,9 +295,9 @@ function bindProject() {
 	ui.treeRoot.onclick = () => selectDirectory("");
 	ui.tree.addEventListener("click", event => {
 		if (mode === "quick") {
-			const page = event.target.closest("button[data-page]")?.dataset.page;
+			const button = event.target.closest("button");
 
-			if (page) run(() => selectTab(page));
+			if (button) run(() => followTreeButton(button));
 			return;
 		}
 
@@ -333,39 +334,53 @@ function bindProject() {
 		ui.cancelTrash.focus();
 	};
 	ui.cancelTrash.onclick = () => { trashTarget = null; draw(); };
-	ui.confirmTrash.onclick = () => run(async () => {
+	ui.confirmTrash.onclick = () => {
 		const target = trashTarget;
 
-		trashTarget = null;
-		draw();
-		if (mode === "quick" && target) {
-			if (target.discardDraft) return closeTab(target.file, target);
-			if (target.draft !== undefined || target.base !== base) throw new Error(t.resolveFirst);
-			return removeQuickPage(target.file);
+		run(() => confirmRemoval(target));
+	};
+}
+
+async function confirmRemoval(target) {
+	if (! target || target !== trashTarget) return;
+	trashTarget = null;
+	draw();
+	if (mode === "quick") {
+		if (target.image) {
+			if (! quickImage(target.file, target.image)) return;
+			await selectTab(target.file);
+			if (name !== target.file || ! quickImage(name, target.image)) return;
+			editDraft({ removeImage: target.image });
+			if (preview) renderView(ui.editor.value);
+			return;
 		}
 
-		if (! target || target.folder !== folder || target.file !== name || ! isNote(name)) return;
-		if (drafts.has(name) || target.draft !== undefined) throw new Error(t.resolveFirst);
-		if (await pf.folder.read(pathFor(name)) !== target.base) {
-			await scan(name, true);
-			throw new Error(t.changed);
-		}
+		if (target.discardDraft) return closeTab(target.file, target);
+		if (target.draft !== undefined) throw new Error(noteTitle(target.file) + " · " + t.resolveFirst);
+		return removeQuickPage(target.file);
+	}
 
-		if (drafts.has(name)) throw new Error(t.resolveFirst);
-		trashInProgress = ui.editor.readOnly = true;
-		try {
-			if (! await pf.folder.trash(pathFor(name))) throw new Error(t.missingNote + " " + name);
-		}
+	if (target.folder !== folder || target.file !== name || ! isNote(name)) return;
+	if (drafts.has(name) || target.draft !== undefined) throw new Error(t.resolveFirst);
+	if (await pf.folder.read(pathFor(name)) !== target.base) {
+		await scan(name, true);
+		throw new Error(t.changed);
+	}
 
-		finally {
-			trashInProgress = false;
-			ui.editor.readOnly = ! writablePath(name);
-		}
+	if (drafts.has(name)) throw new Error(t.resolveFirst);
+	trashInProgress = ui.editor.readOnly = true;
+	try {
+		if (! await pf.folder.trash(pathFor(name))) throw new Error(t.missingNote + " " + name);
+	}
 
-		const dir = parentDir(name);
+	finally {
+		trashInProgress = false;
+		ui.editor.readOnly = ! writablePath(name);
+	}
 
-		opened = opened.filter(file => file !== name);
-		await listDirectory(dir);
-		await scan(opened.at(-1) || "", true);
-	});
+	const dir = parentDir(name);
+
+	opened = opened.filter(file => file !== name);
+	await listDirectory(dir);
+	await scan(opened.at(-1) || "", true);
 }
