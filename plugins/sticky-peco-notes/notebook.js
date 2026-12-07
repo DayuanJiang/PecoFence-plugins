@@ -1,6 +1,7 @@
 "use strict";
 
 const notebookPages = new Map();
+const editingIds = new Set();
 const legacyPageId = /^[0-9a-f]{20}$/;
 const datedPageId = /^\d{17}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const pageFiles = new Set();
@@ -135,7 +136,7 @@ async function loadNotebook() {
 	if (indexDirty) await writeNoteIndex();
 }
 
-async function openQuickPage(id, editing = false, canOpen = null) {
+async function openQuickPage(id, canOpen = null) {
 	if (! notebookPages.has(id)) id = "";
 
 	const meta = notebookPages.get(id);
@@ -156,7 +157,7 @@ async function openQuickPage(id, editing = false, canOpen = null) {
 	if (id && ! opened.includes(id)) opened.push(id);
 	trashTarget = null;
 	message = "";
-	preview = Boolean(id && meta.stored && ! editing && ! draft);
+	preview = Boolean(id && ! editingIds.has(id));
 	ui.noteFormat.value = draft?.format || record.format;
 	showText(record.text, draft);
 	ui.preview.scrollTop = ui.editor.scrollTop = 0;
@@ -180,7 +181,8 @@ async function newQuickPage() {
 	pageFiles.add(pageFile(id));
 	lastPageTime = Math.max(now.getTime(), lastPageTime + 1);
 	notebookPages.set(id, { title: defaultNoteTitle(id), summary: "", order: lastPageTime, stored: false });
-	await openQuickPage(id, true);
+	editingIds.add(id);
+	await openQuickPage(id);
 }
 
 async function saveQuickPage(id, draft, snapshot) {
@@ -234,6 +236,7 @@ async function removeQuickPage(id) {
 		}
 
 		notebookPages.delete(id);
+		editingIds.delete(id);
 		opened = opened.filter(other => other !== id);
 		if (active) name = activeQuickPage = "";
 		remember();

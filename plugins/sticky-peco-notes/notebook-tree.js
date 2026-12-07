@@ -157,10 +157,7 @@ async function followTreeButton(button) {
 	if (button.dataset.page) {
 		notebookPages.get(id).expanded = true;
 		drawNotebookList();
-		return;
 	}
-
-	if (button.dataset.body) ui.edit.click();
 }
 
 function bindNotebookMenu() {

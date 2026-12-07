@@ -100,9 +100,10 @@ function run(work) {
 }
 
 function currentSession() {
-	const session = { name, opened, treeVisible, preview, drafts: Array.from(drafts) };
+	const session = { name, opened, treeVisible, drafts: Array.from(drafts) };
 
-	if (mode === "quick") {
+	if (mode === "project") session.preview = preview;
+	else {
 		session.blankPages = opened.filter(id => notebookPages.get(id)?.stored === false)
 			.map(id => [id, notebookPages.get(id).format || "md", notebookPages.get(id).order]);
 
@@ -483,7 +484,7 @@ function restoreSession(state) {
 	}
 
 	name = opened.includes(state.name) ? state.name : opened[0] || "";
-	preview = Boolean(name && (state.preview ?? ! drafts.has(name)));
+	preview = Boolean(name && (quick ? ! editingIds.has(name) : (state.preview ?? ! drafts.has(name))));
 }
 
 async function activateMode() {
@@ -493,7 +494,7 @@ async function activateMode() {
 	await loadNotebook();
 	opened = opened.filter(id => notebookPages.has(id));
 	if (! opened.includes(name)) name = opened[0] || "";
-	await openQuickPage(name, ! preview);
+	await openQuickPage(name);
 }
 
 async function switchMode(next) {
@@ -873,6 +874,7 @@ async function followNoteLink(file, section) {
 	message = "";
 	if (file && file !== name) await selectTab(file, true);
 	if (! preview) {
+		if (mode === "quick") return;
 		preview = true;
 		renderView(ui.editor.value);
 	}
@@ -936,6 +938,7 @@ ui.title.onkeydown = event => {
 
 ui.view.onclick = () => {
 	if (preview) return;
+	if (mode === "quick") editingIds.delete(name);
 	preview = true;
 	renderView(ui.editor.value);
 	draw();
@@ -943,6 +946,7 @@ ui.view.onclick = () => {
 
 ui.edit.onclick = () => {
 	if (! name || (mode === "project" && (! folderReady || ! writablePath(name)))) return;
+	if (mode === "quick") editingIds.add(name);
 	preview = false;
 	draw();
 	ui.editor.focus();
@@ -1052,7 +1056,7 @@ pf.on("show", () => {
 	else if (unreadPages.size) run(async () => {
 		if (mode !== "quick") return;
 		await loadNotebook();
-		if (name && activeQuickPage !== name) await openQuickPage(name, ! preview);
+		if (name && activeQuickPage !== name) await openQuickPage(name);
 		else draw();
 	});
 });

@@ -223,13 +223,17 @@ async function closeTab(file, discard = null) {
 	const tabHadFocus = ui.tabs.contains(document.activeElement);
 
 	if (file === name) {
-		if (mode === "quick") await openQuickPage(adjacentTab(file), false, canClose);
+		if (mode === "quick") await openQuickPage(adjacentTab(file), canClose);
 		else await scan(adjacentTab(file), true, false, file);
 	}
 
 	if (! canClose()) return;
 	if (discard) drafts.delete(file);
-	if (mode === "quick" && ! notebookPages.get(file)?.stored) notebookPages.delete(file);
+	if (mode === "quick" && ! notebookPages.get(file)?.stored) {
+		notebookPages.delete(file);
+		editingIds.delete(file);
+	}
+
 	opened = opened.filter(other => other !== file);
 	remember();
 	draw();

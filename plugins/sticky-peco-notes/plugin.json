@@ -1,9 +1,9 @@
 {
 	"id": "sticky-peco-notes",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"api": 2,
 	"layer": "web",
-	"name": { "en": "Sticky Peco Notes v1.1.0", "zh-TW": "Sticky Peco Notes v1.1.0", "zh-CN": "Sticky Peco Notes v1.1.0" },
+	"name": { "en": "Sticky Peco Notes v1.2.0", "zh-TW": "Sticky Peco Notes v1.2.0", "zh-CN": "Sticky Peco Notes v1.2.0" },
 	"description": {
 		"en": "Start writing quick notes in your fence, or open a project folder to edit Markdown and text files alongside your editor or AI.",
 		"zh-TW": "在圍欄內直接寫隨手記，或開啟專案資料夾，與編輯器或 AI 共用 Markdown 和純文字檔。",
