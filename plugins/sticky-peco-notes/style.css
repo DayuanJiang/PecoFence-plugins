@@ -90,6 +90,7 @@ footer { flex-wrap: wrap; }
 #removeLabel { flex: 1; }
 textarea, article { width: 100%; height: 100%; padding: 10px 14px; overflow: auto; }
 #editPane { position: relative; height: 100%; }
+#editPane, #preview { tab-size: 4; }
 #editor, #changeLines {
 	position: absolute; inset: 0; margin: 0; padding: 10px 14px; border: 0;
 	font: inherit; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; scrollbar-gutter: stable;
