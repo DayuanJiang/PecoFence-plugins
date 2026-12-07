@@ -20,6 +20,7 @@ const labels = {
 		apply: "Apply", closeDirty: "Save your changes before closing this tab.", discardTab: "Discard unsaved changes and close this tab?",
 		pending: "Save or resolve your drafts before switching modes or folders.", draftError: "Draft recovery storage is full or unavailable.",
 		copySuffix: "draft", editor: "Note text", folderLabel: "Folder: ", grant: "Allow folder access",
+		indentHint: "Tab indents. Shift+Tab outdents. Press Esc, then Tab to leave the editor.",
 		pathHint: "Enter an absolute folder path in plugin settings, or leave it blank to choose here.",
 		accessHint: "Check that this folder exists, then select it to allow access:"
 	},
@@ -42,6 +43,7 @@ const labels = {
 		apply: "套用", closeDirty: "關閉這個分頁前，請先儲存變更。", discardTab: "捨棄未儲存的變更並關閉這個分頁？",
 		pending: "切換模式或資料夾前，請先儲存或處理草稿。", draftError: "草稿復原空間已滿或無法使用。",
 		copySuffix: "草稿", editor: "筆記內文", folderLabel: "資料夾：", grant: "授權資料夾",
+		indentHint: "Tab 增加縮排，Shift+Tab 減少縮排。按 Esc 再按 Tab 可離開編輯器。",
 		pathHint: "請在小工具設定填入完整的資料夾路徑，或留白後在這裡選擇。",
 		accessHint: "請確認資料夾已存在，再選取它以授權讀寫："
 	},
@@ -64,6 +66,7 @@ const labels = {
 		apply: "应用", closeDirty: "关闭此标签页前，请先保存更改。", discardTab: "放弃未保存的更改并关闭此标签页？",
 		pending: "切换模式或文件夹前，请先保存或处理草稿。", draftError: "草稿恢复空间已满或不可用。",
 		copySuffix: "草稿", editor: "笔记正文", folderLabel: "文件夹：", grant: "授权文件夹",
+		indentHint: "Tab 增加缩进，Shift+Tab 减少缩进。按 Esc 再按 Tab 可离开编辑器。",
 		pathHint: "请在小工具设置填写完整的文件夹路径，或留空后在这里选择。",
 		accessHint: "请确认文件夹已存在，再选择它以授权读写："
 	}
@@ -75,6 +78,7 @@ const key = "sticky-peco-notes/" + pf.fence.id;
 const drafts = new Map();
 const pendingSaves = new WeakMap();
 let folder = "", name = "", base = "", seenVersion = "";
+let editorDocument = "";
 let manualFolder = "", settingAtPick = null, folderReady = false;
 let conflict = false, preview = false, visible = true, draftStorageFailed = false;
 let missingDirectory = false;
@@ -253,6 +257,7 @@ function draw() {
 	drawChangeLines(ui.editPane.hidden ? null : drafts.get(name));
 	ui.editor.readOnly = ! editable || Boolean(trashInProgress);
 	ui.editor.setAttribute("aria-label", t.editor);
+	ui.editor.title = t.indentHint;
 	ui.preview.hidden = ! name || ! preview;
 	ui.conflict.hidden = ! conflict;
 	ui.conflictText.textContent = t.conflict;
@@ -276,8 +281,20 @@ function showText(raw, dirty) {
 	base = dirty ? dirty.base : raw;
 
 	const text = dirty ? dirty.text : (mode === "quick") ? raw : editorText(raw);
+	const file = (mode === "quick") ? name : pathFor(name);
 
-	if (ui.editor.value !== text) ui.editor.value = text;
+	if (file !== editorDocument || ui.editor.value !== text) {
+		const focused = document.activeElement === ui.editor;
+
+		// Detaching the textarea clears Chromium's undo entries even when both notes are empty.
+		ui.editor.remove();
+		ui.editor.value = text;
+		ui.editPane.append(ui.editor);
+		if (focused && ! preview) ui.editor.focus({ preventScroll: true });
+		editorDocument = file;
+		indentHistory = null;
+	}
+
 	if (preview) renderView(text);
 }
 
@@ -655,7 +672,149 @@ function editDraft(changes = {}) {
 	draw();
 }
 
-ui.editor.addEventListener("input", () => editDraft());
+// Chromium undoes a line edit using the temporary replacement range. Keep selection
+// offsets for this editor only; the browser still owns the text and its undo groups.
+let indentHistory = null;
+let applyingIndent = false;
+
+function editorRange() {
+	const { textLength, selectionStart, selectionEnd, selectionDirection } = ui.editor;
+
+	return { textLength, start: selectionStart, end: selectionEnd, direction: selectionDirection };
+}
+
+function sameEditRange(a, b) {
+	return a.textLength === b.textLength && a.start === b.start && a.end === b.end;
+}
+
+function recordEditorStep(step) {
+	const { undo, redo } = indentHistory;
+
+	// Bound the selection metadata for a long-lived editor. Older text undo remains native.
+	if (undo.length >= 1024) undo.splice(0, 256);
+	redo.length = 0;
+	undo.push(step);
+}
+
+ui.editor.addEventListener("beforeinput", event => {
+	if (indentHistory && ! applyingIndent && ! event.inputType.startsWith("history")) indentHistory.pending = { native: editorRange() };
+});
+
+function trackIndentSelection(event) {
+	if (! indentHistory) return;
+
+	const { undo, redo, pending } = indentHistory;
+	let group, selection;
+
+	indentHistory.pending = null;
+	if (event.inputType === "historyUndo") {
+		const range = editorRange();
+		const index = undo.findLastIndex(step => sameEditRange(step.native, range));
+
+		// Native typing may undo several input events together.
+		group = (index < 0) ? [] : undo.splice(index);
+		redo.push(group);
+		if (group.length === 1) selection = group[0].before;
+	}
+
+	else if (event.inputType === "historyRedo") {
+		group = redo.pop();
+		if (! group) return;
+		for (const step of group) undo.push(step);
+		if (group.length === 1) selection = group[0].after;
+	}
+
+	else {
+		if (pending) recordEditorStep(pending);
+		else indentHistory = null;
+	}
+
+	if (selection) ui.editor.setSelectionRange(selection.start, selection.end, selection.direction);
+}
+
+ui.editor.addEventListener("input", event => {
+	if (applyingIndent) return;
+	trackIndentSelection(event);
+	editDraft();
+});
+
+function indentSelection(editor, outdent) {
+	const { value, selectionStart: start, selectionEnd: end, selectionDirection } = editor;
+
+	// A single native edit keeps the browser's undo history and triggers the usual draft input event.
+	if (! outdent && ! value.slice(start, end).includes("\n")) {
+		if (indentHistory) indentHistory.pending = { native: editorRange() };
+		document.execCommand("insertText", false, "\t");
+		return;
+	}
+
+	const lineStartAt = pos => (pos > 0) ? value.lastIndexOf("\n", pos - 1) + 1 : 0;
+	const indentWidth = line => /^(?: {0,3}\t| {1,4})/.exec(line)?.[0].length || 0;
+	const first = lineStartAt(start);
+	const last = lineStartAt((end > start && value[end - 1] === "\n") ? end - 1 : end);
+
+	// Only replace through the last affected indent, even when the line itself is very long.
+	const limit = (outdent) ? last + indentWidth(value.slice(last, last + 4)) : last;
+	const original = value.slice(first, limit);
+	let position = first, nextStart = start, nextEnd = end;
+	const replacement = original.split("\n").map(line => {
+		const lineStart = position;
+
+		position += line.length + 1;
+		if (! outdent) {
+			if (lineStart < start) nextStart++;
+			if (lineStart < end) nextEnd++;
+			return "\t" + line;
+		}
+
+		const removed = indentWidth(line);
+
+		nextStart -= Math.min(removed, Math.max(0, start - lineStart));
+		nextEnd -= Math.min(removed, Math.max(0, end - lineStart));
+		return line.slice(removed);
+	}).join("\n");
+
+	if (replacement === original) return;
+
+	const before = editorRange();
+
+	editor.setSelectionRange(first, limit);
+
+	const native = editorRange();
+
+	// Chromium can send several input events for one multiline replacement.
+	applyingIndent = true;
+	try {
+		if (! document.execCommand(replacement ? "insertText" : "delete", false, replacement)) {
+			editor.setSelectionRange(start, end, selectionDirection);
+			return;
+		}
+	}
+
+	finally { applyingIndent = false; }
+
+	editor.setSelectionRange(nextStart, nextEnd, selectionDirection);
+	indentHistory ??= { undo: [], redo: [], pending: null };
+	recordEditorStep({ native, before, after: editorRange() });
+	editDraft();
+}
+
+let releaseEditorTab = false;
+
+ui.editor.addEventListener("blur", () => { releaseEditorTab = false; });
+ui.editor.addEventListener("keydown", event => {
+	if (event.key === "Shift") return;
+
+	const release = releaseEditorTab;
+
+	releaseEditorTab = false;
+	if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey) return;
+	if (ui.editPane.hidden || ui.editor.readOnly) return;
+	if (event.key === "Escape") releaseEditorTab = true;
+	if (event.key !== "Tab" || release) return;
+	event.preventDefault();
+	indentSelection(ui.editor, event.shiftKey);
+});
 
 function startRename() {
 	renamingPage = name;
