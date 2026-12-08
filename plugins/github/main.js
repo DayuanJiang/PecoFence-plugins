@@ -159,8 +159,12 @@ function page(kind, name) {
 
 function endpoint(kind, name, count) {
   const base = `https://api.github.com/repos/${name}`;
-  // GitHub's issues include the pull requests: ask for more than will show, and drop those.
-  if (kind === "issues") return `${base}/issues?state=open&per_page=${Math.max(20, count * 2)}`;
+  // GitHub's /issues list includes the pull requests, and in a busy repository the newest entries
+  // are nearly all pull requests: the search answers with issues only, as many as will show.
+  if (kind === "issues") {
+    const q = encodeURIComponent(`repo:${name} is:issue is:open`);
+    return `https://api.github.com/search/issues?q=${q}&sort=created&order=desc&per_page=${count}`;
+  }
   if (kind === "pulls") return `${base}/pulls?state=open&per_page=${count}`;
   const b = branch();
   return `${base}/commits?per_page=${count}` + (b ? `&sha=${encodeURIComponent(b)}` : "");
@@ -179,7 +183,7 @@ function numbered(kind) {
 
 // From GitHub's answer to the rows of a list.
 const PARSE = {
-  issues: (answer, count) => answer.filter((i) => !i.pull_request).slice(0, count).map(numbered("issues")),
+  issues: (answer, count) => (answer.items || []).slice(0, count).map(numbered("issues")),
   pulls: (answer, count) => answer.slice(0, count).map(numbered("pulls")),
   commits: (answer, count) => answer.slice(0, count).map((c) => ({
     id: "commits:" + c.sha,
@@ -252,7 +256,8 @@ async function ask() {
         got[kind] = PARSE[kind](JSON.parse(answer.body), count);
       } else if (answer.status === 409 || answer.status === 410) {
         got[kind] = []; // a repository without commits, or with its issues turned off
-      } else if (answer.status === 404) {
+      } else if (answer.status === 404 || (kind === "issues" && answer.status === 422)) {
+        // The search answers 422 for a repository that does not exist or is not public.
         found = false;
         trouble = kind === "commits" && branch() ? fill(t.nobranch, branch(), name) : fill(t.missing, name);
       } else if (pause > 0 || answer.status === 403 || answer.status === 429) {

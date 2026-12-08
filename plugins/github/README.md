@@ -28,8 +28,10 @@ and a click waits too; a refusal without either waits 10 minutes. After you chan
 asks 2 seconds later. When the first request fails, a click on the row that says so asks again.
 
 What is sent: one request to `api.github.com` for each list that is on, such as
-`https://api.github.com/repos/DayuanJiang/PecoFence/issues?state=open&per_page=20` (at least 20, as the pull requests among them are left out), `.../pulls?state=open&per_page=5`
-and `.../commits?per_page=5&sha=main`. Like every web request it shows GitHub your network
+`https://api.github.com/search/issues?q=repo:DayuanJiang/PecoFence is:issue is:open&sort=created&order=desc&per_page=5`
+(GitHub's search, which answers with issues only: the plain list of issues also holds the pull
+requests), `https://api.github.com/repos/DayuanJiang/PecoFence/pulls?state=open&per_page=5` and
+`.../commits?per_page=5&sha=main`. Like every web request it shows GitHub your network
 address. Links open on `github.com` in your browser. Nothing else leaves the computer.
 
 ---
