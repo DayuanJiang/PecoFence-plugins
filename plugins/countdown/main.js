@@ -1,6 +1,7 @@
 // Countdown: days left until the dates in this fence's setting "dates", nearest first. Dates that
 // have passed show how long ago they were. Entries are separated by ";" (or "；") or new lines:
-// "2026-12-25 Christmas" for one day, "12-25 Christmas" for the same day every year.
+// "2026-12-25 Christmas" for one day, "12-25 Christmas" for the same day every year, "25 Payday"
+// for the same day every month.
 
 const TEXTS = {
   en: { left: "in {0} days", tomorrow: "tomorrow", today: "today", yesterday: "yesterday", ago: "{0} days ago",
@@ -53,6 +54,7 @@ function daysUntil(today, y, m, d) {
 function parse(entry, today) {
   const full = /^(\d{4})-(\d{2})-(\d{2})\s+(.+)$/.exec(entry);
   const yearly = /^(\d{2})-(\d{2})\s+(.+)$/.exec(entry);
+  const monthly = /^(\d{1,2})\s+(.+)$/.exec(entry);
   if (full) {
     const [, y, m, d, name] = full;
     if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) return { name, days: daysUntil(today, +y, +m, +d) };
@@ -62,6 +64,16 @@ function parse(entry, today) {
       let days = daysUntil(today, today.getFullYear(), +m, +d);
       if (days < 0) days = daysUntil(today, today.getFullYear() + 1, +m, +d);
       return { name, days };
+    }
+  } else if (monthly) {
+    const [, d, name] = monthly;
+    if (+d >= 1 && +d <= 31) {
+      // That day of this month, or of the next one once it has passed. A month without the day
+      // (the 31st in April) counts its last day; month 13 is January of the next year.
+      const y = today.getFullYear();
+      const until = (m) => daysUntil(today, y, m, Math.min(+d, new Date(y, m, 0).getDate()));
+      const days = until(today.getMonth() + 1);
+      return { name, days: days < 0 ? until(today.getMonth() + 2) : days };
     }
   }
   return { bad: entry };

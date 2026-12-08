@@ -24,9 +24,19 @@ What the automation needs from the repository's owner, outside the files here:
 - The Actions secret `INDEX_SIGNING_KEY` (from `tools/make-key.py`), whose public key is in
   PecoFence's `crates/core/src/plugins.rs`.
 - The AWS role `pecofence-plugins-review`, which only `review.yml` on `main` can assume.
+- Pictures: you may add or replace any plugin's `screenshot.png` and `screenshot.zh.png` without
+  a new version (AGENTS.md section 9). One picture file of one plugin goes through the checks,
+  the review and the automatic merge. More than one picture file in a pull request is checked
+  by `tools/check.py --pictures` only; there is no review, so you merge that pull request
+  yourself. The index names the Chinese picture in an entry's `pictures`, not in its `files`:
+  PecoFence 0.5.0 to 0.5.2 leave out a plugin whose `files` list a name they do not know.
 - Settings › Actions › General, approval for fork pull request workflows: *Require approval for
   first-time contributors who are new to GitHub*, the least strict choice. The checks run with a
   read-only token and no secrets, so they need no approval to be safe; the review comes only
   after them, so a stricter choice would hold every new author's pull request until you approve
-  its checks. A pull request from an account new to GitHub still waits for you: its review says
-  it comes after the checks, and runs once you approved them and they completed.
+  its checks. A pull request from an account new to GitHub still waits for you: its review and
+  its auto-merge start once you approved its checks and they completed.
+- No Actions policy is needed: the review and the auto-merge start from the completed checks
+  (`workflow_run`), which GitHub's default policy for public repositories (it blocks
+  `pull_request_target` since 2026-12-02) lets through. To have a commit reviewed again, run its
+  checks again (the pull request's Checks tab, *Re-run all jobs*).

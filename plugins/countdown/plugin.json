@@ -1,6 +1,6 @@
 {
   "id": "countdown",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "api": 1,
   "layer": "light",
   "name": {
@@ -37,17 +37,17 @@
       "key": "dates",
       "type": "text",
       "label": {
-        "en": "Dates (2026-12-25 Christmas; 01-01 New Year)",
-        "zh-CN": "日期（2026-12-25 圣诞节；01-01 元旦）",
-        "zh-TW": "日期（2026-12-25 聖誕節；01-01 元旦）",
-        "ja": "日付（2026-12-25 クリスマス；01-01 元日）",
-        "ko": "날짜 (2026-12-25 크리스마스; 01-01 새해)",
-        "de": "Daten (2026-12-25 Weihnachten; 01-01 Neujahr)",
-        "fr": "Dates (2026-12-25 Noël; 01-01 Nouvel An)",
-        "es": "Fechas (2026-12-25 Navidad; 01-01 Año Nuevo)",
-        "pt-BR": "Datas (2026-12-25 Natal; 01-01 Ano-Novo)",
-        "ru": "Даты (2026-12-25 Рождество; 01-01 Новый год)",
-        "it": "Date (2026-12-25 Natale; 01-01 Capodanno)"
+        "en": "Dates (2026-12-25 Christmas; 01-01 New Year; 25 Payday)",
+        "zh-CN": "日期（2026-12-25 圣诞节；01-01 元旦；25 发工资）",
+        "zh-TW": "日期（2026-12-25 聖誕節；01-01 元旦；25 發薪日）",
+        "ja": "日付（2026-12-25 クリスマス；01-01 元日；25 給料日）",
+        "ko": "날짜 (2026-12-25 크리스마스; 01-01 새해; 25 월급날)",
+        "de": "Daten (2026-12-25 Weihnachten; 01-01 Neujahr; 25 Zahltag)",
+        "fr": "Dates (2026-12-25 Noël; 01-01 Nouvel An; 25 Paie)",
+        "es": "Fechas (2026-12-25 Navidad; 01-01 Año Nuevo; 25 Día de pago)",
+        "pt-BR": "Datas (2026-12-25 Natal; 01-01 Ano-Novo; 25 Pagamento)",
+        "ru": "Даты (2026-12-25 Рождество; 01-01 Новый год; 25 Зарплата)",
+        "it": "Date (2026-12-25 Natale; 01-01 Capodanno; 25 Stipendio)"
       },
       "default": "12-25 Christmas; 01-01 New Year"
     },
