@@ -2412,3 +2412,12 @@ body[data-texttone="transparent"] :is(.time .face-digit, .time .flip-text, .time
   48% { filter: drop-shadow(0 0 0.18em color-mix(in srgb, var(--accent) 65%, transparent)); }
   72% { filter: drop-shadow(0 0 0.1em color-mix(in srgb, var(--accent) 45%, transparent)); }
 }
+
+/* 宿主 hide / 页面不可见时暂停所有关键帧与过渡（JS 侧的 rAF、定时器由 stopVisualAnimations 停掉）。
+   is-hidden 只由 app.js 的 hide / visibilitychange 维护，正常显示时不存在这个类。 */
+body.is-hidden *,
+body.is-hidden *::before,
+body.is-hidden *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
