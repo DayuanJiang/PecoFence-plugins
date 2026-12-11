@@ -3,7 +3,7 @@
 
 index-3.json lists every plugin with its manifest and, for each file, its size and SHA-256; PecoFence
 0.5.1 and later read it. index.json is the same for PecoFence 0.5.0 and earlier, which drop an entry
-their own checks refuse (what plugin interface 3 brought: folders "any", IP or dotless hosts, scripts
+their own checks refuse (what plugin interface 3 brought: folders "any", IP, dotless or wildcard hosts, scripts
 in system, more than 4 local ports, bigger files) and then never see its take-down: such an entry is
 there as a stand-in they accept, with api 3 (so they show 需要更新 PecoFence), the permissions they
 can read and its "disabled". Files are fetched from the commit the index names, so only the reviewed
@@ -55,7 +55,7 @@ def refused_by_0_5(e):
     big = [f["name"] for f in files if f["size"] > SIZES_0_5.get(f["name"], OTHER_SIZE_0_5)]
     return next((why for bad, why in [
         (p.get("folders") not in (None, False, True, "none", "read", "readwrite"), "folders any"),
-        (any(not HOST_0_5.fullmatch(h) for h in hosts), "IP or dotless hosts"),
+        (any(not HOST_0_5.fullmatch(h) for h in hosts), "IP, dotless or wildcard hosts"),
         (len(system) > 20 or any(not PROGRAM_0_5.fullmatch(s) for s in system), "scripts in system"),
         (ports > 4, "more than 4 local ports"),
         (big or len(files) > FILES_0_5 or sum(f["size"] for f in files) > TOTAL_0_5, "files over 0.5.0's sizes"),
