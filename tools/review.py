@@ -1,13 +1,11 @@
 # Reviews one plugin pull request with Claude (Claude in Amazon Bedrock) against AGENTS.md and posts
 # the verdict as a pull request review: APPROVE or REQUEST_CHANGES.
-# It runs from this repository's main branch (pull_request_target) and reads the pull request's
-# files through the GitHub API as text; it never runs them. It starts once the static check of the
-# same commit passed; a review that cannot finish requests changes. When the static check has not
-# finished after 20 minutes (a first-time contributor's checks wait for the owner's approval), it
-# posts no verdict, only a comment, and review.yml runs it again once the checks completed
-# (workflow_run, with HEAD_SHA in place of PR).
-# Environment: GH_TOKEN (pull requests write, checks read), REPO (owner/name), PR (number) or
-# HEAD_SHA (the commit whose checks completed); AWS credentials for us-east-1.
+# It runs from this repository's main branch when the checks of a pull request's commit completed
+# (review.yml, workflow_run) and reads the pull request's files through the GitHub API as text; it
+# never runs them. It reviews only a commit whose static check passed; a review that cannot finish
+# requests changes.
+# Environment: GH_TOKEN (pull requests write, checks read), REPO (owner/name), HEAD_SHA (the
+# commit whose checks completed); AWS credentials for us-east-1.
 import difflib
 import hashlib
 import json
@@ -16,14 +14,15 @@ import pathlib
 import re
 import secrets
 import sys
-import time
 import traceback
 import urllib.error
 import urllib.request
 
 from anthropic import AnthropicBedrockMantle
 
-REPO, PR, TOKEN = os.environ["REPO"], os.environ.get("PR", ""), os.environ["GH_TOKEN"]
+REPO, TOKEN = os.environ["REPO"], os.environ["GH_TOKEN"]
+# The number of the pull request under review (main sets it).
+PR = ""
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # The second model runs only when the first one declines the request.
 MODELS = ["anthropic.claude-opus-5-5", "anthropic.claude-opus-4-8"]
@@ -35,10 +34,6 @@ MAX_TEXT = 1_000_000
 # Where a library of libraries.json may come from (tools/check.py, LIBRARY_URL), and its most bytes.
 LIBRARY_HOSTS = ("https://cdn.jsdelivr.net/npm/", "https://unpkg.com/", "https://github.com/")
 LIBRARY_MAX = 5 << 20
-# How long the review waits for the static check of the same commit.
-STATIC_WAIT = 20 * 60
-# The first line of the comment that says the review comes after the checks of a commit.
-WAITING = "<!-- automatic review waits for the checks of {} -->"
 
 SCHEMA = {
     "type": "object",
@@ -169,19 +164,14 @@ def post_review(sha, event, body):
 
 
 def static_passed(head):
-    """Waits for the static check (checks.yml, job "static") of commit `head`: True when its newest
-    run passed. The review runs only then, so a push that fails the cheap checks costs no tokens."""
-    deadline = time.monotonic() + STATIC_WAIT
-    while True:
-        runs = gh(f"/repos/{REPO}/commits/{head}/check-runs?check_name=static&per_page=100")["check_runs"]
-        runs = [r for r in runs if (r.get("app") or {}).get("slug") == "github-actions"]
-        newest = max(runs, key=lambda r: r["id"], default=None)
-        if newest and newest["status"] == "completed":
-            print(f"static check of {head}: {newest['conclusion']}")
-            return newest["conclusion"] == "success"
-        if time.monotonic() > deadline:
-            raise TimeoutError(f"the static check of {head} did not finish within {STATIC_WAIT // 60} minutes")
-        time.sleep(15)
+    """True when the newest static check (checks.yml, job "static") of commit `head` passed. The
+    review runs only then, so a push that fails the cheap checks costs no tokens. A static check
+    that runs again right now is not passed yet: the review follows when those checks completed."""
+    runs = gh(f"/repos/{REPO}/commits/{head}/check-runs?check_name=static&per_page=100")["check_runs"]
+    runs = [r for r in runs if (r.get("app") or {}).get("slug") == "github-actions"]
+    newest = max(runs, key=lambda r: r["id"], default=None)
+    print(f"static check of {head}: {newest['conclusion'] or newest['status'] if newest else 'none'}")
+    return bool(newest) and newest["conclusion"] == "success"
 
 
 def review(pr):
@@ -193,15 +183,7 @@ def review(pr):
     if not pid:
         print("Not a change to one plugin folder: no automatic review.")
         return 0
-    try:
-        passed = static_passed(head)
-    except TimeoutError as e:
-        # No verdict on a commit whose checks did not run yet: the review comes after them.
-        print(f"{e}: the review comes after the checks")
-        gh(f"/repos/{REPO}/issues/{PR}/comments", "POST", {"body": WAITING.format(head) + "\n**Automatic review**\n\n"
-           "The checks of this commit have not run yet, so the review comes after them."})
-        return 0
-    if not passed:
+    if not static_passed(head):
         print("The static check did not pass: no automatic review (the check says what to fix).")
         return 0
 
@@ -282,19 +264,14 @@ def review(pr):
 
 def main():
     global PR
-    if PR:
-        pr = gh(f"/repos/{REPO}/pulls/{PR}")
-    else:
-        # The checks of commit HEAD_SHA completed: its open pull request is reviewed when the
-        # review gave up waiting for them (this workflow's own comment says so).
-        head = os.environ["HEAD_SHA"]
-        pr = next((p for p in pages(f"/repos/{REPO}/pulls?state=open") if p["head"]["sha"] == head), None)
-        waited = pr and any(c["user"]["login"] == "github-actions[bot]" and c["body"].startswith(WAITING.format(head))
-                            for c in pages(f"/repos/{REPO}/issues/{pr['number']}/comments"))
-        if not waited or pr["draft"]:
-            print(f"No pull request of {head} waits for its review.")
-            return 0
-        PR = str(pr["number"])
+    # The checks of commit HEAD_SHA completed: the open pull request whose head it is gets its
+    # review (a draft when it is marked ready, which runs the checks again).
+    head = os.environ["HEAD_SHA"]
+    pr = next((p for p in pages(f"/repos/{REPO}/pulls?state=open") if p["head"]["sha"] == head), None)
+    if not pr or pr["draft"]:
+        print(f"No open pull request that is ready for review has {head} as its head.")
+        return 0
+    PR = str(pr["number"])
     try:
         return review(pr)
     except Exception as e:

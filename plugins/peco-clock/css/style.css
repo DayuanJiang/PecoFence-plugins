@@ -1,0 +1,2423 @@
+/* Peco Clock —— 全部尺寸基于 #stage 的 font-size（由 app.js 按容器大小算出），
+   因此窗口任意宽高下都等比例缩放；卡片尺寸由内容决定，再由 app.js 收进容器。 */
+
+:root {
+  /* 不要声明 dark：WebView2 会用 color-scheme 决定画布底色，透明页面会被涂成黑色。 */
+  color-scheme: normal;
+}
+
+/* 壁纸明暗切换时，只有这些“画字的颜色”需要插值。注册成 <color> 后，
+   渐变、color-mix()、SVG stroke 等派生值都会跟着逐帧变化，而不是整块跳变。 */
+@property --fg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f6f8;
+}
+@property --fg-dim {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(244, 246, 248, 0.72);
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e0a458;
+}
+@property --contrast-color {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000000;
+}
+/* 色彩动效的基底色：跟随宿主前景色逐帧插值，保证明暗切换时动效同步过渡。 */
+@property --fx-base {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4f6f8;
+}
+/* 高光色也注册成 <color>：宿主明暗切换时和 --fx-base 一起逐帧插值，
+   暗字宿主下不会出现突然冒出来的亮色块。 */
+@property --fx-hi {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8b46a;
+}
+@property --fx-hi-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7bd8ff;
+}
+/* 扫光位置：注册成 <percentage> 后，渐变色标可以随同一个时间轴平滑移动。
+   不再用 background-position 百分比 + repeat（首尾相位不连续，会跳帧、留拼接痕）。 */
+@property --fx-stop {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: -25%;
+}
+/* 随机换色的色相：注册成 <angle> 后可直接过渡，避免 filter 二次过渡造成卡顿。 */
+@property --fx-hue {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background-color: transparent !important;
+}
+
+body {
+  --font: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --fg: #f4f6f8;
+  --fg-dim: rgba(244, 246, 248, 0.72);
+  --accent-base: #e0a458;
+  --accent: var(--accent-base);
+  --accent-2: color-mix(in srgb, var(--accent) 55%, var(--fg));
+  --font-w: 650;
+  --font-ls: -0.02em;
+  --font-style: normal;
+  --font-stretch: normal;
+  --card-bg: linear-gradient(140deg, rgba(38, 42, 50, 0.74), rgba(18, 20, 26, 0.62));
+  --card-border: rgba(255, 255, 255, 0.14);
+  --card-shadow: 0 0.5em 1.6em rgba(0, 0, 0, 0.28);
+  /* 色彩动效专用配色：
+     基底跟随宿主前景色明暗（亮字→浅暖色，暗字→中深棕），再混入固定暖色，
+     避免宿主判「暗字」时 --fg 本身近黑、动效跟着整片发黑；
+     两档高光用固定亮色，绕开亮底时正文 --accent 被压暗 22% 的规则。 */
+  --fx-base: color-mix(in srgb, var(--fg) 56%, #d8a45c);
+  --fx-hi: #e8b46a;
+  --fx-hi-2: #7bd8ff;
+  --fx-stop: -25%;
+  /* 圆角半径来自「圆角半径」设置项（app.js 写进 --plugin-radius），默认 8px 对齐宿主默认主题。
+     网页层读不到宿主的 corner_radius，无法自动跟随；这里只裁插件自绘的底板与壁纸层。 */
+  --ts: none;
+  --stroke: 0;
+  --stroke-color: transparent;
+  /* 壁纸亮/暗切换的淡入淡出时长；只作用于文字颜色，不作用于底板或卡片。 */
+  --theme-fade: 560ms cubic-bezier(0.22, 0.75, 0.25, 1);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+/* —— 字体风格（作用于数字字牌、翻页字牌和信息行）—— */
+body[data-font="sans"] {
+  --font: "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-w: 650;
+  --font-ls: -0.02em;
+}
+body[data-font="mono"] {
+  --font: "Cascadia Mono", Consolas, "Sarasa Mono SC", "Microsoft YaHei", monospace;
+  --font-w: 500;
+  --font-ls: -0.03em;
+}
+body[data-font="serif"] {
+  --font: Georgia, "Times New Roman", "Songti SC", SimSun, serif;
+  --font-w: 500;
+  --font-ls: 0;
+}
+body[data-font="rounded"] {
+  --font: "Segoe UI Variable Display", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  --font-w: 600;
+  --font-ls: 0.01em;
+}
+body[data-font="condensed"] {
+  --font: "Bahnschrift Condensed", "Arial Narrow", "Segoe UI Condensed", "Microsoft YaHei UI", sans-serif;
+  --font-w: 600;
+  --font-ls: -0.045em;
+  --font-stretch: condensed;
+}
+body[data-font="geometric"] {
+  --font: "Century Gothic", "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-w: 500;
+  --font-ls: 0.06em;
+}
+body[data-font="thin"] {
+  --font: "Segoe UI Light", "Helvetica Neue Light", "Microsoft YaHei UI Light", "Segoe UI", sans-serif;
+  --font-w: 200;
+  --font-ls: 0.04em;
+}
+body[data-font="black"] {
+  --font: "Segoe UI Black", "Arial Black", "Microsoft YaHei UI", sans-serif;
+  --font-w: 900;
+  --font-ls: -0.05em;
+}
+body[data-font="tech"] {
+  --font: "Bahnschrift", "DIN Alternate", "Consolas", "Microsoft YaHei UI", sans-serif;
+  --font-w: 600;
+  --font-ls: 0.02em;
+}
+body[data-font="hand"] {
+  --font: "Segoe Print", "Comic Sans MS", "Microsoft YaHei", cursive;
+  --font-w: 500;
+  --font-ls: 0.01em;
+  --font-style: italic;
+}
+body[data-font="kai"] {
+  --font: "STKaiti", "KaiTi", "楷体", "FangSong", serif;
+  --font-w: 500;
+  --font-ls: 0.02em;
+}
+body[data-font="poster"] {
+  --font: Impact, "Arial Black", "Microsoft YaHei UI", sans-serif;
+  --font-w: 900;
+  --font-ls: 0.015em;
+}
+body[data-font="dengxian"] {
+  --font: DengXian, "Microsoft YaHei UI", sans-serif;
+  --font-w: 400;
+  --font-ls: 0.02em;
+}
+body[data-font="simhei"] {
+  --font: SimHei, "Microsoft YaHei", sans-serif;
+  --font-w: 700;
+  --font-ls: 0;
+}
+body[data-font="simsun"] {
+  --font: SimSun, "Songti SC", serif;
+  --font-w: 500;
+  --font-ls: 0.02em;
+}
+body[data-font="fangsong"] {
+  --font: FangSong, "STFangsong", serif;
+  --font-w: 400;
+  --font-ls: 0.04em;
+}
+body[data-font="youyuan"] {
+  --font: YouYuan, "Microsoft YaHei UI", sans-serif;
+  --font-w: 400;
+  --font-ls: 0.03em;
+}
+body[data-font="stxingkai"] {
+  --font: STXingkai, KaiTi, "Segoe Script", cursive;
+  --font-w: 500;
+  --font-ls: 0.03em;
+}
+body[data-font="stxinwei"] {
+  --font: STXinwei, KaiTi, serif;
+  --font-w: 600;
+  --font-ls: 0.02em;
+}
+body[data-font="stliti"] {
+  --font: STLiti, LiSu, serif;
+  --font-w: 500;
+  --font-ls: 0.04em;
+}
+body[data-font="impact"] {
+  --font: Impact, "Arial Narrow Bold", sans-serif;
+  --font-w: 900;
+  --font-ls: 0.01em;
+}
+body[data-font="arialblack"] {
+  --font: "Arial Black", "Segoe UI Black", sans-serif;
+  --font-w: 900;
+  --font-ls: -0.03em;
+}
+body[data-font="centurygothic"] {
+  --font: "Century Gothic", "Tw Cen MT", "Segoe UI", sans-serif;
+  --font-w: 400;
+  --font-ls: 0.08em;
+}
+body[data-font="comic"] {
+  --font: "Comic Sans MS", "Segoe Print", cursive;
+  --font-w: 500;
+  --font-ls: 0.02em;
+}
+body[data-font="segoeprint"] {
+  --font: "Segoe Print", "Comic Sans MS", cursive;
+  --font-w: 400;
+  --font-ls: 0.01em;
+}
+body[data-font="calibri"] {
+  --font: Calibri, Carlito, "Segoe UI", sans-serif;
+  --font-w: 400;
+  --font-ls: 0.01em;
+}
+body[data-font="cambria"] {
+  --font: Cambria, "Times New Roman", serif;
+  --font-w: 500;
+  --font-ls: 0;
+}
+body[data-font="verdana"] {
+  --font: Verdana, "Segoe UI", sans-serif;
+  --font-w: 500;
+  --font-ls: -0.01em;
+}
+body[data-font="couriernew"] {
+  --font: "Courier New", Consolas, monospace;
+  --font-w: 700;
+  --font-ls: -0.04em;
+}
+body[data-font="bahnschrift"] {
+  --font: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+  --font-w: 600;
+  --font-ls: 0.03em;
+}
+
+/* —— 配色主题 —— */
+body[data-theme="host"][data-host="dark"] {
+  --fg: #f4f6f8;
+  --fg-dim: rgba(244, 246, 248, 0.72);
+  --accent-base: #e0a458;
+  --card-bg: linear-gradient(140deg, rgba(38, 42, 50, 0.74), rgba(18, 20, 26, 0.62));
+  --card-border: rgba(255, 255, 255, 0.14);
+}
+body[data-theme="host"][data-host="light"] {
+  --fg: #1c2026;
+  --fg-dim: rgba(28, 32, 38, 0.68);
+  --accent-base: #b9762f;
+  /* 暗字（亮底）模式下高光收窄到中深色，渐变不会从深棕硬跳到亮橙/亮蓝。 */
+  --fx-hi: #b98442;
+  --fx-hi-2: #4a93bf;
+  --card-bg: linear-gradient(140deg, rgba(255, 255, 255, 0.8), rgba(236, 240, 246, 0.66));
+  --card-border: rgba(20, 24, 30, 0.12);
+  --card-shadow: 0 0.5em 1.6em rgba(0, 0, 0, 0.16);
+}
+body[data-theme="gold"] {
+  --fg: #ffeccb;
+  --fg-dim: rgba(255, 236, 203, 0.74);
+  --accent-base: #ffb648;
+  --card-bg: linear-gradient(140deg, rgba(74, 46, 20, 0.76), rgba(30, 19, 12, 0.64));
+  --card-border: rgba(255, 196, 120, 0.22);
+}
+body[data-theme="pink"] {
+  --fg: #ffe4f1;
+  --fg-dim: rgba(255, 228, 241, 0.74);
+  --accent-base: #ff7eb6;
+  --card-bg: linear-gradient(140deg, rgba(66, 22, 50, 0.76), rgba(28, 10, 26, 0.64));
+  --card-border: rgba(255, 150, 200, 0.22);
+}
+body[data-theme="warm"] {
+  --fg: #3a3126;
+  --fg-dim: rgba(58, 49, 38, 0.7);
+  --accent-base: #c2783a;
+  --card-bg: linear-gradient(140deg, rgba(252, 246, 234, 0.84), rgba(240, 231, 214, 0.72));
+  --card-border: rgba(120, 96, 60, 0.18);
+  --card-shadow: 0 0.5em 1.6em rgba(80, 60, 30, 0.16);
+}
+body[data-theme="emerald"] {
+  --fg: #e4fff3;
+  --fg-dim: rgba(228, 255, 243, 0.74);
+  --accent-base: #3ddc97;
+  --card-bg: linear-gradient(140deg, rgba(12, 52, 40, 0.76), rgba(6, 28, 22, 0.64));
+  --card-border: rgba(110, 230, 180, 0.2);
+}
+body[data-theme="neon"] {
+  --fg: #e9f8ff;
+  --fg-dim: rgba(233, 248, 255, 0.74);
+  --accent-base: #00e5ff;
+  --card-bg: linear-gradient(140deg, rgba(18, 12, 44, 0.78), rgba(8, 6, 22, 0.66));
+  --card-border: rgba(0, 229, 255, 0.28);
+  --card-shadow: 0 0 1.4em rgba(0, 229, 255, 0.18), 0 0.5em 1.6em rgba(0, 0, 0, 0.35);
+}
+body[data-theme="neon"] .digits {
+  text-shadow: 0 0 0.18em rgba(0, 229, 255, 0.55), 0 0 0.6em rgba(255, 61, 242, 0.28);
+}
+body[data-theme="silver"] {
+  --fg: #f3f7ff;
+  --fg-dim: rgba(243, 247, 255, 0.76);
+  --accent-base: #c9d6e8;
+  --accent-2: #8fb6ff;
+  --card-bg: linear-gradient(140deg, rgba(52, 60, 72, 0.78), rgba(22, 27, 34, 0.66));
+  --card-border: rgba(220, 235, 255, 0.24);
+}
+body[data-theme="aurora"] {
+  --fg: #eafff8;
+  --fg-dim: rgba(234, 255, 248, 0.74);
+  --accent-base: #6df0c8;
+  --accent-2: #a98bff;
+  --card-bg: linear-gradient(140deg, rgba(10, 60, 58, 0.78), rgba(22, 14, 54, 0.68));
+  --card-border: rgba(120, 245, 210, 0.22);
+}
+body[data-theme="sunset"] {
+  --fg: #fff0e4;
+  --fg-dim: rgba(255, 240, 228, 0.74);
+  --accent-base: #ff9c55;
+  --accent-2: #ff5470;
+  --card-bg: linear-gradient(140deg, rgba(86, 36, 20, 0.78), rgba(38, 14, 24, 0.66));
+  --card-border: rgba(255, 170, 110, 0.24);
+}
+body[data-theme="ocean"] {
+  --fg: #e6f6ff;
+  --fg-dim: rgba(230, 246, 255, 0.74);
+  --accent-base: #4bb8ff;
+  --accent-2: #2fe0d0;
+  --card-bg: linear-gradient(140deg, rgba(12, 46, 82, 0.78), rgba(6, 20, 44, 0.68));
+  --card-border: rgba(100, 190, 255, 0.24);
+}
+body[data-theme="violet"] {
+  --fg: #f6eaff;
+  --fg-dim: rgba(246, 234, 255, 0.74);
+  --accent-base: #c58bff;
+  --accent-2: #ff7bc8;
+  --card-bg: linear-gradient(140deg, rgba(56, 24, 82, 0.78), rgba(24, 10, 44, 0.68));
+  --card-border: rgba(205, 145, 255, 0.24);
+}
+body[data-theme="ink"] {
+  --fg: #20242a;
+  --fg-dim: rgba(32, 36, 42, 0.72);
+  --accent-base: #4e5f70;
+  --accent-2: #8a6a4f;
+  --card-bg: linear-gradient(140deg, rgba(238, 238, 233, 0.86), rgba(214, 217, 218, 0.74));
+  --card-border: rgba(40, 48, 58, 0.18);
+  --card-shadow: 0 0.5em 1.6em rgba(30, 36, 44, 0.16);
+}
+
+/* —— 没有自己的底板时（跟随宿主 / 无背景）：文字颜色 + 反色描边阴影 ——
+   宿主只告诉我们「文字该亮还是该暗」（pf.theme），插件读不到真实壁纸亮度；
+   所以这里一律再叠一层与文字亮度相反的描边/阴影，背景判断错时也仍然看得清。 */
+body[data-bg="host"][data-fg="light"],
+body[data-bg="blend"][data-fg="light"],
+body[data-bg="none"][data-fg="light"] {
+  --fg: #ffffff;
+  --fg-dim: rgba(255, 255, 255, 0.84);
+}
+body[data-bg="host"][data-fg="dark"],
+body[data-bg="blend"][data-fg="dark"],
+body[data-bg="none"][data-fg="dark"] {
+  --fg: #0e1014;
+  --fg-dim: rgba(14, 16, 20, 0.82);
+  /* 宿主判定为暗字时，把配色主题的强调色一起压暗：
+     冒号、时段徽章、天气图标在亮底上才不会糊成一片。 */
+  --accent: color-mix(in srgb, var(--accent-base) 78%, #000);
+}
+/* data-lum 由 app.js 按目标文字颜色算出：light = 文字偏亮 → 用深色描边；dark 反之。
+   --contrast-color 用注册过的 <color>，阴影/描边都由它派生，切换时能一起过渡。 */
+body[data-lum="light"] {
+  --contrast-color: #000000;
+  --contrast-stroke: color-mix(in srgb, var(--contrast-color) 72%, transparent);
+  --stroke-color: var(--contrast-stroke);
+  --plate-base: #0b0d10; /* 文字亮 → 自绘底板用暗色 */
+}
+body[data-lum="dark"] {
+  --contrast-color: #ffffff;
+  --contrast-stroke: color-mix(in srgb, var(--contrast-color) 80%, transparent);
+  --stroke-color: var(--contrast-stroke);
+  --plate-base: #f5f7fa; /* 文字暗 → 自绘底板用亮色 */
+}
+/* --ts-filter 是静止时的样式滤镜；--ts-fx-base 是跳字动效里「样式的那份」。
+   CSS filter 列表不能用 `none` 跟别的函数拼接，所以动效版永远是一个可叠加的函数：
+   无阴影时用 blur(0)（视觉上等同 none），有阴影时就是那颗 drop-shadow。
+   这样动效的 blur/drop-shadow 叠在样式滤镜之上，而不是整条替换掉样式滤镜再在末尾恢复，
+   避免跳字瞬间描边/辉光/阴影消失又出现的闪断。 */
+body[data-shadow="0"] {
+  --ts: none;
+  --ts-filter: none;
+  --ts-fx-base: blur(0);
+  --stroke: 0;
+}
+body[data-shadow="1"] {
+  --ts: 0 1px 4px color-mix(in srgb, var(--contrast-color) 72%, transparent);
+  --ts-filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--contrast-color) 55%, transparent));
+  --ts-fx-base: drop-shadow(0 1px 3px color-mix(in srgb, var(--contrast-color) 55%, transparent));
+}
+body[data-shadow="2"] {
+  --ts: 0 2px 6px color-mix(in srgb, var(--contrast-color) 92%, transparent),
+        0 0 14px color-mix(in srgb, var(--contrast-color) 65%, transparent);
+  --ts-filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--contrast-color) 70%, transparent));
+  --ts-fx-base: drop-shadow(0 2px 8px color-mix(in srgb, var(--contrast-color) 70%, transparent));
+}
+body[data-shadow="3"] {
+  /* 描边跟着配色方案走：主题强调色打底，再混入反差色保证亮/暗底小字都清晰醒目。 */
+  --ts: 0 1px 6px color-mix(in srgb, var(--contrast-color) 85%, transparent);
+  --ts-filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--contrast-color) 70%, transparent));
+  --ts-fx-base: drop-shadow(0 2px 6px color-mix(in srgb, var(--contrast-color) 70%, transparent));
+  --stroke: 0.055em;
+  --stroke-color: color-mix(in srgb, var(--accent) 45%, var(--contrast-stroke));
+}
+
+/* —— 壁纸亮/暗切换过渡：只给“画字的属性”加过渡，卡片、底板、字牌背景一律不参与 —— */
+body.theme-transition {
+  transition:
+    --fg var(--theme-fade),
+    --fg-dim var(--theme-fade),
+    --accent var(--theme-fade),
+    --fx-base var(--theme-fade),
+    --fx-hi var(--theme-fade),
+    --fx-hi-2 var(--theme-fade),
+    --contrast-color var(--theme-fade);
+}
+/* 只有不支持 @property 的 WebView 才退回“直接过渡最终色”。
+   支持 @property 时必须让子元素直接继承逐帧变化的变量；若同时再给 color 加过渡，
+   变量每帧微变都会重启一次 color 过渡，反而会让文字卡在旧色。 */
+body.no-registered-props.theme-transition :is(
+  .stage,
+  .face-digit, .fx-text-overlay, .flip-text, .plain-colon, .sec, .ampm,
+  .item, .period, .wx-ext, .wx-temp,
+  .weather > span:not(.wx-icon-wrap),
+  .wx-icon .i-fg, .wx-icon .i-accent, .wx-icon .s, .wx-icon .i-dim,
+  .morph-path, .morph-path-ghost,
+  .neon-digit .face-digit, .terminal-digit .face-digit,
+  .gradient-digit .face-digit, .outline-digit .face-digit,
+  .calendar-digit .face-digit, .extrude-digit .face-digit,
+  .glass-digit .face-digit, .longshadow-digit .face-digit,
+  .hologram-digit .face-digit, .pixel-digit .face-digit,
+  .digital-digit .face-digit, .hollow-digit .face-digit,
+  .rotate3d-digit .face-digit, .ink-digit .face-digit,
+  .glitchtv-digit .face-digit, .candy-digit .face-digit,
+  .tube-digit .face-digit, .sparkle-digit .face-digit
+) {
+  transition:
+    color var(--theme-fade),
+    -webkit-text-fill-color var(--theme-fade),
+    text-shadow var(--theme-fade),
+    -webkit-text-stroke-color var(--theme-fade),
+    fill var(--theme-fade),
+    stroke var(--theme-fade),
+    filter var(--theme-fade);
+}
+/* 点阵/七段的亮起单元就是“数字笔画”，这里过渡的是它们自己的填充与光晕。 */
+body.no-registered-props.theme-transition :is(.dot-digit i, .dot-colon i, .seg, .seg-colon i, .morph-colon i) {
+  transition:
+    background-color var(--theme-fade),
+    box-shadow var(--theme-fade),
+    color var(--theme-fade);
+}
+@media (prefers-reduced-motion: reduce) {
+  body.theme-transition,
+  body.theme-transition :is(*) {
+    transition-duration: 1ms !important;
+  }
+}
+
+/* —— 舞台与卡片 —— */
+.stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  padding: 0;
+  font-size: 20px; /* app.js 会按容器重算 */
+  color: var(--fg);
+}
+/* 阴影/描边只加在需要它的信息行、冒号与纯色字形上，避免污染 background-clip:text 或实体字牌。 */
+.info,
+.plain-colon,
+.sec,
+.ampm {
+  text-shadow: var(--ts);
+  -webkit-text-stroke: var(--stroke) var(--stroke-color);
+  paint-order: stroke fill;
+}
+:is(.ring-digit, .bar-digit, .calendar-digit, .ink-digit, .digital-digit) .face-digit {
+  text-shadow: var(--ts);
+  -webkit-text-stroke: var(--stroke) var(--stroke-color);
+  paint-order: stroke fill;
+}
+:is(.gradient-digit, .fire-digit, .ice-digit, .rainbow-digit, .metal-digit, .candy-digit, .sparkle-digit, .terminal-digit, .hologram-digit, .glitchtv-digit) {
+  filter: var(--ts-filter, none);
+}
+
+/* 卡片铺满整个栅栏内容区：不留边距，后面的内容区直接顶到窗口边缘 */
+.card {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+}
+
+/* 跟随宿主 / 纯文字：插件不画底板，宿主栅栏的玻璃或独立壁纸直接透出 */
+body[data-bg="host"] .plate,
+body[data-bg="none"] .plate {
+  display: none;
+}
+
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: var(--plugin-radius, 8px);
+  /* 整体不透明度：壁纸与材质一起淡出，文字在 .content 里不受影响。 */
+  opacity: var(--bg-alpha, 1);
+}
+
+/* 背景壁纸：按文件路径选中的图片只画在这一层，不参与任何颜色动效。 */
+.wallpaper {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  /* 圆角按「圆角半径」设置项裁剪，与底板用同一个值，方便对齐宿主容器。 */
+  pointer-events: none;
+  border-radius: var(--plugin-radius, 8px);
+  background-image: var(--wallpaper-url, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: var(--wp-opacity, 1);
+}
+/* 交叉淡入层：换图时新图铺在这一层淡入，淡完由 JS 固化为主背景。
+   两层共用填充方式与透明度，切换过程不会跳比例、不会露出黑底。 */
+.wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--wallpaper-next-url, none);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+.wallpaper.crossfade::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper::after { transition-duration: 1ms; }
+}
+/* 壁纸切换动效层：每个 .wp-fx-cell 是一块新/旧图切片，由 JS 用 WAAPI 逐块做
+   clip-path / opacity 动画（矩形、椭圆、网格、淡入四类原语），组合出原版 40 种过渡。 */
+.wp-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  /* 不重复设 opacity：.wp-fx 是 .wallpaper 的子层，父层已有 opacity:var(--wp-opacity)，
+     子层再设同值会二次相乘；换图时的整体透明度由更高一层 .bg-layer 的 --bg-alpha 统一控制。 */
+}
+.wp-fx-cell {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  clip-path: inset(100% 0 0 0);
+  will-change: clip-path, opacity;
+}
+body[data-wallpaper="1"] .wallpaper {
+  display: block;
+}
+/* 壁纸填充方式：主层与淡入层同步，由「壁纸填充方式」设置项决定。 */
+body[data-wpfit="cover"] .wallpaper,
+body[data-wpfit="cover"] .wallpaper::after,
+body[data-wpfit="cover"] .wp-fx-cell {
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+body[data-wpfit="contain"] .wallpaper,
+body[data-wpfit="contain"] .wallpaper::after,
+body[data-wpfit="contain"] .wp-fx-cell {
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+body[data-wpfit="stretch"] .wallpaper,
+body[data-wpfit="stretch"] .wallpaper::after,
+body[data-wpfit="stretch"] .wp-fx-cell {
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+body[data-wpfit="tile"] .wallpaper,
+body[data-wpfit="tile"] .wallpaper::after,
+body[data-wpfit="tile"] .wp-fx-cell {
+  background-size: auto;
+  background-repeat: repeat;
+}
+body[data-wpfit="center"] .wallpaper,
+body[data-wpfit="center"] .wallpaper::after,
+body[data-wpfit="center"] .wp-fx-cell {
+  background-size: auto;
+  background-repeat: no-repeat;
+}
+
+/* —— 内容：铺满宿主窗口内容区；底板和颜色动效在这一层，圆角按设置项作用于底板/壁纸 —— */
+.content {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36em;
+  min-width: 0;
+  min-height: 0;
+  /* 内边距完全由「外观尺寸」里的「边距」决定（像素，不随字号缩放），默认 0。
+     旧版这里是 0.52em 0.72em，会跟着算出来的字号一起变大，1200×400 下左右各 51px，
+     用户无法控制——组件里的空白必须由用户自己留。 */
+  padding: var(--pad-y, 0px) var(--pad-x, 0px);
+}
+.plate {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0.5px solid var(--card-border);
+  border-radius: var(--plugin-radius, 8px);
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  opacity: var(--plate-opacity, 1);
+  -webkit-backdrop-filter: blur(1.1em) saturate(1.25);
+  backdrop-filter: blur(1.1em) saturate(1.25);
+}
+.content .time,
+.content .info {
+  position: relative;
+  z-index: 1;
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: filter 320ms ease;
+}
+.digits {
+  font-size: 5.2em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.colon {
+  font-size: 4.4em;
+  font-weight: 500;
+  margin: 0 0.05em;
+  position: relative;
+  top: -0.07em;
+  color: var(--accent);
+}
+.sec {
+  font-size: 1.5em;
+  font-weight: 500;
+  margin-left: 0.4em;
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+}
+.ampm {
+  font-size: 1.2em;
+  font-weight: 600;
+  margin-left: 0.35em;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+/* 时间永远是主体：信息区用独立的固定字号（--info-px，封顶 22px），
+   跟时间的放大脱钩；限制在时间宽度内，放不下就换行，不抢时间高度。 */
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em 0.55em;
+  font-size: var(--info-px, 14px);
+  line-height: 1.42;
+  white-space: normal;
+  max-width: 100%;
+}
+.weather {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  white-space: normal;
+  gap: 0.4em;
+  color: var(--fg);
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--fg-dim);
+}
+.item.date,
+.item.weekday {
+  color: var(--fg);
+  font-weight: 500;
+}
+body:not([data-infobadge="1"]) #date:not(.off) ~ #weekday:not(.off)::before {
+  content: "·";
+  opacity: 0.45;
+  margin-right: 0.15em;
+}
+body[data-inforows="1"] #date:not(.off) ~ #lunar:not(.off)::before,
+body[data-inforows="1"] #weekday:not(.off) ~ #lunar:not(.off)::before {
+  content: "·";
+  opacity: 0.45;
+  margin-right: 0.15em;
+}
+.item.lunar {
+  font-size: 0.94em;
+}
+.period {
+  padding: 0.1em 0.58em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  color: var(--fg);
+  font-size: 0.86em;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.br {
+  display: block;
+  flex-basis: 100%;
+  height: 0;
+}
+.wx-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.28em;
+  height: 1.28em;
+}
+.wx-icon {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wx-icon .i-fg {
+  fill: var(--fg);
+}
+.wx-icon .i-accent {
+  fill: var(--accent);
+  stroke: none;
+}
+.wx-icon .s {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.wx-icon .i-dim {
+  fill: none;
+  stroke: var(--fg-dim);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.wx-temp {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wx-stale {
+  font-size: 0.74em;
+  padding: 0.04em 0.42em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg-dim);
+  line-height: 1.3;
+}
+.wx-ext {
+  color: var(--fg-dim);
+  font-size: 0.92em;
+}
+
+.off {
+  display: none !important;
+}
+
+/* —— 模式二：横向窄条 —— */
+.stage[data-mode="strip"] .card {
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 0;
+}
+.stage[data-mode="strip"] .content {
+  flex-direction: row;
+  align-items: center;
+  gap: 1em;
+  padding: 0.22em 0.7em;
+}
+.stage[data-mode="strip"] .digits {
+  font-size: 2.3em;
+}
+.stage[data-mode="strip"] .colon {
+  font-size: 2em;
+}
+.stage[data-mode="strip"] .sec {
+  font-size: 1.05em;
+}
+.stage[data-mode="strip"] .ampm {
+  font-size: 0.95em;
+}
+.stage[data-mode="strip"] .info {
+  flex-wrap: nowrap;
+  gap: 0.9em;
+}
+.stage[data-mode="strip"] .br {
+  display: none;
+}
+
+/* —— 模式三：极简大字 —— */
+.stage[data-mode="minimal"] .digits {
+  font-size: 8em;
+}
+.stage[data-mode="minimal"] .colon {
+  font-size: 6.8em;
+}
+.stage[data-mode="minimal"] .sec {
+  font-size: 2.2em;
+}
+.stage[data-mode="minimal"] .ampm {
+  font-size: 1.8em;
+}
+.stage[data-mode="minimal"] .info {
+  font-size: 1.4em; /* 极简模式只留天气，仍需跟随大字号 */
+}
+.stage[data-mode="minimal"] .br,
+.stage[data-mode="minimal"] .item:not(.weather),
+.stage[data-mode="minimal"] .wx-ext {
+  display: none;
+}
+
+/* —— 四种数字样式（每种自带切换动效）—— */
+.time {
+  align-items: center;
+}
+.br {
+  display: none;
+}
+.item {
+  gap: 0.25em;
+}
+.wx-ext {
+  font-size: 0.9em;
+}
+
+/* 1. 点阵 LED：5×7 点阵，亮呼吸 + 数字变化渐隐渐显 */
+.dot-digit {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  gap: 0.09em;
+  width: 2.65em;
+  height: 3.75em;
+  margin: 0 0.06em;
+}
+.dot-digit i {
+  border-radius: 50%;
+  background: var(--fg);
+  opacity: 0.16;
+}
+.dot-digit i.on {
+  opacity: 1;
+  box-shadow: 0 0 0.13em var(--accent), 0 0 0.36em var(--fg);
+  animation: dotBreathe 2.2s ease-in-out infinite;
+}
+.dot-colon,
+.flip-colon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45em;
+  height: 3.2em;
+  margin: 0 0.12em;
+}
+.dot-colon i,
+.flip-colon i {
+  width: 0.34em;
+  height: 0.34em;
+  border-radius: 50%;
+  background: var(--fg);
+  opacity: 0.9;
+  box-shadow: 0 0 0.18em var(--accent);
+}
+.dot-colon i {
+  animation: dotBreathe 2.2s ease-in-out infinite;
+}
+/* 呼吸只改辉光亮度，不改 opacity：避免点阵冒号/形变冒号看起来在渐隐渐显。 */
+@keyframes dotBreathe {
+  0%, 100% { filter: brightness(1) drop-shadow(0 0 0.04em var(--accent)); }
+  50% { filter: brightness(1.15) drop-shadow(0 0 0.14em var(--accent)); }
+}
+
+/* 2. 衬线字牌：独立圆角字牌，数字滑入 + 渐显 */
+.serif-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.45em;
+  margin: 0 0.05em;
+  border-radius: 0.2em;
+  background: rgba(26, 28, 32, 0.92);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+}
+.serif-tile .face-digit {
+  font-family: "Palatino Linotype", Georgia, "Songti SC", serif;
+  font-size: 2.35em;
+  line-height: 1;
+  color: #f6ead3;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.plain-colon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2em;
+  height: 1.25em;
+  line-height: 1;
+  color: var(--fg-dim);
+  margin: 0 0.08em;
+  position: relative;
+  top: -0.07em;
+}
+.face-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+}
+.serif-tile.slot-auto {
+  animation: faceIn 0.32s ease-out;
+}
+@keyframes faceIn {
+  from { opacity: 0.45; transform: translateY(0.18em); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 3. 手绘立体：描边 + 斜纹填充，切换时轻微变形 */
+.sketch-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 2.5em;
+  margin: 0 0.03em;
+}
+.sketch-digit .face-digit {
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-size: 2.55em;
+  font-weight: 700;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 0.035em var(--fg);
+  background: repeating-linear-gradient(135deg, var(--fg) 0 0.07em, transparent 0.07em 0.22em);
+  -webkit-background-clip: text;
+  background-clip: text;
+  text-shadow: 0.06em 0.06em 0 color-mix(in srgb, var(--fg) 22%, transparent);
+}
+.sketch-digit.slot-auto {
+  animation: sketchMorph 0.42s ease-out;
+}
+@keyframes sketchMorph {
+  0% { opacity: 0.45; transform: scale(0.9) skewX(-7deg) rotate(-2deg); }
+  60% { opacity: 1; transform: scale(1.04) skewX(3deg) rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 4. 翻页钟：上下半页 3D 翻动 */
+.flip-tile {
+  position: relative;
+  width: 1.78em;
+  height: 2.86em;
+  margin: 0 0.055em;
+  border-radius: 0.22em;
+  /* 截图里的翻页牌是独立深色字牌，不随宿主亮暗变白，保证任何壁纸上都像实体翻页钟 */
+  background: linear-gradient(180deg, #2a2e36 0%, #1d2027 50%, #14171c 50%, #20242b 100%);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0.2em 0.52em rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  perspective: 14em;
+}
+.flip-tile::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 50%;
+  height: 0.14em;
+  transform: translateY(-50%);
+  background:
+    linear-gradient(90deg, rgba(160, 170, 185, 0.45) 0 0.07em, transparent 0.07em calc(100% - 0.07em), rgba(160, 170, 185, 0.45) calc(100% - 0.07em));
+  z-index: 6;
+  pointer-events: none;
+}
+.flip-tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.68);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06);
+  z-index: 5;
+  pointer-events: none;
+}
+.flip-half {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.flip-top {
+  top: 0;
+  transform-origin: 50% 100%;
+  background: linear-gradient(180deg, #272b32 0%, #1c1f25 100%);
+  border-radius: 0.18em 0.18em 0 0;
+}
+.flip-bottom {
+  bottom: 0;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, #16181d 0%, #1f2228 100%);
+  border-radius: 0 0 0.18em 0.18em;
+}
+.flip-half .flip-text {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 200%;
+  display: grid;
+  place-items: center;
+  font-size: 2.32em;
+  line-height: 1;
+  font-weight: 600;
+  color: #f4f6f8;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+.flip-top .flip-text { top: 0; }
+.flip-bottom .flip-text { bottom: 0; }
+.flip-top-old,
+.flip-bottom-new {
+  display: none;
+}
+.flip-tile.go .flip-top-old {
+  display: grid;
+  z-index: 3;
+  animation: flipTop 0.25s cubic-bezier(0.45, 0.05, 0.85, 0.5) forwards;
+}
+.flip-tile.go .flip-bottom-new {
+  display: grid;
+  z-index: 4;
+  transform: rotateX(90deg);
+  animation: flipBottom 0.27s cubic-bezier(0.15, 0.5, 0.35, 1) 0.25s forwards;
+}
+@keyframes flipTop {
+  0% { transform: rotateX(0deg); filter: brightness(1); }
+  100% { transform: rotateX(-90deg); filter: brightness(0.68); }
+}
+@keyframes flipBottom {
+  0% { transform: rotateX(90deg); filter: brightness(0.68); }
+  100% { transform: rotateX(0deg); filter: brightness(1); }
+}
+.flip-colon {
+  height: 2.86em;
+  gap: 0.44em;
+  margin: 0 0.16em;
+}
+.flip-colon i {
+  width: 0.34em;
+  height: 0.34em;
+  background: rgba(244, 246, 248, 0.88);
+  box-shadow: 0 0.04em 0.12em rgba(0, 0, 0, 0.35);
+}
+/* 时间在上，信息在下，时间始终是视觉主体 */
+body[data-style="flip"]:not([data-infopos="3"]):not([data-infopos="4"]) .content {
+  flex-direction: column;
+  gap: 0.45em;
+}
+body[data-style="flip"] .info {
+  line-height: 1.35;
+}
+
+/* —— 05 七段数码管 —— */
+.seg-digit {
+  position: relative;
+  display: inline-block;
+  width: 1.45em;
+  height: 2.7em;
+  margin: 0 0.05em;
+}
+.seg {
+  position: absolute;
+  border-radius: 0.05em;
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+.seg.on {
+  background: var(--accent);
+  box-shadow: 0 0 0.12em var(--accent), 0 0 0.3em var(--accent);
+}
+.s0 { top: 0; left: 0.16em; right: 0.16em; height: 0.14em; }
+.s1 { top: 0.08em; right: 0; width: 0.14em; height: 1.12em; }
+.s2 { top: 1.3em; right: 0; width: 0.14em; height: 1.12em; }
+.s3 { bottom: 0; left: 0.16em; right: 0.16em; height: 0.14em; }
+.s4 { bottom: 0.08em; left: 0; width: 0.14em; height: 1.12em; }
+.s5 { top: 0.08em; left: 0; width: 0.14em; height: 1.12em; }
+.s6 { top: 1.21em; left: 0.16em; right: 0.16em; height: 0.14em; }
+.seg-colon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45em;
+  width: 0.35em;
+  height: 2.7em;
+  margin: 0 0.12em;
+}
+.seg-colon i {
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0.2em var(--accent);
+}
+
+/* —— 06 霓虹描边 —— */
+.neon-digit {
+  display: inline-flex;
+  width: 1.6em;
+  height: 2.8em;
+  margin: 0 0.03em;
+  align-items: center;
+  justify-content: center;
+}
+.neon-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 400;
+  color: transparent;
+  -webkit-text-stroke: 0.024em var(--accent);
+  text-shadow: 0 0 0.12em var(--accent), 0 0 0.34em color-mix(in srgb, var(--accent) 65%, transparent);
+  animation: neonPulse 3s ease-in-out infinite;
+}
+@keyframes neonPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.16) drop-shadow(0 0 0.08em var(--accent)); }
+}
+
+/* —— 07 终端等宽 —— */
+/* 不再画固定深绿底板；终端绿混入宿主前景色，浅色/深色壁纸都清晰。
+   扫描线裁进文字笔画，不铺任何矩形。 */
+.terminal-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.terminal-digit .face-digit {
+  --terminal-fg: color-mix(in srgb, var(--fg) 22%, #7dff9b);
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 2.5em;
+  font-weight: 500;
+  color: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--terminal-fg) 0 3px,
+    color-mix(in srgb, var(--terminal-fg) 60%, transparent) 3px 4px
+  );
+  -webkit-background-clip: text; background-clip: text;
+  text-shadow: 0 0 0.14em color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* —— 08 环形表盘 —— */
+.dial {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: var(--dial-size, 7.2em);
+  height: var(--dial-size, 7.2em);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--p, 0) * 360deg), color-mix(in srgb, var(--fg) 14%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 0);
+  opacity: 0.55;
+  pointer-events: none;
+}
+body[data-style="ring"] .dial { display: block; }
+.ring-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 2.65em;
+  margin: 0 0.03em;
+}
+.ring-digit .face-digit {
+  font-size: 2.25em;
+  font-weight: 300;
+}
+
+/* —— 09 进度条 —— */
+.progress {
+  display: none;
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0.32em;
+  z-index: 1;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) 16%, transparent);
+  pointer-events: none;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  width: calc(var(--p, 0) * 100%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 70%, var(--fg)), var(--accent));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: width 0.25s linear;
+}
+body[data-style="bar"] .progress { display: block; }
+/* 进度条贴底，需要在内容区底部留出它自己的位置；叠加在用户边距之上，不覆盖用户设置。 */
+body[data-style="bar"] .content { padding-bottom: calc(var(--pad-y, 0px) + 0.72em); }
+.bar-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.bar-digit .face-digit { font-size: 2.5em; font-weight: 500; }
+
+/* —— 10 渐变填充 —— */
+.gradient-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.gradient-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 650;
+  background: linear-gradient(135deg, var(--accent) 10%, var(--fg) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* —— 11 镂空描边 —— */
+.outline-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.outline-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 600;
+  color: transparent;
+  -webkit-text-stroke: 0.028em var(--fg);
+  text-shadow: none;
+}
+
+/* —— 12 分格日历 —— */
+/* 去掉每字灰框与底色块，保留等宽网格节奏，改用强调色投影区分字位。 */
+.calendar-digit {
+  position: relative;
+  display: inline-flex;
+  width: 1.55em;
+  height: 2.55em;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0.04em;
+  border-radius: 0.14em;
+  border: 0.03em solid color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow: inset 0 0.18em 0 0 color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.calendar-digit .face-digit {
+  font-size: 2.15em;
+  font-weight: 600;
+  padding-top: 0.08em;
+  text-shadow: 0.035em 0.035em 0 color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+/* —— 信息排版组合（综合规格：语言/行数/日期/天气/布局/顺序/徽章）—— */
+/* 行数 rows：1 一行放完；2 日期类一行、天气一行；3 日期一行、农历时段一行、天气一行。 */
+body[data-inforows="1"] .info { flex-wrap: nowrap; }
+body[data-inforows="1"] .br { display: none !important; }
+body[data-inforows="2"] .info { flex-wrap: wrap; gap: 0.14em 0.7em; }
+body[data-inforows="2"] .br:first-of-type { display: none !important; }
+body[data-inforows="2"] .br:last-of-type { display: block !important; flex-basis: 100%; height: 0; }
+body[data-inforows="3"] .info { flex-wrap: wrap; gap: 0.14em 0.7em; }
+body[data-inforows="3"] .br { display: block !important; flex-basis: 100%; height: 0; }
+
+/* 信息顺序 order：1 日期在上天气在下（默认 DOM 顺序）；2 天气在上日期在下。 */
+body[data-infoorder="2"] .info { flex-direction: column; }
+body[data-infoorder="2"][data-inforows="2"] .weather { order: -1; }
+body[data-infoorder="2"][data-inforows="2"] .br:last-of-type { order: 0; }
+body[data-infoorder="2"][data-inforows="3"] .weather { order: -2; }
+body[data-infoorder="2"][data-inforows="3"] .br:last-of-type { order: -1; }
+
+/* 整体布局 infopos：1 时间上文字下 | 2 时间下文字上 | 3 时间左文字右 | 4 时间右文字左。
+   左右布局时信息收成窄列、隐藏换行点，时间始终是主体。 */
+body[data-infopos="1"] .content { flex-direction: column; }
+body[data-infopos="2"] .content { flex-direction: column-reverse; }
+body:is([data-infopos="3"], [data-infopos="4"]) .content {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em 1.15em;
+}
+body:is([data-infopos="3"], [data-infopos="4"]) .info {
+  flex: 0 1 auto;
+  width: auto;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.22em;
+  max-width: 44% !important;
+}
+body:is([data-infopos="3"], [data-infopos="4"]) .weather { flex-wrap: wrap; }
+body:is([data-infopos="3"], [data-infopos="4"]) .br { display: none !important; }
+/* 4 = 时间右文字左：整行反向，信息列仍保持左对齐的可读顺序。 */
+body[data-infopos="4"] .content { flex-direction: row-reverse; }
+
+/* 徽章：日期与时段统一成胶囊。 */
+body[data-infobadge="1"] #date,
+body[data-infobadge="1"] .period {
+  padding: 0.1em 0.58em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border: 0.5px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+/* ============ 13 · 流体形变（SVG 逐点补间，真正 2→3） ============ */
+.morph-digit {
+  display: inline-flex;
+  width: 1.95em;
+  height: 3.1em;
+  margin: 0 0.04em;
+  align-items: center;
+  justify-content: center;
+}
+.morph-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.morph-path {
+  stroke: var(--fg);
+  stroke-width: 8.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.08em color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.morph-path-ghost {
+  stroke: var(--accent);
+  stroke-width: 12;
+  opacity: 0.18;
+  filter: blur(0.04em);
+}
+.morph-colon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.44em;
+  height: 3.1em;
+  margin: 0 0.12em;
+}
+.morph-colon i {
+  width: 0.28em;
+  height: 0.28em;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0.14em var(--accent);
+  animation: dotBreathe 2.2s ease-in-out infinite;
+}
+
+/* ============ 14 · 立体挤压 ============ */
+.extrude-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6em;
+  height: 2.8em;
+  margin: 0 0.04em;
+}
+.extrude-digit .face-digit {
+  font-size: 2.65em;
+  font-weight: 800;
+  color: var(--fg);
+  text-shadow:
+    0.01em 0.01em 0 color-mix(in srgb, var(--accent) 85%, #000),
+    0.02em 0.02em 0 color-mix(in srgb, var(--accent) 85%, #000),
+    0.03em 0.03em 0 color-mix(in srgb, var(--accent) 85%, #000),
+    0.04em 0.04em 0 color-mix(in srgb, var(--accent) 85%, #000),
+    0.05em 0.05em 0 color-mix(in srgb, var(--accent) 85%, #000),
+    0.09em 0.1em 0.14em rgba(0, 0, 0, 0.4);
+}
+
+/* ============ 15 · 毛玻璃字牌 ============
+   不再画白色字牌方块（既违背「颜色只作用文字」，白底上也会变成一块白框）；
+   保留柔光质感，改为文字自身的描边与辉光。 */
+.glass-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6em;
+  height: 2.6em;
+  margin: 0 0.05em;
+}
+.glass-digit .face-digit {
+  font-size: 2.35em;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--fg) 52%, transparent);
+  -webkit-text-stroke: 0.024em color-mix(in srgb, #ffffff 48%, var(--accent));
+  text-shadow:
+    0 0.02em 0.06em color-mix(in srgb, #ffffff 35%, transparent),
+    0 0 0.22em color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+/* ============ 16 · 火焰 ============ */
+.fire-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.fire-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 750;
+  color: transparent;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--fg) 18%, #fff3c4) 0%,
+    color-mix(in srgb, var(--fg) 22%, #ffb24d) 42%,
+    color-mix(in srgb, var(--fg) 22%, #ff5a1f) 78%,
+    color-mix(in srgb, var(--fg) 25%, #c81f0a) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--accent) 58%, transparent));
+  animation: fireFlicker 4.5s ease-in-out infinite;
+}
+@keyframes fireFlicker {
+  0%, 100% { filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--accent) 58%, transparent)); }
+  35% { filter: drop-shadow(0 0 0.17em color-mix(in srgb, var(--accent) 72%, transparent)); }
+  70% { filter: drop-shadow(0 0 0.1em color-mix(in srgb, var(--accent) 50%, transparent)); }
+}
+
+/* ============ 17 · 冰霜 ============ */
+.ice-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.ice-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 650;
+  color: transparent;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--fg) 16%, #fff) 0%,
+    color-mix(in srgb, var(--fg) 22%, #a9e8ff) 45%,
+    color-mix(in srgb, var(--fg) 24%, #57b8ef) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--accent) 55%, transparent));
+  animation: iceShimmer 6s ease-in-out infinite;
+}
+@keyframes iceShimmer {
+  0%, 100% { filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--accent) 55%, transparent)); }
+  50% { filter: drop-shadow(0 0 0.18em color-mix(in srgb, var(--accent) 68%, transparent)); }
+}
+
+/* ============ 18 · 彩虹流光 ============ */
+.rainbow-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.rainbow-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 750;
+  color: transparent;
+  /* 和色彩动效共用 --fx-stop：彩虹色带从字外扫进来再扫出去，
+     循环首尾都是宿主字色，不再有 background-position + repeat 的拼接线。 */
+  background: linear-gradient(100deg,
+    var(--fg) 0%,
+    var(--fg) calc(var(--fx-stop) - 40%),
+    color-mix(in srgb, var(--fg) 52%, #ff5f6d) calc(var(--fx-stop) - 26%),
+    color-mix(in srgb, var(--fg) 52%, #ffc371) calc(var(--fx-stop) - 13%),
+    color-mix(in srgb, var(--fg) 52%, #7bed9f) calc(var(--fx-stop)),
+    color-mix(in srgb, var(--fg) 52%, #70a1ff) calc(var(--fx-stop) + 13%),
+    color-mix(in srgb, var(--fg) 52%, #c56cf0) calc(var(--fx-stop) + 26%),
+    var(--fg) calc(var(--fx-stop) + 40%),
+    var(--fg) 100%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 0.1em color-mix(in srgb, var(--accent) 32%, transparent));
+  animation: fxStopSweep 12s linear infinite;
+}
+
+/* ============ 19 · 长投影 ============ */
+.longshadow-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7em;
+  height: 2.85em;
+  margin: 0 0.05em;
+}
+.longshadow-digit .face-digit {
+  font-size: 2.7em;
+  font-weight: 800;
+  color: var(--fg);
+  text-shadow:
+    0.03em 0.03em 0 color-mix(in srgb, var(--accent) 70%, transparent),
+    0.06em 0.06em 0 color-mix(in srgb, var(--accent) 62%, transparent),
+    0.09em 0.09em 0 color-mix(in srgb, var(--accent) 54%, transparent),
+    0.12em 0.12em 0 color-mix(in srgb, var(--accent) 46%, transparent),
+    0.15em 0.15em 0 color-mix(in srgb, var(--accent) 38%, transparent),
+    0.18em 0.18em 0 color-mix(in srgb, var(--accent) 30%, transparent),
+    0.21em 0.21em 0 color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* ============ 20 · 全息扫描 ============
+   扫描线裁进文字笔画；抖动只改色差浓淡，不位移、不闪烁透明度。 */
+.hologram-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7em;
+  height: 2.85em;
+  margin: 0 0.04em;
+}
+.hologram-digit .face-digit {
+  font-size: 2.6em;
+  font-weight: 600;
+  color: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--fg) 78%, #bffcff) 0 3px,
+    color-mix(in srgb, var(--fg) 52%, #bffcff) 3px 4px
+  );
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-stroke: 0.01em color-mix(in srgb, var(--fg) 45%, transparent);
+  text-shadow:
+    0 0 0.1em color-mix(in srgb, var(--accent) 60%, transparent),
+    0.04em 0 0 color-mix(in srgb, var(--accent-2) 45%, transparent),
+    -0.04em 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  animation: holoJitter 6s ease-in-out infinite;
+}
+@keyframes holoJitter {
+  0%, 92%, 100% {
+    text-shadow: 0 0 0.1em color-mix(in srgb, var(--accent) 60%, transparent),
+                 0.04em 0 0 color-mix(in srgb, var(--accent-2) 45%, transparent),
+                 -0.04em 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  94% {
+    text-shadow: 0 0 0.16em color-mix(in srgb, var(--accent) 75%, transparent),
+                 0.05em 0 0 color-mix(in srgb, var(--accent-2) 60%, transparent),
+                 -0.05em 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  96% {
+    text-shadow: 0 0 0.12em color-mix(in srgb, var(--accent) 65%, transparent),
+                 -0.035em 0 0 color-mix(in srgb, var(--accent-2) 50%, transparent),
+                 0.035em 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  98% {
+    text-shadow: 0 0 0.14em color-mix(in srgb, var(--accent) 70%, transparent),
+                 0.025em 0 0 color-mix(in srgb, var(--accent-2) 55%, transparent),
+                 -0.025em 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+}
+
+/* ============ 数字切换动效（motion 设置，覆盖样式默认 anim） ============
+   所有关键帧都保留至少 0.45 的不透明度：跳字是「形变」而不是「消失再出现」，
+   末尾统一回到 transform:none / filter:none，避免残留透视和模糊。 */
+.face-digit.anim-fade { animation: mAfade 0.34s ease-out; }
+@keyframes mAfade { from { opacity: 0.45; } to { opacity: 1; } }
+
+.face-digit.anim-pop { animation: mApop 0.42s cubic-bezier(.2,1.5,.4,1); }
+@keyframes mApop { 0% { opacity: 0.5; transform: scale(0.55); } 65% { opacity: 1; transform: scale(1.16); } 100% { transform: none; } }
+
+.face-digit.anim-roll { animation: mARoll 0.5s cubic-bezier(.2,.8,.2,1); transform-origin: center; }
+@keyframes mARoll { from { transform: perspective(12em) rotateX(78deg); opacity: 0.5; } to { transform: none; opacity: 1; } }
+
+.face-digit.anim-slide { animation: mAslide 0.4s cubic-bezier(.2,.9,.2,1); }
+@keyframes mAslide { from { opacity: 0.5; transform: translateX(0.45em); } to { opacity: 1; transform: none; } }
+
+.slot-blur { animation: mABlur 0.46s ease-out; }
+/* 不再用 filter 做跳字：filter 会建合成层、改变 .fx-text-overlay 的 mix-blend-mode
+   混合组，动画结束/移除类时合成层销毁就会「闪一下」，还和样式辉光打架。
+   改用透明度 + 轻微缩放，末帧精确回到静止态（opacity:1 / transform:none），无残留。 */
+@keyframes mABlur { from { opacity: 0.6; transform: scale(0.955); } 65% { opacity: 1; } to { opacity: 1; transform: none; } }
+
+/* 跳字动效的辉光直接取「当前文字色彩动效的高光色」本身（--fx-hi / --fx-hi-2 由 JS 实时写入），
+   不再与样式基色 --accent 混合——那会混出深红/紫蓝的脏色，跟霓虹/极光等样式串色。 */
+body {
+  --motion-hi: var(--fx-hi, currentColor);
+  --motion-hi-2: var(--fx-hi-2, var(--fx-hi, currentColor));
+}
+/* 「故障」只用极轻微的横向错位 + 透明度衰减，不碰 filter、不留合成层，
+   末帧回到静止态；文字颜色/辉光完全交给常驻样式动效，天然跟随当前文字色。 */
+.face-digit.anim-glitch,
+.slot-glitch { animation: mAGlitch 0.34s ease-out 1; }
+@keyframes mAGlitch {
+  0% { transform: translateX(0.04em); opacity: 0.82; }
+  45% { transform: translateX(-0.028em); opacity: 0.94; }
+  100% { transform: none; opacity: 1; }
+}
+
+.face-digit.anim-wave { animation: mWave 0.5s ease-in-out; transform-origin: bottom center; }
+@keyframes mWave { 0% { transform: scaleY(0.78) skewX(8deg); opacity: 0.6; } 55% { transform: scaleY(1.12) skewX(-5deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+
+/* ============ 字体风格覆盖：文本类数字与翻页字牌都跟随「字体风格」 ============
+   点阵 LED / 七段数码管 / 流体形变不是文字绘制，字体设置对它们自然无效。 */
+body[data-font] .digits,
+body[data-font] .face-digit,
+body[data-font] .flip-text,
+body[data-font] .sec,
+body[data-font] .ampm {
+  font-family: var(--font);
+  font-weight: var(--font-w, 650);
+  letter-spacing: var(--font-ls, -0.02em);
+  font-style: var(--font-style, normal);
+  font-stretch: var(--font-stretch, normal);
+}
+/* 单个数字槽内重置 letter-spacing，防止正/负字距把单个字符拉偏中心。 */
+body[data-font] .face-digit,
+body[data-font] .flip-text {
+  letter-spacing: 0;
+}
+
+/* ============ 颜色动效：只对“字本身”生效，不碰任何背景 ============
+   文本样式：叠加一层同字形 clone，用 background-clip:text 把渐变裁进笔画；
+   点阵/七段：只给亮起的点和段上色；形变 SVG：只改 stroke；
+   翻页钟：只给 .flip-text 上色。卡片、字牌、底板、矩形扫光全部移除。 */
+body {
+  /* 扫光渐变：采用 90deg 纯水平 200% 宽双周期对称色带（0%~50% 与 50%~100% 完全一致），
+     配合 background-position: 100% -> 0% 连续平移整整一个周期：
+     ① 90deg 确保水平平移整周期时上下像素也 100% 重合，消除斜角渐变循环瞬间的跳变；
+     ② 全程色彩饱满流动，中间没有大段静止空白；
+     ③ 各数字按位置错开相位，整行时间连成一条完整的左→右光波。 */
+  --fx-grad-flow: linear-gradient(90deg,
+    var(--fx-base) 0%,
+    color-mix(in srgb, var(--fx-hi) 75%, var(--fx-base)) 12.5%,
+    var(--fx-hi) 25%,
+    color-mix(in srgb, var(--fx-hi-2) 88%, var(--fx-base)) 37.5%,
+    var(--fx-base) 50%,
+    color-mix(in srgb, var(--fx-hi) 75%, var(--fx-base)) 62.5%,
+    var(--fx-hi) 75%,
+    color-mix(in srgb, var(--fx-hi-2) 88%, var(--fx-base)) 87.5%,
+    var(--fx-base) 100%);
+  --fx-grad-aurora: linear-gradient(90deg,
+    var(--fx-base) 0%,
+    color-mix(in srgb, var(--fx-hi) 82%, var(--fx-base)) 12.5%,
+    color-mix(in srgb, var(--fx-hi-2) 92%, var(--fx-base)) 25%,
+    color-mix(in srgb, #7bed9f 86%, var(--fx-base)) 37.5%,
+    var(--fx-base) 50%,
+    color-mix(in srgb, var(--fx-hi) 82%, var(--fx-base)) 62.5%,
+    color-mix(in srgb, var(--fx-hi-2) 92%, var(--fx-base)) 75%,
+    color-mix(in srgb, #7bed9f 86%, var(--fx-base)) 87.5%,
+    var(--fx-base) 100%);
+  --fx-grad-metallic: linear-gradient(90deg,
+    var(--fx-base) 0%,
+    color-mix(in srgb, var(--fx-hi-2) 68%, var(--fx-base)) 12%,
+    color-mix(in srgb, #ffffff 76%, var(--fx-hi)) 25%,
+    color-mix(in srgb, var(--fx-hi) 82%, var(--fx-base)) 38%,
+    var(--fx-base) 50%,
+    color-mix(in srgb, var(--fx-hi-2) 68%, var(--fx-base)) 62%,
+    color-mix(in srgb, #ffffff 76%, var(--fx-hi)) 75%,
+    color-mix(in srgb, var(--fx-hi) 82%, var(--fx-base)) 88%,
+    var(--fx-base) 100%);
+  /* 彩虹波纹：90deg 水平无缝循环流动，无主色空白断层。 */
+  --fx-grad-rainbowwave: linear-gradient(90deg,
+    color-mix(in srgb, #ff5f6d 92%, var(--fx-base)) 0%,
+    color-mix(in srgb, #ffc371 92%, var(--fx-base)) 10%,
+    color-mix(in srgb, #7bed9f 92%, var(--fx-base)) 20%,
+    color-mix(in srgb, #70a1ff 92%, var(--fx-base)) 30%,
+    color-mix(in srgb, #c56cf0 92%, var(--fx-base)) 40%,
+    color-mix(in srgb, #ff5f6d 92%, var(--fx-base)) 50%,
+    color-mix(in srgb, #ffc371 92%, var(--fx-base)) 60%,
+    color-mix(in srgb, #7bed9f 92%, var(--fx-base)) 70%,
+    color-mix(in srgb, #70a1ff 92%, var(--fx-base)) 80%,
+    color-mix(in srgb, #c56cf0 92%, var(--fx-base)) 90%,
+    color-mix(in srgb, #ff5f6d 92%, var(--fx-base)) 100%);
+  /* 滤镜类（呼吸/色相/脉冲/闪烁/昼夜/随机/色差）的基底：保留足够色彩饱和度，
+     保证 hue-rotate / brightness / drop-shadow 有鲜明颜色可作用，同时字全程可见。 */
+  --fx-grad-base: linear-gradient(100deg,
+    var(--fx-base) 0%,
+    color-mix(in srgb, var(--fx-hi) 64%, var(--fx-base)) 38%,
+    color-mix(in srgb, var(--fx-hi-2) 60%, var(--fx-base)) 68%,
+    var(--fx-base) 100%);
+}
+
+/* 每个数字自身形成一个混合上下文：叠加层只与本数字的原字混合，
+   不会拿壁纸或底板当背景，也不会把相邻数字的颜色带串。 */
+.fx-slot { position: relative; isolation: isolate; }
+.fx-text-overlay {
+  position: absolute !important;
+  inset: 0;
+  z-index: 6;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  /* 切换动效时叠层淡入淡出，而不是整块字突然换色。 */
+  transition: opacity 260ms ease;
+  /* 不再抹掉样式自带的描边/形变：手绘立体的斜纹描边、霓虹描边、镂空、
+     玻璃字、灯管、双层空心、3D 倾斜都靠这些属性成立，之前被 !important
+     清零才导致「选了样式却看不出样式」。原字的辉光已在下层，这里不重复画。 */
+  text-shadow: none !important;
+}
+body[data-colorfx]:not([data-colorfx="static"]) .fx-text-overlay {
+  opacity: 1;
+  mix-blend-mode: color;
+}
+/* 纯色填充类数字样式（白/黑底字亮度为 100%/0% 时 mix-blend-mode:color 会失效变纯白/纯黑，且会压扁高光对比），改用 normal 直接显色。 */
+body[data-colorfx]:not([data-colorfx="static"]):is(
+  [data-style="clean"], [data-style="thin"], [data-style="bold"], [data-style="mono"],
+  [data-style="soft"], [data-style="tall"], [data-style="classic"], [data-style="slab"],
+  [data-style="retro"], [data-style="hand"],
+  [data-style="serif"], [data-style="ring"], [data-style="bar"], [data-style="calendar"],
+  [data-style="extrude"], [data-style="longshadow"], [data-style="pixel"],
+  [data-style="ink"], [data-style="digital"], [data-style="rotate3d"]
+) .fx-text-overlay {
+  mix-blend-mode: normal;
+}
+
+/* —— 扫光 4 种：双周期连续色带 + 逐位错开相位，整行时间连成一条左→右流光 —— */
+body[data-colorfx="flow"] { --fx-grad: var(--fx-grad-flow); --fx-dur: 3.8s; }
+body[data-colorfx="aurora"] { --fx-grad: var(--fx-grad-aurora); --fx-dur: 4.8s; }
+body[data-colorfx="metallic"] { --fx-grad: var(--fx-grad-metallic); --fx-dur: 3.4s; }
+body[data-colorfx="rainbowwave"] { --fx-grad: var(--fx-grad-rainbowwave); --fx-dur: 4.2s; }
+
+/* 整行时间从左到右错开相位（负延迟让页面一打开就处于连续流动状态），消除单字各自扫光造成的割裂感 */
+.time > :nth-child(1) { --fx-phase: 0; }
+.time > :nth-child(2) { --fx-phase: 0.10; }
+.time > :nth-child(3) { --fx-phase: 0.18; }
+.time > :nth-child(4) { --fx-phase: 0.28; }
+.time > :nth-child(5) { --fx-phase: 0.38; }
+.time > :nth-child(6) { --fx-phase: 0.46; }
+.time > :nth-child(7) { --fx-phase: 0.56; }
+.time > :nth-child(8) { --fx-phase: 0.66; }
+.time > :nth-child(9) { --fx-phase: 0.74; }
+.time > :nth-child(10) { --fx-phase: 0.82; }
+
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
+  .time .fx-text-overlay,
+  .time .flip-text,
+  .time .plain-colon
+) {
+  background-image: var(--fx-grad);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: fxBgFlow var(--fx-dur) linear infinite;
+  animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
+}
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
+  .time .dot-digit i.on,
+  .time .dot-colon i,
+  .time .seg-digit i.on,
+  .time .seg-colon i,
+  .time .flip-colon i,
+  .time .morph-colon i
+) {
+  background-image: var(--fx-grad);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: fxBgFlow var(--fx-dur) linear infinite;
+  animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
+}
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time .morph-path {
+  animation: fxStrokeFlow var(--fx-dur) linear infinite;
+  animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
+}
+@keyframes fxBgFlow {
+  from { background-position: 100% 0%; }
+  to { background-position: 0% 0%; }
+}
+@keyframes fxStopSweep {
+  from { --fx-stop: -25%; }
+  to { --fx-stop: 125%; }
+}
+@keyframes fxStrokeFlow {
+  0%, 100% { stroke: var(--fx-base); filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--fx-hi) 75%, transparent)); }
+  50% { stroke: var(--fx-hi); filter: drop-shadow(0 0 0.2em var(--fx-hi)); }
+}
+
+/* —— 滤镜类 7 种：明暗呼吸 / 色相缓变 / 霓虹脉冲 / 烛光闪烁 / 昼夜渐变 / 随机换色 / 色差抖动。
+   要点：① 字形先铺一层不透明基底渐变（--fx-grad-base），filter 才有颜色可作用；
+        ② 只改 brightness / hue-rotate / drop-shadow，绝不用 opacity（避免呼吸渐隐）；
+        ③ 只作用于画字的元素，卡片 / 字牌 / 底板 / 信息行一概不动。 —— */
+body:is(
+  [data-colorfx="breathe"], [data-colorfx="hue"], [data-colorfx="pulse"],
+  [data-colorfx="flicker"], [data-colorfx="shift"], [data-colorfx="random"],
+  [data-colorfx="chromatic"]
+) :is(
+  .time .fx-text-overlay,
+  .time .flip-text,
+  .time .plain-colon
+) {
+  background-image: var(--fx-grad-base);
+  background-size: 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+body:is(
+  [data-colorfx="breathe"], [data-colorfx="hue"], [data-colorfx="pulse"],
+  [data-colorfx="flicker"], [data-colorfx="shift"], [data-colorfx="random"],
+  [data-colorfx="chromatic"]
+) :is(
+  .time .dot-digit i.on, .time .dot-colon i,
+  .time .seg-digit i.on, .time .seg-colon i,
+  .time .flip-colon i, .time .morph-colon i
+) {
+  background-image: var(--fx-grad-base);
+}
+
+/* 呼吸：只调辉光强弱，字始终清晰可见 */
+/* 滤镜统一放在时间行父层：原字 + 动效叠层一起被处理，
+   既不会只染叠层而丢掉样式纹理，也不会出现父子双重滤镜。 */
+body[data-colorfx="breathe"] .time { animation: fxGlyphBreathe 3.2s ease-in-out infinite; }
+@keyframes fxGlyphBreathe {
+  0%, 100% { filter: brightness(0.76) drop-shadow(0 0 0.03em var(--fx-hi)); }
+  50% { filter: brightness(1.28) drop-shadow(0 0 0.22em var(--fx-hi)); }
+}
+
+/* 色相缓变：渐变里有 accent 色，配合 saturate 让 hue-rotate 变化鲜明 */
+body[data-colorfx="hue"] .time { animation: fxGlyphHue 6.5s linear infinite; }
+@keyframes fxGlyphHue {
+  from { filter: saturate(1.45) hue-rotate(0deg); }
+  to { filter: saturate(1.45) hue-rotate(360deg); }
+}
+
+/* 霓虹脉冲：平滑呼吸脉冲，无突兀闪跳 */
+body[data-colorfx="pulse"] .time { animation: fxGlyphPulse 2.4s ease-in-out infinite; }
+@keyframes fxGlyphPulse {
+  0%, 100% { filter: brightness(0.88) drop-shadow(0 0 0.04em var(--fx-hi)); }
+  40% { filter: brightness(1.24) drop-shadow(0 0 0.24em var(--fx-hi)) drop-shadow(0 0 0.08em var(--fx-hi-2)); }
+  70% { filter: brightness(0.96) drop-shadow(0 0 0.08em var(--fx-hi)); }
+}
+
+/* 烛光摇曳：连续缓动，温和起伏不突兀。 */
+body[data-colorfx="flicker"] .time { animation: fxGlyphFlicker 3.2s ease-in-out infinite; }
+@keyframes fxGlyphFlicker {
+  0%, 100% { filter: brightness(0.92) drop-shadow(0 0 0.05em var(--fx-hi)); }
+  22% { filter: brightness(1.15) drop-shadow(0 0 0.16em var(--fx-hi)); }
+  46% { filter: brightness(0.84) drop-shadow(0 0 0.03em var(--fx-hi)); }
+  70% { filter: brightness(1.18) drop-shadow(0 0 0.18em var(--fx-hi)); }
+  88% { filter: brightness(0.94) drop-shadow(0 0 0.06em var(--fx-hi)); }
+}
+
+/* 昼夜渐变：色相 + 亮度大幅往返 */
+body[data-colorfx="shift"] .time { animation: fxGlyphShift 7s ease-in-out infinite; }
+@keyframes fxGlyphShift {
+  0%, 100% { filter: saturate(1.35) hue-rotate(-30deg) brightness(0.88); }
+  50% { filter: saturate(1.35) hue-rotate(135deg) brightness(1.18); }
+}
+
+/* 随机换色：JS 只小步改写 stage 上的 --fx-hue，注册成 <angle> 后由这里统一插值。
+   不再给 filter 单独加 transition，避免变量每帧变化反复重启过渡造成卡顿。 */
+.stage { transition: --fx-hue 1.8s cubic-bezier(0.4, 0, 0.2, 1); }
+body[data-colorfx="random"] .time { filter: saturate(1.45) hue-rotate(var(--fx-hue, 0deg)); }
+
+/* 色差流动：双色投影左右互换，连续摇摆；只作用在字色上。 */
+body[data-colorfx="chromatic"] .time { animation: fxGlyphChromatic 2.4s ease-in-out infinite; }
+@keyframes fxGlyphChromatic {
+  0%, 100% { filter: drop-shadow(0.055em 0 var(--fx-hi)) drop-shadow(-0.055em 0 var(--fx-hi-2)); }
+  50% { filter: drop-shadow(-0.055em 0 var(--fx-hi)) drop-shadow(0.055em 0 var(--fx-hi-2)); }
+}
+
+/* —— 描边 / 纹理类数字样式的专属兼容 ——
+   手绘立体、霓虹描边、镂空描边、毛玻璃字、霓虹灯管、双层空心靠「透明填充 +
+   描边/斜纹/扫描线」成立。给它们铺不透明渐变会把字填成实心，样式就丢了。
+   这些样式只允许动效改描边颜色（扫光类）或由 .time 父层滤镜改色（滤镜类），
+   原字纹理完全保留。 */
+body:not([data-colorfx="static"]):is(
+  [data-style="sketch"], [data-style="neon"], [data-style="outline"],
+  [data-style="glass"], [data-style="tube"], [data-style="hollow"]
+) .time .fx-text-overlay {
+  background-image: none !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  mix-blend-mode: normal !important;
+}
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]):is(
+  [data-style="sketch"], [data-style="neon"], [data-style="outline"],
+  [data-style="glass"], [data-style="tube"], [data-style="hollow"]
+) .time .fx-text-overlay {
+  animation: fxStrokeTint var(--fx-dur) ease-in-out infinite !important;
+  animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1) !important;
+}
+@keyframes fxStrokeTint {
+  0%, 100% { -webkit-text-stroke-color: var(--fx-base); }
+  50% { -webkit-text-stroke-color: var(--fx-hi); }
+}
+
+/* ============ 背景材质系统（独立于壁纸开关，可与任意壁纸叠加） ============ */
+body {
+  --plate-pct: 45%;
+  --plate-alpha: var(--plate-pct); /* 材质浓度（百分比），供 color-mix 用 */
+  --wp-opacity: 1; /* 壁纸自身不透明度，壁纸层 opacity 用它 */
+  --plate-opacity: 0.45; /* 材质自身不透明度，材质层 opacity 用它 */
+  --bg-alpha: 1; /* 整体不透明度，作用于壁纸+材质共同的父层 */
+}
+/* 1. 磨砂毛玻璃：随 --plate-k (0~1) 平滑过渡，0 与 1 无任何断层 */
+body[data-bg="glass"] .plate {
+  display: block;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.42), transparent),
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.34), transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--fg) calc(16% * var(--plate-k, 0.45)), transparent);
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.22 * var(--plate-k, 0.45)));
+  backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.35 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.35 * var(--plate-k, 0.45)));
+}
+/* 2. 液态玻璃：对齐宿主无色清透玻璃质感（轻度磨砂保留壁纸细节 + 方向性 1px 玻璃高光边） */
+body[data-bg="liquid"] .plate {
+  display: block;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, calc(0.11 * var(--plate-k, 0.45))) 0%,
+      rgba(255, 255, 255, calc(0.03 * var(--plate-k, 0.45))) 30%,
+      rgba(255, 255, 255, calc(0.01 * var(--plate-k, 0.45))) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, calc(0.24 * var(--plate-k, 0.45)));
+  border-bottom-color: rgba(255, 255, 255, calc(0.12 * var(--plate-k, 0.45)));
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, calc(0.20 * var(--plate-k, 0.45))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.36 * var(--plate-k, 0.45)));
+  backdrop-filter:
+    blur(calc(5px * var(--plate-k, 0.45)))
+    saturate(calc(1 + 0.65 * var(--plate-k, 0.45)))
+    brightness(calc(1 + 0.03 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter:
+    blur(calc(5px * var(--plate-k, 0.45)))
+    saturate(calc(1 + 0.65 * var(--plate-k, 0.45)))
+    brightness(calc(1 + 0.03 * var(--plate-k, 0.45)));
+}
+/* 3. 壁纸融合：中心零模糊、仅边缘柔光渐隐融入壁纸 */
+body[data-bg="blend"] .plate {
+  display: block;
+  border: none;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    transparent 24%,
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.35), transparent) 68%,
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.72), transparent) 100%
+  );
+  box-shadow: inset 0 0 22px color-mix(in srgb, var(--plate-base) calc(18% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* 4. 曜石陶瓷：无壁纸时深邃哑光；有壁纸时自动转为通透烟熏玻璃 */
+body[data-bg="obsidian"] .plate {
+  display: block;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.78), transparent),
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.92), transparent)
+  );
+  border: 1px solid color-mix(in srgb, var(--fg) calc(14% * var(--plate-k, 0.45)), transparent);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, calc(0.32 * var(--plate-k, 0.45))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.16 * var(--plate-k, 0.45))),
+    inset 0 -1px 0 rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45)));
+  backdrop-filter: blur(calc(10px * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(10px * var(--plate-k, 0.45)));
+}
+body[data-bg="obsidian"][data-wallpaper="1"] .plate {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.42), transparent),
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.56), transparent)
+  );
+  backdrop-filter: blur(calc(4px * var(--plate-k, 0.45))) saturate(calc(1 + 0.15 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(4px * var(--plate-k, 0.45))) saturate(calc(1 + 0.15 * var(--plate-k, 0.45)));
+}
+/* 5. 极光流彩玻璃：轻透磨砂 + 双色环境光晕 */
+body[data-bg="aurora"] .plate {
+  display: block;
+  background:
+    radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--accent) calc(22% * var(--plate-k, 0.45)), transparent), transparent 55%),
+    radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--accent-2) calc(20% * var(--plate-k, 0.45)), transparent), transparent 58%),
+    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.32), transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) calc(26% * var(--plate-k, 0.45)), rgba(255, 255, 255, calc(0.2 * var(--plate-k, 0.45))));
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.28 * var(--plate-k, 0.45)));
+  backdrop-filter: blur(calc(10px * var(--plate-k, 0.45))) saturate(calc(1 + 0.45 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(10px * var(--plate-k, 0.45))) saturate(calc(1 + 0.45 * var(--plate-k, 0.45)));
+}
+
+/* ============ 时间透明穿透模式：在 bgLayer（壁纸+材质）上挖出 alpha=0 区域，直接透出系统桌面 ============ */
+body[data-texttone="transparent"] :is(.time .face-digit, .time .flip-text, .time .plain-colon, .time .dot-digit i.on, .time .dot-colon i, .time .seg-digit i.on, .time .seg-colon i, .time .flip-colon i, .time .morph-colon i, .time .morph-path) {
+  opacity: 0 !important;
+}
+
+/* ============ slot 级切换动效：30 种样式全覆盖 ============
+   动效挂在数字外层 slot，样式的常驻动画（火焰/霓虹/彩虹/全息等）照常播放。
+   「跟随样式」下，没有自带 .anim 的样式补一个顺滑微动，不再只有 2 种样式会动。 */
+.slot-auto { animation: mAuto 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes mAuto {
+  0% { transform: translateY(0.08em) scale(0.95); opacity: 0.72; }
+  100% { transform: none; opacity: 1; }
+}
+.slot-fade { animation: mAfade 0.34s ease-out; }
+.slot-pop { animation: mApop 0.42s cubic-bezier(.2, 1.5, .4, 1); }
+.slot-roll { animation: mARoll 0.5s cubic-bezier(.2, .8, .2, 1); transform-origin: center; }
+.slot-slide { animation: mAslide 0.4s cubic-bezier(.2, .9, .2, 1); }
+.slot-blur { animation: mABlur 0.46s ease-out; }
+.slot-wave { animation: mWave 0.5s ease-in-out; transform-origin: bottom center; }
+
+.face-digit.anim-elastic,
+.slot-elastic { animation: mElastic 0.62s cubic-bezier(.2, 1.6, .3, 1); }
+@keyframes mElastic {
+  0% { opacity: 0.55; transform: scale(0.6); }
+  45% { opacity: 1; transform: scale(1.2); }
+  70% { transform: scale(0.94); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 溶解：连续透明度 + 轻微缩放，不用 filter、不用 steps 硬跳；字不会整段消失。 */
+.face-digit.anim-dissolve,
+.slot-dissolve { animation: mDissolve 0.5s ease-out 1; }
+@keyframes mDissolve {
+  0% { opacity: 0.58; transform: scale(1.035); }
+  50% { opacity: 0.82; transform: scale(1.012); }
+  100% { opacity: 1; transform: none; }
+}
+
+.face-digit.anim-tumble,
+.slot-tumble { animation: mTumble 0.62s cubic-bezier(.2, .7, .2, 1); }
+@keyframes mTumble {
+  0% { opacity: 0.5; transform: translateY(-0.4em) rotate(-28deg) scale(0.85); }
+  100% { opacity: 1; transform: none; }
+}
+
+.face-digit.anim-ripple,
+.slot-ripple { animation: mRipple 0.6s ease-out; }
+@keyframes mRipple {
+  0% { opacity: 0.74; transform: scale(0.94); }
+  55% { opacity: 1; transform: scale(1.035); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ============ 新增 8 种数字变形风格：全部挂在 slot 外层，30 种样式通用 ============
+   与既有动效同样的约束：全程不透明度不低于 0.5，收尾回到 transform/filter 初始值，
+   不做反复闪烁或大幅位移；样式自身的常驻动画在内部元素上，不会被外层覆盖。 */
+
+/* 钟摆轻摇：以顶部为轴小幅摆动一次，收尾归零。 */
+.slot-swing { animation: mSwing 0.56s cubic-bezier(.3, .8, .35, 1); transform-origin: 50% 12%; }
+@keyframes mSwing {
+  0% { transform: rotate(-6deg) scale(0.97); opacity: 0.6; }
+  45% { transform: rotate(4.5deg); opacity: 1; }
+  75% { transform: rotate(-2deg); }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 立体翻牌：绕 Y 轴翻过来，区别于「翻滚」的 X 轴。 */
+.slot-flip3d { animation: mFlip3d 0.54s cubic-bezier(.25, .8, .3, 1); transform-origin: center; }
+@keyframes mFlip3d {
+  0% { transform: perspective(14em) rotateY(78deg) scale(0.9); opacity: 0.55; }
+  60% { transform: perspective(14em) rotateY(-8deg) scale(1.03); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 弹跳落地：一次小幅下落回弹，不做连续位移闪烁。 */
+.slot-bounce { animation: mBounce 0.58s cubic-bezier(.3, .7, .3, 1); }
+@keyframes mBounce {
+  0% { transform: translateY(-0.22em) scale(0.96); opacity: 0.62; }
+  45% { transform: translateY(0.06em) scale(1.04); opacity: 1; }
+  72% { transform: translateY(-0.03em) scale(0.99); }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 果冻挤压：先压扁再拉伸回弹，纯缩放不动位置。 */
+.slot-squash { animation: mSquash 0.5s cubic-bezier(.25, 1.2, .35, 1); transform-origin: center bottom; }
+@keyframes mSquash {
+  0% { transform: scale(1.15, 0.76); opacity: 0.62; }
+  48% { transform: scale(0.93, 1.1); opacity: 1; }
+  76% { transform: scale(1.03, 0.97); }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 旋涡进入：带旋转的缩放入场，比翻转坠落更「卷」。 */
+.slot-spiral { animation: mSpiral 0.6s cubic-bezier(.2, .8, .25, 1); }
+@keyframes mSpiral {
+  0% { transform: rotate(-28deg) scale(0.7); opacity: 0.55; }
+  60% { transform: rotate(7deg) scale(1.06); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 光晕扫过：用轻微亮度扫过 + 缩放，不碰 filter、不留合成层；末帧回静止态。 */
+.slot-sheen { animation: mSheen 0.72s ease-in-out; }
+@keyframes mSheen {
+  0% { opacity: 0.9; transform: scale(0.985); }
+  50% { opacity: 1; transform: scale(1.018); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* 磁吸入场：从右侧带横向拉伸被吸进来，比滑入更有弹性。 */
+.slot-magnet { animation: mMagnet 0.5s cubic-bezier(.2, 1.1, .3, 1); }
+@keyframes mMagnet {
+  0% { transform: translateX(0.38em) scaleX(1.16); opacity: 0.6; }
+  55% { transform: translateX(-0.06em) scaleX(0.95); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 镜头聚焦：从轻微放大收到清晰，纯 transform + opacity，末帧精确回静止态。 */
+.slot-focus { animation: mFocus 0.56s cubic-bezier(.2, .8, .25, 1); }
+@keyframes mFocus {
+  0% { transform: scale(1.09); opacity: 0.78; }
+  55% { transform: scale(0.99); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* ============ 笔画形变（motion=glyphmorph）：真实字形的逐点扭曲 + 交叉融合 ============
+   不用 clip-path 遮罩扫出（那是擦除露出，不是形变）；也不换独立 SVG 骨骼（与字体/样式无关）。
+   切字前把真实字形克隆成旧字快照，新字更新在底层；JS 给该数字挂一个独立的 SVG
+   feTurbulence + feDisplacementMap 置换场，对整块「真实渲染结果」做逐像素位移：
+   每个像素的位移方向和幅度都不同，噪声场还随时间平移，所以是像流体一样的逐点扭曲，
+   不是整体缩放/倾斜。字体/描边/纹理/渐变/颜色动效全部原样参与形变。
+   数字样式本身是「流体形变 morph」时，morphTo 的骨骼插值不被覆盖，不叠此层。 */
+.glyph-morphing {
+  position: relative;
+}
+/* 旧字快照：保留原始布局类型（如点阵 grid / 七段 block），避免 display:flex 破坏内部子元素排列 */
+.glyph-morph-snap {
+  position: absolute !important;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  filter: blur(calc(var(--gm-t, 0) * 0.045em));
+  opacity: calc(1 - var(--gm-t, 0));
+}
+/* 新字：与旧字交叉淡入，点阵/七段保持整块透明度，避免 35 个圆点分别叠加 blur 造成卡顿 */
+.glyph-morphing > :not(.glyph-morph-snap) {
+  opacity: var(--gm-t, 1);
+}
+.glyph-morphing:not(.dot-digit):not(.seg-digit) > :not(.glyph-morph-snap) {
+  filter: blur(calc((1 - var(--gm-t, 1)) * 0.035em));
+}
+
+/* ============ 21 · 像素方块 ============ */
+.pixel-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.7em; height: 2.8em; margin: 0 0.05em;
+}
+.pixel-digit .face-digit {
+  font-size: 2.5em; font-weight: 800; color: var(--fg);
+  text-shadow:
+    0.035em 0.035em 0 color-mix(in srgb, var(--accent) 85%, var(--fg)),
+    0.07em 0.07em 0 color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ============ 22 · 金属浮雕 ============ */
+.metal-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.65em; height: 2.8em; margin: 0 0.04em;
+}
+.metal-digit .face-digit {
+  font-size: 2.6em; font-weight: 800; color: transparent;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--fg) 18%, #fff) 0%,
+    color-mix(in srgb, var(--fg) 22%, #c9d2da) 18%,
+    color-mix(in srgb, var(--fg) 25%, #6c7883) 47%,
+    color-mix(in srgb, var(--fg) 18%, #f2f6f9) 52%,
+    color-mix(in srgb, var(--fg) 24%, #8b969f) 78%,
+    color-mix(in srgb, var(--fg) 28%, #454e56) 100%
+  );
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0.03em 0.02em color-mix(in srgb, var(--fg) 38%, transparent));
+}
+
+/* ============ 23 · 霓虹灯管 ============ */
+.tube-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.tube-digit .face-digit {
+  font-size: 2.6em; font-weight: 400; color: var(--fg);
+  -webkit-text-stroke: 0.012em var(--accent);
+  text-shadow:
+    0 0 0.07em var(--fg), 0 0 0.18em var(--accent),
+    0 0 0.42em var(--accent), 0 0 0.8em var(--accent);
+  animation: tubeFlick 5.6s ease-in-out infinite;
+}
+@keyframes tubeFlick {
+  0%, 91%, 100% { filter: brightness(1); }
+  92% { filter: brightness(0.86); }
+  94% { filter: brightness(1); }
+  96% { filter: brightness(0.92); }
+}
+
+/* ============ 24 · 水墨笔触 ============ */
+.ink-digit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 2.75em;
+  margin: 0 0.03em;
+}
+.ink-digit .face-digit {
+  font-size: 2.65em; font-weight: 700; color: var(--fg);
+  opacity: 0.94;
+  filter: blur(0.004em);
+  text-shadow:
+    0.025em 0.025em 0.05em rgba(0, 0, 0, 0.32),
+    0 0 0.2em color-mix(in srgb, var(--accent) 38%, transparent);
+}
+
+/* ============ 25 · 故障电视 ============
+   保留 RGB 色差 + 扫描线质感，但完全静止：字不位移、色差不闪动。
+   扫描线裁进文字笔画（不再是覆盖整块的矩形），常驻动画已整体移除。 */
+.glitchtv-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.7em; height: 2.85em; margin: 0 0.04em;
+}
+.glitchtv-digit .face-digit {
+  font-size: 2.55em; font-weight: 700; color: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--fg) 0 3px,
+    color-mix(in srgb, var(--fg) 58%, transparent) 3px 4px
+  );
+  -webkit-background-clip: text; background-clip: text;
+  text-shadow: 0.028em 0 rgba(255, 40, 120, 0.55), -0.028em 0 rgba(40, 180, 255, 0.55);
+}
+
+/* ============ 26 · 糖果渐变 ============ */
+.candy-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.65em; height: 2.8em; margin: 0 0.04em;
+}
+.candy-digit .face-digit {
+  font-size: 2.6em; font-weight: 750; color: transparent;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--fg) 16%, #fff) 0%,
+    color-mix(in srgb, var(--fg) 20%, #ffd6e8) 30%,
+    color-mix(in srgb, var(--fg) 22%, #ffa8c8) 62%,
+    color-mix(in srgb, var(--fg) 24%, #ff7eb6) 100%
+  );
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0.03em 0.04em color-mix(in srgb, var(--accent) 40%, transparent));
+}
+
+/* ============ 27 · 电子表 ============ */
+/* 电子表保留细线表框，但不再填底色块；字色跟随宿主明暗。 */
+.digital-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.6em; height: 2.7em; margin: 0 0.04em;
+  border: 0.04em solid color-mix(in srgb, var(--fg) 24%, transparent);
+  border-radius: 0.08em;
+}
+.digital-digit .face-digit {
+  font-size: 2.4em; font-weight: 600; color: var(--fg);
+  text-shadow: 0 0 0.1em color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+/* ============ 28 · 双层空心 ============ */
+.hollow-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.7em; height: 2.85em; margin: 0 0.04em;
+}
+.hollow-digit .face-digit {
+  font-size: 2.65em; font-weight: 800; color: transparent;
+  -webkit-text-stroke: 0.032em var(--fg);
+  text-shadow: 0.06em 0.06em 0 color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ============ 29 · 立体倾斜 ============ */
+.rotate3d-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.7em; height: 2.85em; margin: 0 0.05em;
+  perspective: 6em;
+}
+.rotate3d-digit .face-digit {
+  font-size: 2.55em; font-weight: 750; color: var(--fg);
+  transform: rotateY(-15deg) rotateX(6deg);
+  text-shadow:
+    0.02em 0.02em 0 var(--accent),
+    0.04em 0.04em 0 color-mix(in srgb, var(--accent) 70%, #000),
+    0.12em 0.14em 0.2em color-mix(in srgb, var(--fg) 42%, transparent);
+}
+
+/* ============ 30 · 星火闪烁 ============ */
+.sparkle-digit {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.65em; height: 2.8em; margin: 0 0.04em;
+}
+.sparkle-digit .face-digit {
+  font-size: 2.6em; font-weight: 700; color: transparent;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--fg) 18%, #fff2b8),
+    color-mix(in srgb, var(--fg) 22%, #ffd166),
+    color-mix(in srgb, var(--fg) 24%, #ff9f43)
+  );
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--accent) 52%, transparent));
+  animation: sparkleBlink 5s ease-in-out infinite;
+}
+@keyframes sparkleBlink {
+  0%, 100% { filter: drop-shadow(0 0 0.12em color-mix(in srgb, var(--accent) 52%, transparent)); }
+  48% { filter: drop-shadow(0 0 0.18em color-mix(in srgb, var(--accent) 65%, transparent)); }
+  72% { filter: drop-shadow(0 0 0.1em color-mix(in srgb, var(--accent) 45%, transparent)); }
+}
+
+/* 宿主 hide / 页面不可见时暂停所有关键帧与过渡（JS 侧的 rAF、定时器由 stopVisualAnimations 停掉）。
+   is-hidden 只由 app.js 的 hide / visibilitychange 维护，正常显示时不存在这个类。 */
+body.is-hidden *,
+body.is-hidden *::before,
+body.is-hidden *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}

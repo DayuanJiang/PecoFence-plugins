@@ -1,26 +1,36 @@
 # Turns on auto-merge for a pull request that changes one plugin folder (its sub-folders too) and
 # nothing else. GitHub then merges it once the required checks pass and the review approves (the
 # ruleset on main).
-# This job never checks out or runs the pull request's code.
+# This job never checks out or runs the pull request's code. It starts when the checks of the
+# pull request's commit completed (workflow_run), never by pull_request_target: GitHub blocks that
+# event in public repositories unless an Actions policy allows it (since 2026-12-02).
 name: automerge
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    workflows: [checks]
+    types: [completed]
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
   enable:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - name: Enable auto-merge for a one-plugin change
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
+          # The open pull request whose head is the commit that was checked (a draft is left alone).
+          PR=$(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefOid,isDraft \
+            --jq ".[] | select(.headRefOid == \"$SHA\" and (.isDraft | not)) | .number" | head -n 1)
+          if [ -z "$PR" ]; then
+            echo "No open pull request has $SHA as its head: nothing to do."
+            exit 0
+          fi
           # A moved file counts at its old path too (previous_filename).
           files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           echo "Changed: $files"
@@ -31,4 +41,5 @@ jobs:
             echo "Not a change to one plugin folder: no auto-merge."
             exit 0
           fi
-          gh pr merge "$PR" --repo "$REPO" --auto --squash
+          # Only for the commit that was checked: a push made meanwhile gets its own run.
+          gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$SHA"

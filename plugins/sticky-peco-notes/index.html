@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Sticky Peco Notes</title>
+		<link rel="stylesheet" href="vendor/diagrams.css">
+		<link rel="stylesheet" href="style.css">
+	</head>
+	<body>
+		<header>
+			<button id="toggleTree" type="button" aria-controls="project" hidden>☰</button>
+			<nav id="tabs"></nav>
+			<button id="add" type="button" hidden>＋</button>
+			<select id="noteFormat" hidden><option value="md">MD</option><option value="txt">TXT</option></select>
+		</header>
+		<div id="create" class="bar" hidden>
+			<span id="createDir"></span>
+			<input id="title" type="text" maxlength="200" autocomplete="off">
+			<select id="format"><option value=".md">.md</option><option value=".txt">.txt</option></select>
+			<button id="make" type="button"></button>
+			<button id="cancel" type="button">×</button>
+		</div>
+		<div id="renameBar" class="bar" hidden>
+			<span id="renamePrefix"></span>
+			<input id="pageTitle" type="text" maxlength="200" autocomplete="off" aria-describedby="renamePrefix">
+			<button id="applyTitle" type="button"></button>
+			<button id="cancelTitle" type="button">×</button>
+		</div>
+		<div class="workspace">
+			<section id="project" hidden>
+				<div class="tree-heading"><button id="treeRoot" type="button"></button></div>
+				<div id="allNotes" class="tree-heading" hidden></div>
+				<div id="tree"></div>
+				<button id="trash" type="button" hidden></button>
+			</section>
+			<main>
+			<div id="empty">
+				<p id="hint"></p>
+				<button id="start" type="button"></button>
+			</div>
+			<div id="editPane" hidden>
+				<div id="changeLines" aria-hidden="true"></div>
+				<textarea id="editor" spellcheck="false"></textarea>
+			</div>
+			<article id="preview" hidden></article>
+			</main>
+		</div>
+		<div id="treeMenu" popover>
+			<button id="renameNote" type="button" hidden></button>
+			<button id="treeAction" type="button"></button>
+		</div>
+		<div id="removePrompt" class="bar" hidden>
+			<span id="removeLabel"></span>
+			<button id="confirmTrash" type="button"></button>
+			<button id="cancelTrash" type="button"></button>
+		</div>
+		<aside id="conflict" hidden>
+			<span id="conflictText"></span>
+			<button id="copy" type="button"></button>
+			<button id="discard" type="button"></button>
+		</aside>
+		<footer>
+			<button id="modeSwitch" type="button"></button>
+			<button id="folder" type="button" aria-describedby="folderPath" hidden></button>
+			<span id="folderPath" role="tooltip"></span>
+			<span id="status" role="status"></span>
+			<button id="view" type="button" aria-pressed="false" hidden></button>
+			<button id="edit" type="button" aria-pressed="false" hidden></button>
+			<button id="save" type="button" hidden></button>
+		</footer>
+		<script type="module" src="vendor/markdown-it.js"></script>
+		<script src="vendor/prism.js"></script>
+		<script src="vendor/diagrams.js"></script>
+		<script src="fences.js"></script>
+		<script src="markdown.js"></script>
+		<script src="project.js"></script>
+		<script src="notebook.js"></script>
+		<script src="attachments.js"></script>
+		<script src="notebook-tree.js"></script>
+		<script src="changes.js"></script>
+		<script defer src="app.js"></script>
+	</body>
+</html>

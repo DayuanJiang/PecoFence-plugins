@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peco Clock</title>
+<script>
+// 每次启动都换一个版本号，WebView2 永远不会命中旧的 CSS/JS 缓存。
+(function () {
+  window.__clockV = Date.now();
+  var link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "css/style.css?v=" + window.__clockV;
+  document.head.appendChild(link);
+})();
+</script>
+</head>
+<body>
+<div id="stage" class="stage" data-mode="card">
+  <div id="card" class="card">
+    <div id="content" class="content">
+      <div id="bgLayer" class="bg-layer" aria-hidden="true">
+        <div id="wallpaper" class="wallpaper"></div>
+        <div id="plate" class="plate"></div>
+      </div>
+      <div id="dial" class="dial" aria-hidden="true"></div>
+      <div id="bar" class="progress" aria-hidden="true"><i></i></div>
+      <div id="time" class="time" aria-label="时间"></div>
+      <div id="info" class="info">
+        <div id="date" class="item date"></div>
+        <div id="weekday" class="item weekday"></div>
+        <i class="br"></i>
+        <div id="lunar" class="item lunar"></div>
+        <div id="period" class="item period"></div>
+        <i class="br"></i>
+        <div id="weather" class="item weather">
+          <span id="wxIcon" class="wx-icon-wrap"></span>
+          <span id="wxCond" class="wx-ext wx-cond"></span>
+          <span id="wxTemp" class="wx-temp"></span>
+          <span id="wxStale" class="wx-stale off"></span>
+          <span id="wxRange" class="wx-ext wx-range"></span>
+          <span id="wxCity" class="wx-ext wx-city"></span>
+          <span id="wxFeels" class="wx-ext"></span>
+          <span id="wxHumid" class="wx-ext"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// 按顺序加载脚本，每个都带同一个时间戳，保证每次启动拿到最新文件。
+(function () {
+  var v = window.__clockV || Date.now();
+  ["js/lunar.js", "js/weather.js", "js/store.js", "js/app.js"].forEach(function (src) {
+    var s = document.createElement("script");
+    s.src = src + "?v=" + v;
+    s.async = false;
+    document.body.appendChild(s);
+  });
+})();
+</script>
+</body>
+</html>
