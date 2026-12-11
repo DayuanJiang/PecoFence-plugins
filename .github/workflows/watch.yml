@@ -1,0 +1,78 @@
+# Tells the store's owner when the automation stands still. GitHub mails a failed run only to the
+# account that started it: for the runs of a pull request that is its author, so a workflow that
+# fails for every pull request reaches the owner by nobody (the startup failures of review and
+# automerge from 2026-12-03 on). This looks four times a day (GitHub drops many scheduled runs)
+# and opens one issue, assigned to the owner, when
+# - a workflow run of the last day did not start (startup_failure), or a run that is not a pull
+#   request's own checks failed (index, review, automerge, publish after merge), or
+# - an open pull request whose static check passed more than a day ago has no review of its
+#   last commit.
+# While that issue is open, its text is brought up to date and no second one is opened; close it
+# when the cause is fixed. It reads through the API only and runs no code of a pull request.
+name: watch
+on:
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+permissions:
+  actions: read
+  checks: read
+  issues: write
+  pull-requests: read
+concurrency:
+  group: watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Runs that did not start, pull requests without a review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          TITLE: Store automation needs a look
+        run: |
+          day_ago=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+
+          runs=$(gh api -X GET "repos/$REPO/actions/runs" -f created=">=$day_ago" -f per_page=100 --paginate --jq '
+            .workflow_runs[]
+            | select(.conclusion == "startup_failure" or (.conclusion == "failure" and .event != "pull_request"))
+            | "- [\(.name)](\(.html_url)): \(.conclusion), started by `\(.event)` at \(.created_at)"')
+
+          waiting=""
+          while IFS=$'\t' read -r number sha author title; do
+            [ -n "$number" ] || continue
+            # The newest static check of the last commit: passed, and more than a day ago.
+            passed=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=static&per_page=100" --jq "
+              [.check_runs[] | select(.app.slug == \"github-actions\")] | max_by(.id)
+              | select(. != null and .conclusion == \"success\" and .completed_at < \"$day_ago\") | .completed_at")
+            [ -n "$passed" ] || continue
+            reviews=$(gh api "repos/$REPO/pulls/$number/reviews" --paginate --jq ".[] | select(.commit_id == \"$sha\") | .id" | wc -l)
+            [ "$reviews" -eq 0 ] || continue
+            waiting="$waiting- #$number $title, by $author: static check passed at $passed"$'\n'
+          done < <(gh pr list --repo "$REPO" --state open --limit 200 --json number,headRefOid,author,title,isDraft \
+            --jq '.[] | select(.isDraft | not) | [.number, .headRefOid, .author.login, .title] | @tsv')
+
+          if [ -z "$runs" ] && [ -z "$waiting" ]; then
+            echo "Nothing to report."
+            exit 0
+          fi
+          {
+            echo "Looked at $(date -u +%Y-%m-%dT%H:%MZ) by the watch workflow. Close this issue when the cause is fixed; a new one opens if it comes back."
+            if [ -n "$runs" ]; then
+              printf '\n**Workflow runs of the last day that did not start or failed**\n\n%s\n' "$runs"
+            fi
+            if [ -n "$waiting" ]; then
+              printf '\n**Pull requests that passed the static check more than a day ago and have no review of their last commit**\n\n%s' "$waiting"
+            fi
+          } > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md"
+
+          open=$(gh issue list --repo "$REPO" --state open --author "app/github-actions" --search "in:title $TITLE" \
+            --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n 1)
+          if [ -n "$open" ]; then
+            gh issue edit "$open" --repo "$REPO" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --repo "$REPO" --title "$TITLE" --assignee "$OWNER" --body-file "$RUNNER_TEMP/body.md"
+          fi

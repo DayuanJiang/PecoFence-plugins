@@ -486,8 +486,9 @@ function onFocus(state) {
   else if (settings.focus && state.focus && focusMoved) {
     placeAt(state.focus.x + state.focus.width / 2, state.focus.y + state.focus.height / 2);
   } else if (settings.caret && !state.caret && state.focus && focusMoved) {
-    // A program that tells no caret (File Explorer's address and search boxes, for one): show the
-    // start of the field that has the focus, where the typing begins.
+    // A program that tells no caret (File Explorer's address and search boxes before PecoFence
+    // 0.5.6, which reads them through UI Automation): show the start of the field that has the
+    // focus, where the typing begins.
     placeAtField(state.focus);
   }
 }

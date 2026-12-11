@@ -1,0 +1,287 @@
+"use strict";
+// 天气：Open-Meteo 免 Key 接口（地理编码 + 预报 + 空气质量）。
+// 请求走宿主的 pf.http.get（不依赖 CORS）；没有宿主时退回 fetch，方便在浏览器里预览。
+// 节流：同一地点两次请求至少隔 60 秒；自动每 30 分钟刷新；失败时用缓存并标记为离线。
+(function (root) {
+  const GEO = "https://geocoding-api.open-meteo.com/v1/search";
+  const FORECAST = "https://api.open-meteo.com/v1/forecast";
+  const AIR = "https://air-quality-api.open-meteo.com/v1/air-quality";
+  const REFRESH_MS = 30 * 60 * 1000;
+  const MIN_GAP_MS = 60 * 1000;
+  const CURRENT = ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "is_day", "weather_code"];
+
+  async function getJson(url) {
+    const pf = root.pf;
+    if (pf && pf.http && typeof pf.http.get === "function") {
+      const r = await pf.http.get(url, {});
+      if (!r || r.status !== 200) throw new Error("HTTP " + (r ? r.status : "?"));
+      return JSON.parse(r.body);
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }
+
+  /** 城市名 → 坐标。也可直接写 "纬度,经度"。 */
+  async function geocode(name) {
+    const q = String(name || "").trim();
+    if (!q) throw new Error("请先填写城市名称");
+    const pair = q.match(/^(-?\d+(?:\.\d+)?)\s*[,，\s]\s*(-?\d+(?:\.\d+)?)$/);
+    if (pair) {
+      const latitude = Number(pair[1]);
+      const longitude = Number(pair[2]);
+      if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) throw new Error("经纬度超出范围");
+      return { label: q, enLabel: q, latitude, longitude };
+    }
+    let found = null;
+    for (const language of ["zh", "en"]) {
+      const url = `${GEO}?name=${encodeURIComponent(q)}&count=5&language=${language}&format=json`;
+      const j = await getJson(url);
+      const list = j && j.results;
+      if (list && list.length) {
+        const r = list[0];
+        found = {
+          label: [r.name, r.admin1, r.country].filter(Boolean).join(" "),
+          enLabel: "",
+          latitude: r.latitude,
+          longitude: r.longitude,
+        };
+        break;
+      }
+    }
+    if (!found) throw new Error("找不到“" + q + "”，可换个写法或填“纬度,经度”");
+    // 再取一次英文地名供英文模式显示（失败不影响中文名与天气数据）。
+    try {
+      const url = `${GEO}?name=${encodeURIComponent(q)}&count=5&language=en&format=json`;
+      const j = await getJson(url);
+      const list = j && j.results;
+      if (list && list.length) {
+        const r = list[0];
+        found.enLabel = [r.name, r.admin1, r.country].filter(Boolean).join(" ");
+      }
+    } catch (e) {
+      /* 英文地名拿不到就退回中文名 */
+    }
+    if (!found.enLabel) found.enLabel = found.label;
+    return found;
+  }
+
+  async function fetchWeather(place, wantAir) {
+    const base = `latitude=${place.latitude}&longitude=${place.longitude}&timezone=auto`;
+    const url = `${FORECAST}?${base}&current=${CURRENT.join(",")}&daily=temperature_2m_max,temperature_2m_min&forecast_days=1`;
+    const j = await getJson(url);
+    const c = (j && j.current) || {};
+    const daily = (j && j.daily) || {};
+    const out = {
+      temperature: num(c.temperature_2m),
+      humidity: num(c.relative_humidity_2m),
+      feels: num(c.apparent_temperature),
+      isDay: c.is_day === undefined ? true : c.is_day === 1,
+      code: num(c.weather_code),
+      high: num(daily.temperature_2m_max && daily.temperature_2m_max[0]),
+      low: num(daily.temperature_2m_min && daily.temperature_2m_min[0]),
+      aqi: null,
+      pm25: null,
+      at: Date.now(),
+    };
+    if (wantAir) {
+      try {
+        const a = await getJson(`${AIR}?${base}&current=us_aqi,pm2_5`);
+        const cur = (a && a.current) || {};
+        out.aqi = num(cur.us_aqi);
+        out.pm25 = num(cur.pm2_5);
+      } catch (e) {
+        // 空气质量拿不到不影响其它项。
+      }
+    }
+    return out;
+  }
+
+  const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
+
+  // WMO 天气代码 → [中文, 图标种类, 英文]。
+  const CODES = {
+    0: ["晴", "clear", "Clear"],
+    1: ["大部晴朗", "clear", "Mostly clear"],
+    2: ["多云", "partly", "Partly cloudy"],
+    3: ["阴", "cloud", "Overcast"],
+    45: ["雾", "fog", "Fog"],
+    48: ["雾凇", "fog", "Rime fog"],
+    51: ["毛毛雨", "drizzle", "Light drizzle"],
+    53: ["毛毛雨", "drizzle", "Drizzle"],
+    55: ["密毛毛雨", "drizzle", "Dense drizzle"],
+    56: ["冻毛毛雨", "drizzle", "Freezing drizzle"],
+    57: ["冻毛毛雨", "drizzle", "Freezing drizzle"],
+    61: ["小雨", "rain", "Light rain"],
+    63: ["中雨", "rain", "Moderate rain"],
+    65: ["大雨", "rain", "Heavy rain"],
+    66: ["冻雨", "rain", "Freezing rain"],
+    67: ["冻雨", "rain", "Freezing rain"],
+    71: ["小雪", "snow", "Light snow"],
+    73: ["中雪", "snow", "Moderate snow"],
+    75: ["大雪", "snow", "Heavy snow"],
+    77: ["米雪", "snow", "Snow grains"],
+    80: ["小阵雨", "rain", "Light showers"],
+    81: ["阵雨", "rain", "Showers"],
+    82: ["强阵雨", "rain", "Heavy showers"],
+    85: ["小阵雪", "snow", "Light snow showers"],
+    86: ["强阵雪", "snow", "Heavy snow showers"],
+    95: ["雷阵雨", "thunder", "Thunderstorm"],
+    96: ["雷暴伴冰雹", "thunder", "Thunderstorm with hail"],
+    99: ["雷暴伴冰雹", "thunder", "Thunderstorm with hail"],
+  };
+
+  /** 天气现象文案：en=true 返回英文，否则中文。 */
+  function describe(code, en) {
+    const c = CODES[code];
+    if (!c) return "—";
+    return en ? (c[2] || c[0]) : c[0];
+  }
+
+  function kindOf(code, isDay) {
+    const c = CODES[code];
+    const k = c ? c[1] : "cloud";
+    if (k === "clear") return isDay ? "sun" : "moon";
+    if (k === "partly") return isDay ? "partly" : "partly-night";
+    return k;
+  }
+
+  const SVG = {
+    sun: '<circle cx="12" cy="12" r="4.6" class="i-accent"/><g class="i-accent s"><path d="M12 2.2v2.6M12 19.2v2.6M2.2 12h2.6M19.2 12h2.6M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M5.1 18.9l1.8-1.8M17.1 6.9l1.8-1.8"/></g>',
+    moon: '<path class="i-accent" d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/>',
+    cloud: '<path class="i-fg" d="M7 18.5a4.2 4.2 0 0 1-.4-8.4 5.6 5.6 0 0 1 10.8 1.3 3.6 3.6 0 0 1-.6 7.1z"/>',
+    partly:
+      '<circle cx="8.5" cy="8" r="3.4" class="i-accent"/><path class="i-accent s" d="M8.5 1.8v1.6M2.3 8h1.6M4.1 3.6l1.1 1.1M12.9 3.6l-1.1 1.1"/><path class="i-fg" d="M8 19a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10 1.2 3.4 3.4 0 0 1-.6 6.8z"/>',
+    "partly-night":
+      '<path class="i-accent" d="M11.6 9.8A5.2 5.2 0 0 1 6 4.6a5.2 5.2 0 1 0 5.6 5.2z"/><path class="i-fg" d="M8 19a4 4 0 0 1-.4-8 5.2 5.2 0 0 1 10 1.2 3.4 3.4 0 0 1-.6 6.8z"/>',
+    fog: '<path class="i-fg" d="M7 13.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.2 3.4 3.4 0 0 1-.6 6.8z"/><path class="i-dim s" d="M5 17.5h14M7.5 20.5h9"/>',
+    drizzle:
+      '<path class="i-fg" d="M7 14.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.2 3.4 3.4 0 0 1-.6 6.8z"/><path class="i-accent s" d="M8.5 17.5v1.8M12 17.5v1.8M15.5 17.5v1.8"/>',
+    rain:
+      '<path class="i-fg" d="M7 14.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.2 3.4 3.4 0 0 1-.6 6.8z"/><path class="i-accent s" d="M8.5 17.2l-1 3.4M12.3 17.2l-1 3.4M16.1 17.2l-1 3.4"/>',
+    snow:
+      '<path class="i-fg" d="M7 14.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.2 3.4 3.4 0 0 1-.6 6.8z"/><path class="i-accent s" d="M8.5 18.2v2.2M7.4 19.3h2.2M12 18.2v2.2M10.9 19.3h2.2M15.5 18.2v2.2M14.4 19.3h2.2"/>',
+    thunder:
+      '<path class="i-fg" d="M7 14.5a4 4 0 0 1-.4-8 5.4 5.4 0 0 1 10.4 1.2 3.4 3.4 0 0 1-.6 6.8z"/><path class="i-accent" d="M13 15.5l-3.4 4.6h2.6L11 23l3.8-5h-2.6z"/>',
+  };
+
+  function iconSvg(kind) {
+    const body = SVG[kind] || SVG.cloud;
+    return `<svg viewBox="0 0 24 24" class="wx-icon" aria-hidden="true">${body}</svg>`;
+  }
+
+  function aqiLabel(aqi, en) {
+    if (aqi === null) return "";
+    if (aqi <= 50) return en ? "Good" : "优";
+    if (aqi <= 100) return en ? "Moderate" : "良";
+    if (aqi <= 150) return en ? "Unhealthy for Sensitive" : "轻度污染";
+    if (aqi <= 200) return en ? "Unhealthy" : "中度污染";
+    if (aqi <= 300) return en ? "Very Unhealthy" : "重度污染";
+    return en ? "Hazardous" : "严重污染";
+  }
+
+  /**
+   * 天气控制器。
+   * opts: { readCache(), writeCache(obj), onUpdate(state) }
+   * state: { place, data, stale, loading, error, city }
+   */
+  function create(opts) {
+    const state = { place: null, data: null, stale: false, loading: false, error: null, city: "" };
+    let inflight = null;
+    let lastAt = 0;
+    let timer = null;
+
+    const emit = () => opts.onUpdate(Object.assign({}, state));
+
+    function applyCache() {
+      const cache = opts.readCache();
+      if (cache && cache.data) {
+        state.data = cache.data;
+        state.place = cache.place || state.place;
+        state.stale = true;
+      }
+    }
+
+    async function run(manual) {
+      if (!state.place) return;
+      if (inflight) return inflight;
+      if (!manual && Date.now() - lastAt < MIN_GAP_MS) return;
+      state.loading = true;
+      state.error = null;
+      emit();
+      inflight = (async () => {
+        try {
+          const data = await fetchWeather(state.place, opts.wantAir ? opts.wantAir() : true);
+          lastAt = Date.now();
+          state.data = data;
+          state.stale = false;
+          state.error = null;
+          opts.writeCache({ place: state.place, data });
+        } catch (e) {
+          state.error = (e && e.message) || "天气获取失败";
+          applyCache();
+        } finally {
+          state.loading = false;
+          inflight = null;
+          emit();
+        }
+      })();
+      return inflight;
+    }
+
+    return {
+      state,
+      /** 换城市：解析坐标后刷新。places 是 { 城市名: 坐标 } 的缓存。 */
+      async setCity(city, places) {
+        const name = String(city || "").trim();
+        state.city = name;
+        if (!name) {
+          state.place = null;
+          state.data = null;
+          state.error = null;
+          emit();
+          return null;
+        }
+        const known = places && places[name];
+        if (known) {
+          state.place = known;
+        } else {
+          state.loading = true;
+          state.error = null;
+          emit();
+          try {
+            const place = await geocode(name);
+            state.place = place;
+            if (places) places[name] = place;
+          } catch (e) {
+            state.loading = false;
+            state.error = (e && e.message) || "城市解析失败";
+            emit();
+            return null;
+          }
+        }
+        lastAt = 0;
+        await run(true);
+        return state.place;
+      },
+      refresh: (manual) => run(manual !== false),
+      start() {
+        if (timer) return;
+        timer = setInterval(() => run(false), REFRESH_MS);
+      },
+      stop() {
+        if (timer) clearInterval(timer);
+        timer = null;
+      },
+      restore(city, places) {
+        applyCache();
+        emit();
+        return this.setCity(city, places);
+      },
+    };
+  }
+
+  const api = { create, geocode, fetchWeather, describe, kindOf, iconSvg, aqiLabel, REFRESH_MS };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.PecoWeather = api;
+})(typeof window !== "undefined" ? window : globalThis);

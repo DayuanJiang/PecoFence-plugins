@@ -1,0 +1,1097 @@
+{
+  "id": "peco-clock",
+  "version": "1.4.2",
+  "api": 3,
+  "layer": "web",
+  "name": {
+    "en": "Time Wallpaper",
+    "zh-CN": "时光壁纸",
+    "zh-TW": "時光壁紙"
+  },
+  "description": {
+    "en": "A desktop clock with 30 animated faces, 30 fonts, 12 text-only colour effects, stackable time/date/weather detail, lunar calendar and keyless weather. Supports local image/folder wallpapers with auto slideshow, pause and source switching, plus 200 transition combinations (40 presets x 5 easings).",
+    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、12 种只作用于文字的色彩动效，时间/日期/天气详细度自由叠加，农历节气与免 Key 天气；支持本地图片/文件夹壁纸自动轮播（可暂停、可选来源），40 种切换预设 × 5 种缓动 = 200 种壁纸动效组合。"
+  },
+  "author": "lisiwen",
+  "minPecoFence": "0.5.1",
+  "permissions": {
+    "network": [
+      "api.open-meteo.com",
+      "geocoding-api.open-meteo.com",
+      "air-quality-api.open-meteo.com"
+    ],
+    "folders": "read"
+  },
+  "settings": [
+    {
+      "key": "displaySpec",
+      "type": "text",
+      "label": {
+        "en": "Display (0=off 1=on; period 0/1/2/3; see README)",
+        "zh-CN": "显示内容(0关1开;时段0关1英2中3详;详见说明)"
+      },
+      "default": "显示秒=1; 时段=2; 年份=1; 月日=1; 星期=1; 农历=1; 节气=1; 天气=1; 温度=1; 高低温=1; 城市=1; 体感=1; 湿度空气=1"
+    },
+    {
+      "key": "city",
+      "type": "text",
+      "label": {
+        "en": "Weather city",
+        "zh-CN": "天气城市"
+      },
+      "default": "北京"
+    },
+    {
+      "key": "infoLayout",
+      "type": "text",
+      "label": {
+        "en": "Info layout (lang/rows/date/wx/side/order/badge; README)",
+        "zh-CN": "信息排版(语言/行数/日期/天气/布局/顺序/徽章;详见说明)"
+      },
+      "default": "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0"
+    },
+    {
+      "key": "style",
+      "type": "choice",
+      "label": {
+        "en": "Clock face",
+        "zh-CN": "数字样式"
+      },
+      "default": "flip",
+      "options": [
+        {
+          "value": "dot",
+          "label": {
+            "zh-CN": "点阵 LED",
+            "en": "Dot matrix LED"
+          }
+        },
+        {
+          "value": "serif",
+          "label": {
+            "zh-CN": "衬线字牌",
+            "en": "Serif tiles"
+          }
+        },
+        {
+          "value": "sketch",
+          "label": {
+            "zh-CN": "手绘立体",
+            "en": "Hand-drawn 3D"
+          }
+        },
+        {
+          "value": "flip",
+          "label": {
+            "zh-CN": "翻页钟",
+            "en": "Flip clock"
+          }
+        },
+        {
+          "value": "segment",
+          "label": {
+            "zh-CN": "七段数码管",
+            "en": "Seven segment"
+          }
+        },
+        {
+          "value": "neon",
+          "label": {
+            "zh-CN": "霓虹描边",
+            "en": "Neon outline"
+          }
+        },
+        {
+          "value": "terminal",
+          "label": {
+            "zh-CN": "终端绿字",
+            "en": "Terminal green"
+          }
+        },
+        {
+          "value": "ring",
+          "label": {
+            "zh-CN": "环形表盘",
+            "en": "Ring dial"
+          }
+        },
+        {
+          "value": "bar",
+          "label": {
+            "zh-CN": "进度条",
+            "en": "Progress bar"
+          }
+        },
+        {
+          "value": "gradient",
+          "label": {
+            "zh-CN": "渐变填充",
+            "en": "Gradient fill"
+          }
+        },
+        {
+          "value": "outline",
+          "label": {
+            "zh-CN": "镂空描边",
+            "en": "Hollow outline"
+          }
+        },
+        {
+          "value": "calendar",
+          "label": {
+            "zh-CN": "分格日历",
+            "en": "Calendar grid"
+          }
+        },
+        {
+          "value": "morph",
+          "label": {
+            "zh-CN": "流体形变",
+            "en": "Liquid morph"
+          }
+        },
+        {
+          "value": "extrude",
+          "label": {
+            "zh-CN": "立体挤压",
+            "en": "3D extrude"
+          }
+        },
+        {
+          "value": "glass",
+          "label": {
+            "zh-CN": "毛玻璃字牌",
+            "en": "Frosted glass"
+          }
+        },
+        {
+          "value": "fire",
+          "label": {
+            "zh-CN": "火焰",
+            "en": "Fire glow"
+          }
+        },
+        {
+          "value": "ice",
+          "label": {
+            "zh-CN": "冰霜",
+            "en": "Frost ice"
+          }
+        },
+        {
+          "value": "rainbow",
+          "label": {
+            "zh-CN": "彩虹流光",
+            "en": "Rainbow flow"
+          }
+        },
+        {
+          "value": "longshadow",
+          "label": {
+            "zh-CN": "长投影",
+            "en": "Long shadow"
+          }
+        },
+        {
+          "value": "hologram",
+          "label": {
+            "zh-CN": "全息扫描",
+            "en": "Hologram scan"
+          }
+        },
+        {
+          "value": "pixel",
+          "label": {
+            "zh-CN": "像素方块",
+            "en": "Pixel blocks"
+          }
+        },
+        {
+          "value": "metal",
+          "label": {
+            "zh-CN": "金属浮雕",
+            "en": "Metal emboss"
+          }
+        },
+        {
+          "value": "tube",
+          "label": {
+            "zh-CN": "霓虹灯管",
+            "en": "Neon tube"
+          }
+        },
+        {
+          "value": "ink",
+          "label": {
+            "zh-CN": "水墨笔触",
+            "en": "Ink brush"
+          }
+        },
+        {
+          "value": "glitchtv",
+          "label": {
+            "zh-CN": "故障电视",
+            "en": "Glitch TV"
+          }
+        },
+        {
+          "value": "candy",
+          "label": {
+            "zh-CN": "糖果渐变",
+            "en": "Candy gradient"
+          }
+        },
+        {
+          "value": "digital",
+          "label": {
+            "zh-CN": "电子表",
+            "en": "Digital watch"
+          }
+        },
+        {
+          "value": "hollow",
+          "label": {
+            "zh-CN": "双层空心",
+            "en": "Double hollow"
+          }
+        },
+        {
+          "value": "rotate3d",
+          "label": {
+            "zh-CN": "立体倾斜",
+            "en": "3D tilt"
+          }
+        },
+        {
+          "value": "sparkle",
+          "label": {
+            "zh-CN": "星火闪烁",
+            "en": "Sparkle"
+          }
+        }
+      ]
+    },
+    {
+      "key": "motion",
+      "type": "choice",
+      "label": {
+        "en": "Digit motion",
+        "zh-CN": "数字跳动"
+      },
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh-CN": "跟随样式",
+            "en": "Style default"
+          }
+        },
+        {
+          "value": "fade",
+          "label": {
+            "zh-CN": "渐隐渐显",
+            "en": "Fade"
+          }
+        },
+        {
+          "value": "pop",
+          "label": {
+            "zh-CN": "弹一下",
+            "en": "Pop"
+          }
+        },
+        {
+          "value": "roll",
+          "label": {
+            "zh-CN": "翻滚",
+            "en": "Roll"
+          }
+        },
+        {
+          "value": "slide",
+          "label": {
+            "zh-CN": "滑进来",
+            "en": "Slide in"
+          }
+        },
+        {
+          "value": "blur",
+          "label": {
+            "zh-CN": "模糊聚焦",
+            "en": "Blur focus"
+          }
+        },
+        {
+          "value": "glitch",
+          "label": {
+            "zh-CN": "故障抖动",
+            "en": "Glitch"
+          }
+        },
+        {
+          "value": "wave",
+          "label": {
+            "zh-CN": "波浪形变",
+            "en": "Wave"
+          }
+        },
+        {
+          "value": "elastic",
+          "label": {
+            "zh-CN": "弹性回弹",
+            "en": "Elastic"
+          }
+        },
+        {
+          "value": "dissolve",
+          "label": {
+            "zh-CN": "像素溶解",
+            "en": "Dissolve"
+          }
+        },
+        {
+          "value": "tumble",
+          "label": {
+            "zh-CN": "翻转坠落",
+            "en": "Tumble"
+          }
+        },
+        {
+          "value": "ripple",
+          "label": {
+            "zh-CN": "涟漪扩散",
+            "en": "Ripple"
+          }
+        },
+        {
+          "value": "swing",
+          "label": {
+            "zh-CN": "钟摆轻摇",
+            "en": "Swing"
+          }
+        },
+        {
+          "value": "flip3d",
+          "label": {
+            "zh-CN": "立体翻牌",
+            "en": "3D flip"
+          }
+        },
+        {
+          "value": "bounce",
+          "label": {
+            "zh-CN": "弹跳落地",
+            "en": "Bounce"
+          }
+        },
+        {
+          "value": "squash",
+          "label": {
+            "zh-CN": "果冻挤压",
+            "en": "Squash"
+          }
+        },
+        {
+          "value": "spiral",
+          "label": {
+            "zh-CN": "旋涡进入",
+            "en": "Spiral"
+          }
+        },
+        {
+          "value": "sheen",
+          "label": {
+            "zh-CN": "光晕扫过",
+            "en": "Sheen"
+          }
+        },
+        {
+          "value": "magnet",
+          "label": {
+            "zh-CN": "磁吸入场",
+            "en": "Magnet"
+          }
+        },
+        {
+          "value": "focus",
+          "label": {
+            "zh-CN": "镜头聚焦",
+            "en": "Focus"
+          }
+        },
+        {
+          "value": "glyphmorph",
+          "label": {
+            "zh-CN": "笔画形变（2 平滑变成 3）",
+            "en": "Glyph morph (2 → 3)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "font",
+      "type": "choice",
+      "label": {
+        "en": "Font style",
+        "zh-CN": "字体风格"
+      },
+      "default": "sans",
+      "options": [
+        {
+          "value": "sans",
+          "label": {
+            "zh-CN": "现代黑体",
+            "en": "Modern sans"
+          }
+        },
+        {
+          "value": "mono",
+          "label": {
+            "zh-CN": "等宽数字",
+            "en": "Monospace"
+          }
+        },
+        {
+          "value": "serif",
+          "label": {
+            "zh-CN": "优雅衬线",
+            "en": "Elegant serif"
+          }
+        },
+        {
+          "value": "rounded",
+          "label": {
+            "zh-CN": "圆润字体",
+            "en": "Rounded"
+          }
+        },
+        {
+          "value": "condensed",
+          "label": {
+            "zh-CN": "窄体压缩",
+            "en": "Condensed"
+          }
+        },
+        {
+          "value": "geometric",
+          "label": {
+            "zh-CN": "几何圆体",
+            "en": "Geometric"
+          }
+        },
+        {
+          "value": "thin",
+          "label": {
+            "zh-CN": "极细线体",
+            "en": "Hairline"
+          }
+        },
+        {
+          "value": "black",
+          "label": {
+            "zh-CN": "超粗黑体",
+            "en": "Extra bold"
+          }
+        },
+        {
+          "value": "tech",
+          "label": {
+            "zh-CN": "科技数字",
+            "en": "Tech digits"
+          }
+        },
+        {
+          "value": "hand",
+          "label": {
+            "zh-CN": "手写随笔",
+            "en": "Handwriting"
+          }
+        },
+        {
+          "value": "kai",
+          "label": {
+            "zh-CN": "楷体",
+            "en": "Brush kai"
+          }
+        },
+        {
+          "value": "poster",
+          "label": {
+            "zh-CN": "海报粗体",
+            "en": "Poster heavy"
+          }
+        },
+        {
+          "value": "dengxian",
+          "label": {
+            "zh-CN": "等线",
+            "en": "DengXian"
+          }
+        },
+        {
+          "value": "simhei",
+          "label": {
+            "zh-CN": "黑体",
+            "en": "SimHei"
+          }
+        },
+        {
+          "value": "simsun",
+          "label": {
+            "zh-CN": "宋体",
+            "en": "SimSun"
+          }
+        },
+        {
+          "value": "fangsong",
+          "label": {
+            "zh-CN": "仿宋",
+            "en": "FangSong"
+          }
+        },
+        {
+          "value": "youyuan",
+          "label": {
+            "zh-CN": "幼圆",
+            "en": "YouYuan"
+          }
+        },
+        {
+          "value": "stxingkai",
+          "label": {
+            "zh-CN": "华文行楷",
+            "en": "STXingkai"
+          }
+        },
+        {
+          "value": "stxinwei",
+          "label": {
+            "zh-CN": "华文新魏",
+            "en": "STXinwei"
+          }
+        },
+        {
+          "value": "stliti",
+          "label": {
+            "zh-CN": "华文隶书",
+            "en": "STLiti"
+          }
+        },
+        {
+          "value": "impact",
+          "label": {
+            "zh-CN": "冲击体",
+            "en": "Impact"
+          }
+        },
+        {
+          "value": "arialblack",
+          "label": {
+            "zh-CN": "粗黑体",
+            "en": "Arial Black"
+          }
+        },
+        {
+          "value": "centurygothic",
+          "label": {
+            "zh-CN": "世纪圆体",
+            "en": "Century Gothic"
+          }
+        },
+        {
+          "value": "comic",
+          "label": {
+            "zh-CN": "漫画体",
+            "en": "Comic"
+          }
+        },
+        {
+          "value": "segoeprint",
+          "label": {
+            "zh-CN": "手写打印",
+            "en": "Segoe Print"
+          }
+        },
+        {
+          "value": "calibri",
+          "label": {
+            "zh-CN": "卡尔瑞",
+            "en": "Calibri"
+          }
+        },
+        {
+          "value": "cambria",
+          "label": {
+            "zh-CN": "卡姆布",
+            "en": "Cambria"
+          }
+        },
+        {
+          "value": "verdana",
+          "label": {
+            "zh-CN": "维达纳",
+            "en": "Verdana"
+          }
+        },
+        {
+          "value": "couriernew",
+          "label": {
+            "zh-CN": "打字机",
+            "en": "Courier New"
+          }
+        },
+        {
+          "value": "bahnschrift",
+          "label": {
+            "zh-CN": "工业数字",
+            "en": "Bahnschrift"
+          }
+        }
+      ]
+    },
+    {
+      "key": "colorFx",
+      "type": "choice",
+      "label": {
+        "en": "Text colour motion",
+        "zh-CN": "文字色彩动效"
+      },
+      "default": "static",
+      "options": [
+        {
+          "value": "static",
+          "label": {
+            "zh-CN": "不变",
+            "en": "Static"
+          }
+        },
+        {
+          "value": "breathe",
+          "label": {
+            "zh-CN": "明暗呼吸",
+            "en": "Breathing"
+          }
+        },
+        {
+          "value": "flow",
+          "label": {
+            "zh-CN": "柔和流光",
+            "en": "Light sweep"
+          }
+        },
+        {
+          "value": "hue",
+          "label": {
+            "zh-CN": "颜色缓缓变化",
+            "en": "Hue drift"
+          }
+        },
+        {
+          "value": "pulse",
+          "label": {
+            "zh-CN": "霓虹脉冲",
+            "en": "Neon pulse"
+          }
+        },
+        {
+          "value": "flicker",
+          "label": {
+            "zh-CN": "烛光闪烁",
+            "en": "Candle flicker"
+          }
+        },
+        {
+          "value": "shift",
+          "label": {
+            "zh-CN": "昼夜渐变",
+            "en": "Day-night shift"
+          }
+        },
+        {
+          "value": "random",
+          "label": {
+            "zh-CN": "随机换色",
+            "en": "Random colours"
+          }
+        },
+        {
+          "value": "chromatic",
+          "label": {
+            "zh-CN": "色差抖动",
+            "en": "Chromatic"
+          }
+        },
+        {
+          "value": "aurora",
+          "label": {
+            "zh-CN": "极光流动",
+            "en": "Aurora flow"
+          }
+        },
+        {
+          "value": "rainbowwave",
+          "label": {
+            "zh-CN": "彩虹波纹",
+            "en": "Rainbow wave"
+          }
+        },
+        {
+          "value": "metallic",
+          "label": {
+            "zh-CN": "金属反光",
+            "en": "Metal shine"
+          }
+        }
+      ]
+    },
+    {
+      "key": "shadow",
+      "type": "choice",
+      "label": {
+        "en": "Text shadow",
+        "zh-CN": "文字阴影"
+      },
+      "default": "2",
+      "options": [
+        {
+          "value": "0",
+          "label": {
+            "zh-CN": "无",
+            "en": "None"
+          }
+        },
+        {
+          "value": "1",
+          "label": {
+            "zh-CN": "柔和",
+            "en": "Soft"
+          }
+        },
+        {
+          "value": "2",
+          "label": {
+            "zh-CN": "明显",
+            "en": "Strong"
+          }
+        },
+        {
+          "value": "3",
+          "label": {
+            "zh-CN": "描边",
+            "en": "Outline"
+          }
+        }
+      ]
+    },
+    {
+      "key": "textTone",
+      "type": "choice",
+      "label": {
+        "en": "Text colour mode",
+        "zh-CN": "文字主色调"
+      },
+      "default": "vivid",
+      "options": [
+        {
+          "value": "vivid",
+          "label": {
+            "zh-CN": "壁纸醒目主色（需先设壁纸并采色成功，否则用默认色）",
+            "en": "Vivid from wallpaper (needs sampled wallpaper)"
+          }
+        },
+        {
+          "value": "auto",
+          "label": {
+            "zh-CN": "跟随明暗（微调冷暖）",
+            "en": "Follow light/dark"
+          }
+        },
+        {
+          "value": "transparent",
+          "label": {
+            "zh-CN": "数字透明（透出系统桌面）",
+            "en": "Transparent digits (desktop)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "toneSpec",
+      "type": "text",
+      "label": {
+        "en": "Tone tune (hue0-180 sat/mix0-100 lum15-90; vivid+wallpaper)",
+        "zh-CN": "采色微调(色相偏移0~180;饱和度/融合度0~100;亮度15~90；需主色调=壁纸采色且采色成功)"
+      },
+      "default": "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65"
+    },
+    {
+      "key": "background",
+      "type": "choice",
+      "label": {
+        "en": "Background material",
+        "zh-CN": "背景材质"
+      },
+      "default": "host",
+      "options": [
+        {
+          "value": "host",
+          "label": {
+            "zh-CN": "跟随宿主（透明）",
+            "en": "Follow fence (transparent)"
+          }
+        },
+        {
+          "value": "glass",
+          "label": {
+            "zh-CN": "磨砂毛玻璃",
+            "en": "Frosted glass"
+          }
+        },
+        {
+          "value": "liquid",
+          "label": {
+            "zh-CN": "液态玻璃",
+            "en": "Liquid glass"
+          }
+        },
+        {
+          "value": "blend",
+          "label": {
+            "zh-CN": "壁纸融合（柔光渐隐）",
+            "en": "Wallpaper blend"
+          }
+        },
+        {
+          "value": "obsidian",
+          "label": {
+            "zh-CN": "曜石陶瓷",
+            "en": "Obsidian ceramic"
+          }
+        },
+        {
+          "value": "aurora",
+          "label": {
+            "zh-CN": "极光流彩玻璃",
+            "en": "Aurora glass"
+          }
+        },
+        {
+          "value": "none",
+          "label": {
+            "zh-CN": "纯文字（无底板）",
+            "en": "Text only"
+          }
+        }
+      ]
+    },
+    {
+      "key": "plateAlpha",
+      "type": "number",
+      "label": {
+        "en": "Plate opacity (0-100; over wallpaper)",
+        "zh-CN": "材质不透明度（0~100，盖在壁纸上）"
+      },
+      "default": 45
+    },
+    {
+      "key": "wallpaperAlpha",
+      "type": "number",
+      "label": {
+        "en": "Wallpaper opacity (0-100)",
+        "zh-CN": "壁纸不透明度（0~100）"
+      },
+      "default": 100
+    },
+    {
+      "key": "widgetAlpha",
+      "type": "number",
+      "label": {
+        "en": "Overall background opacity (0-100)",
+        "zh-CN": "背景整体不透明度（壁纸+材质，0~100）"
+      },
+      "default": 100
+    },
+    {
+      "key": "wallpaperFit",
+      "type": "choice",
+      "label": {
+        "en": "Wallpaper fit",
+        "zh-CN": "壁纸填充方式"
+      },
+      "default": "auto",
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh-CN": "自动（按图片比例）",
+            "en": "Auto (by image ratio)"
+          }
+        },
+        {
+          "value": "cover",
+          "label": {
+            "zh-CN": "铺满窗口（裁切）",
+            "en": "Fill (crop)"
+          }
+        },
+        {
+          "value": "contain",
+          "label": {
+            "zh-CN": "完整显示（留边）",
+            "en": "Fit (letterbox)"
+          }
+        },
+        {
+          "value": "stretch",
+          "label": {
+            "zh-CN": "拉伸填满",
+            "en": "Stretch"
+          }
+        },
+        {
+          "value": "tile",
+          "label": {
+            "zh-CN": "平铺重复",
+            "en": "Tile"
+          }
+        },
+        {
+          "value": "center",
+          "label": {
+            "zh-CN": "居中原尺寸",
+            "en": "Centre (original size)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "wallpaperPath",
+      "type": "text",
+      "label": {
+        "en": "Wallpaper paths/folders (separate with ;)",
+        "zh-CN": "壁纸路径/文件夹（多条用 ; 分隔，留空则无壁纸）",
+        "zh-TW": "桌布路徑/資料夾（多條用 ; 分隔）"
+      },
+      "default": ""
+    },
+    {
+      "key": "wallpaperInterval",
+      "type": "choice",
+      "label": {
+        "en": "Wallpaper rotate interval",
+        "zh-CN": "壁纸轮播间隔（多图/文件夹）"
+      },
+      "default": "off",
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "zh-CN": "不自动切换",
+            "en": "Off"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "zh-CN": "5 分钟",
+            "en": "5 minutes"
+          }
+        },
+        {
+          "value": "900",
+          "label": {
+            "zh-CN": "15 分钟",
+            "en": "15 minutes"
+          }
+        },
+        {
+          "value": "1800",
+          "label": {
+            "zh-CN": "30 分钟",
+            "en": "30 minutes"
+          }
+        },
+        {
+          "value": "3600",
+          "label": {
+            "zh-CN": "60 分钟",
+            "en": "60 minutes"
+          }
+        },
+        {
+          "value": "10800",
+          "label": {
+            "zh-CN": "3 小时",
+            "en": "3 hours"
+          }
+        },
+        {
+          "value": "21600",
+          "label": {
+            "zh-CN": "6 小时",
+            "en": "6 hours"
+          }
+        },
+        {
+          "value": "43200",
+          "label": {
+            "zh-CN": "12 小时",
+            "en": "12 hours"
+          }
+        },
+        {
+          "value": "86400",
+          "label": {
+            "zh-CN": "24 小时",
+            "en": "24 hours"
+          }
+        }
+      ]
+    },
+    {
+      "key": "wallpaperOrder",
+      "type": "choice",
+      "label": {
+        "en": "Wallpaper switch order",
+        "zh-CN": "壁纸切换顺序"
+      },
+      "default": "sequence",
+      "options": [
+        {
+          "value": "sequence",
+          "label": {
+            "zh-CN": "顺序",
+            "en": "Sequential"
+          }
+        },
+        {
+          "value": "random",
+          "label": {
+            "zh-CN": "随机",
+            "en": "Random"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cornerRadius",
+      "type": "text",
+      "label": {
+        "en": "Layout (radius=8; pad=0; size=100; px/percent)",
+        "zh-CN": "外观尺寸(圆角=8;边距=0;时间大小=100;像素/百分比)",
+        "zh-TW": "外觀尺寸(圓角=8;邊距=0;時間大小=100;像素/百分比)"
+      },
+      "default": "圆角=8; 边距=0; 时间大小=100"
+    },
+    {
+      "key": "wallpaperFx",
+      "type": "text",
+      "label": {
+        "en": "Wallpaper FX (random/id 0-39; ease random/5; 5000ms)",
+        "zh-CN": "壁纸切换动效(动效=随机/0-39;曲线=随机/5种;时长=5000ms)"
+      },
+      "default": "动效=随机; 曲线=随机; 时长=5000"
+    }
+  ]
+}
