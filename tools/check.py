@@ -31,7 +31,7 @@ API3_RELEASE = "0.5.1"
 # The first PecoFence that has pf.folder.url and the `streams` and `mediakeys` permissions (a web
 # page plays the files of a picked folder and internet radios, and takes the media keys); the
 # interface stays 3.
-MEDIA_RELEASE = "0.5.5"
+MEDIA_RELEASE = "0.5.6"
 LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"}
 TOP_KEYS = {"id", "version", "api", "layer", "name", "description", "author", "minPecoFence",
             "permissions", "settings"}
@@ -834,7 +834,7 @@ def main():
     check_code(files, p, layer)
     if failures == before:
         print("PASS: code rules")
-    # pf.folder.url and `streams` (a web page): PecoFence 0.5.5 or later.
+    # pf.folder.url and `streams` (a web page): PecoFence 0.5.6 or later.
     newer = [what for pattern, what in NEWER_CALLS
              if any(re.search(pattern, d.decode("utf-8-sig", errors="replace")) for r, d in files.items()
                     if pathlib.PurePosixPath(r).suffix.lower() in CODE_EXT)]
