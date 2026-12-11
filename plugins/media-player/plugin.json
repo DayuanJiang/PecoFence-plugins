@@ -1,0 +1,105 @@
+{
+  "id": "media-player",
+  "version": "1.0.0",
+  "api": 3,
+  "layer": "web",
+  "author": "xan2622",
+  "minPecoFence": "0.5.6",
+  "name": {
+    "en": "Media Player",
+    "fr": "Lecteur multimédia",
+    "de": "Medienplayer",
+    "es": "Reproductor multimedia",
+    "it": "Lettore multimediale",
+    "pt-BR": "Reprodutor de mídia",
+    "ru": "Медиаплеер",
+    "ja": "メディアプレーヤー",
+    "ko": "미디어 플레이어",
+    "zh-CN": "媒体播放器",
+    "zh-TW": "媒體播放器"
+  },
+  "description": {
+    "en": "Plays the music and videos of a folder or playlist, and free internet radios, with lyrics and subtitles.",
+    "fr": "Lit la musique et les vidéos d'un dossier ou d'une playlist, et des radios Internet gratuites, avec paroles et sous-titres.",
+    "de": "Spielt Musik und Videos eines Ordners oder einer Playlist und kostenlose Internetradios, mit Liedtexten und Untertiteln.",
+    "es": "Reproduce la música y los vídeos de una carpeta o lista, y radios de internet gratuitas, con letras y subtítulos.",
+    "it": "Riproduce musica e video di una cartella o playlist e web radio gratuite, con testi e sottotitoli.",
+    "pt-BR": "Reproduz músicas e vídeos de uma pasta ou playlist e rádios gratuitas da internet, com letras e legendas.",
+    "ru": "Воспроизводит музыку и видео из папки или плейлиста и бесплатное интернет-радио, с текстами песен и субтитрами.",
+    "ja": "フォルダーやプレイリストの音楽と動画、無料のネットラジオを、歌詞と字幕つきで再生します。",
+    "ko": "폴더나 재생 목록의 음악과 동영상, 무료 인터넷 라디오를 가사와 자막과 함께 재생합니다.",
+    "zh-CN": "播放文件夹或播放列表中的音乐和视频，以及免费网络电台，支持歌词和字幕。",
+    "zh-TW": "播放資料夾或播放清單中的音樂和影片，以及免費網路電台，支援歌詞和字幕。"
+  },
+  "permissions": {
+    "network": [
+      "lrclib.net",
+      "api.opensubtitles.com",
+      "www.opensubtitles.com",
+      "all.api.radio-browser.info",
+      "de1.api.radio-browser.info",
+      "de2.api.radio-browser.info",
+      "fi1.api.radio-browser.info",
+      "at1.api.radio-browser.info",
+      "musicbrainz.org",
+      "coverartarchive.org",
+      "archive.org",
+      "*.archive.org"
+    ],
+    "background": true,
+    "folders": "read",
+    "streams": true,
+    "mediakeys": true
+  },
+  "settings": [
+    {
+      "key": "crossfadeSeconds",
+      "type": "number",
+      "default": 10,
+      "label": {
+        "en": "Crossfade length in seconds (1 to 30)",
+        "fr": "Durée du fondu enchaîné en secondes (1 à 30)",
+        "zh-CN": "淡入淡出时长（秒，1 到 30）"
+      }
+    },
+    {
+      "key": "openSubtitlesKey",
+      "type": "secret",
+      "label": {
+        "en": "opensubtitles.com API key (for online subtitles)",
+        "fr": "Clé d'API opensubtitles.com (sous-titres en ligne)",
+        "zh-CN": "opensubtitles.com API 密钥（在线字幕）"
+      }
+    },
+    {
+      "key": "subtitleLanguages",
+      "type": "text",
+      "default": "auto",
+      "label": {
+        "en": "Subtitle languages, best first (auto or fr,en)",
+        "fr": "Langues des sous-titres, meilleure d'abord (auto ou fr,en)",
+        "zh-CN": "字幕语言，优先的在前（auto 或 zh-cn,en）"
+      }
+    },
+    {
+      "key": "onlineCovers",
+      "type": "switch",
+      "default": false,
+      "label": {
+        "en": "Look up missing covers online (MusicBrainz)",
+        "fr": "Chercher les pochettes manquantes (MusicBrainz)",
+        "zh-CN": "在线查找缺少的封面（MusicBrainz）"
+      }
+    },
+    {
+      "key": "countListens",
+      "type": "switch",
+      "default": false,
+      "label": {
+        "en": "Tell Radio Browser which radios I play",
+        "fr": "Dire à Radio Browser quelles radios j'écoute",
+        "zh-CN": "告诉 Radio Browser 我在听哪些电台"
+      }
+    }
+  ]
+}
