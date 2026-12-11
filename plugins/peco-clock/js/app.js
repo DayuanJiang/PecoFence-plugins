@@ -2449,7 +2449,19 @@
   }
 
   let reconcileTick = 0;
+  // 秒针调度器：hide 时整条停掉（连 setTimeout 都不再排），show 时重新按整秒对齐。
+  // 这样隐藏期间完全没有脚本活动，不会出现「后台每秒空转」的功耗。
+  let tickTimer = null;
+  function armTick() {
+    if (tickTimer || !pluginShown) return;
+    tickTimer = setTimeout(tick, 1000 - (Date.now() % 1000) + 8);
+  }
+  function stopTick() {
+    if (tickTimer) { clearTimeout(tickTimer); tickTimer = null; }
+  }
+
   function tick() {
+    tickTimer = null;
     if (cfg && pluginShown) {
       renderTime();
       // 颜色复核降为低频兜底（每 6 秒一次）：主题事件、show、visibilitychange、
@@ -2457,7 +2469,7 @@
       // 的极端情况；6 秒足够让漏掉的颜色自己恢复，又不会每秒做一次比对。隐藏时完全跳过。
       if (++reconcileTick % 6 === 0) reconcileLook();
     }
-    setTimeout(tick, 1000 - (Date.now() % 1000) + 8);
+    armTick();
   }
 
   // —— 宿主设置：只有宿主那边改过才覆盖本地 ——
@@ -2590,7 +2602,7 @@
   async function start() {
     // 主题事件可能在配置异步读取期间就到：先登记，避免启动期事件丢失。
     // 注意：事件本身不可靠（宿主 set_theme 值未变时提前 return、event() 在 live 为 None 时静默丢弃），
-    // 所以真正兜底靠 tick() 里每秒一次的 reconcileLook()，不能只依赖这里。
+    // 所以真正兜底靠 tick() 里每 6 秒一次的 reconcileLook()，不能只依赖这里。
     if (pf && typeof pf.on === "function") {
       pf.on("theme", (t) => {
         const next = t === "dark" ? "dark" : "light";
@@ -2691,6 +2703,10 @@
       });
       pf.on("show", () => {
         pluginShown = true;
+        // 恢复隐藏期间暂停的 CSS 关键帧，再把秒针调度接回来并立刻补一帧时间。
+        if (document.body) document.body.classList.remove("is-hidden");
+        armTick();
+        renderTime();
         const changed = syncHostTheme();
         if (changed) armThemeFade();
         applyLook();
@@ -2704,7 +2720,9 @@
       });
       pf.on("hide", () => {
         pluginShown = false;
+        stopTick();
         stopVisualAnimations();
+        if (document.body) document.body.classList.add("is-hidden");
       });
     }
     // WebView2 的 profile 色scheme 由宿主按栅栏设置；事件若早于页面就绪，这里还能补上。
@@ -2728,13 +2746,19 @@
     });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
+        // 页面重新可见 = 用户又能看到这个 fence，自愈式恢复（防止宿主漏发 show 导致时钟冻结）。
+        pluginShown = true;
+        if (document.body) document.body.classList.remove("is-hidden");
+        armTick();
         const changed = syncHostTheme();
         if (changed) armThemeFade();
         applyLook();
         fit();
         syncColorFx();
       } else {
+        stopTick();
         stopVisualAnimations();
+        if (document.body) document.body.classList.add("is-hidden");
       }
     });
     window.addEventListener("beforeunload", () => window.PecoStore.flushNow());
