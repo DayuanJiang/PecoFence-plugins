@@ -817,14 +817,15 @@
   let pendingNextWallpaper = false;
   let pendingToggleRotate = false; // 右键「暂停轮播」/「选来源」可能早于配置读取完成
   let pendingSelectSource = null;
-  // 已经为哪个路径弹过选图对话框。同一路径只引导授权一次，避免改别的设计项时反复弹窗。
-  let wallpaperAuthPath = "";
-  const wallpaperAuthTried = Object.create(null); // 本次会话已引导过授权的路径；同一路径不重复打断
-  const clearWallpaperAuthTried = () => Object.keys(wallpaperAuthTried).forEach((k) => delete wallpaperAuthTried[k]);
+  let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
   let folderIndex = 0;
   let rotateTimer = null;
   let rotateSec = 0;
+
+  // 插件是否在显示状态：宿主 hide 时停掉所有动画与昂贵的定时器，show 时恢复。
+  // AGENTS.md section 5：隐藏/收起的栅栏应停止动画与定时器，避免静止时持续耗电。
+  let pluginShown = true;
 
   // ===== 壁纸切换动效引擎 =====
   // 依据 PersonalSlideshow 源码分析：40 种切换归约为 4 类遮罩原语
@@ -1300,37 +1301,6 @@
   // 路径只用于比较归属，不做磁盘访问；分隔符/大小写统一，避免 D:/ 与 D:\ 判成两个目录。
   const normPath = (p) => String(p || "").replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
 
-  // 手动输入的目录没有经过用户选择，宿主会拒绝 folder.list/url。这里弹一次系统目录选择框
-  // 完成授权；若选的是输入目录本身或它的父目录，保留输入值，否则采用真正选中的目录。
-  async function authorizeWallpaper(path) {
-    if (!pf || !pf.folder || typeof pf.folder.pick !== "function") return false;
-    if (wallpaperAuthTried[path]) return false; // 取消过就不再反复打断
-    wallpaperAuthTried[path] = true;
-    let picked = "";
-    try {
-      picked = await pf.folder.pick();
-    } catch (e) {
-      return false;
-    }
-    if (typeof picked !== "string" || !picked) return false;
-    const a = normPath(picked);
-    const b = normPath(path);
-    // 选了子目录（例如输入父目录、实际选了里面的 NSFW）时也要换成子目录，
-    // 因为授权的正是这个子目录，父目录本身依然列不出来。
-    if (b.startsWith(a)) {
-      return true; // picked 是输入目录或其父级：原路径现在可读
-    }
-    cfg.wallpaper = picked;
-    cfg.wallpaperKind = "folder";
-    cfg.wallpaperPicked = true;
-    wallpaperAuthPath = picked;
-    wallpaperUrlPath = "";
-    wallpaperUrl = "";
-    wallpaperAuthTried[picked] = true;
-    save();
-    return true;
-  }
-
   // 目录穿透的保险丝：链接环、深层目录或超大图库都不能把页面卡死。
   const WP_MAX_DEPTH = 12;
   const WP_MAX_DIRS = 2000;
@@ -1389,9 +1359,10 @@
   }
 
   // 支持多壁纸文件与多文件夹混合（用 ";" 分隔）：逐条解析并递归展开目录，合并进 folderImages。
-  // allowAuth=false 用于授权流程内部重入，避免同一路径反复弹窗。
+  // 只读已授权目录：未授权（例如手填路径、换机器后授权失效）就静默跳过，绝不自动弹系统
+  // 目录选择框——授权只能由用户在右键菜单里主动选图/选文件夹时发生。
   // 右键可只用其中某一个来源：wallpaperSource>=0 时只展开该条，-1 时展开全部。
-  async function loadWallpaperList(raw, allowAuth) {
+  async function loadWallpaperList(raw) {
     folderImages = [];
     folderIndex = 0;
     const all = parseWallpaperEntries(raw);
@@ -1401,7 +1372,6 @@
     if (!entries.length) return;
     const out = [];
     const seenFiles = new Set();
-    let needAuth = "";
     for (const entry of entries) {
       if (entry.startsWith("data:") || PIC_EXT.test(entry)) {
         addWallpaperPicture(out, seenFiles, entry);
@@ -1409,20 +1379,12 @@
         try {
           await collectWallpaperPictures(entry, out, seenFiles);
         } catch (e) {
-          // 记下第一个未授权目录。多路径时即使别的目录已有图，也要引导一次，
-          // 否则那条手动输入的目录会一直静默失效；wallpaperAuthTried 保证不重复弹窗。
-          if (!needAuth) needAuth = entry;
+          // 未授权目录静默跳过：多路径里其它可用来源照常轮播。
+          // 需要访问该目录时，请用户在右键菜单里主动选一次图片/文件夹完成授权。
         }
       }
     }
     folderImages = out;
-    if (needAuth && allowAuth !== false) {
-      const ok = await authorizeWallpaper(needAuth);
-      if (ok) {
-        await loadWallpaperList(cfg.wallpaper, false);
-        // 若授权时改用了选中的目录，cfg.wallpaper 已经更新；外层 applyAll() 会按新值刷新。
-      }
-    }
   }
 
   // 轮播定时器：只要解析出的图片数量 >= 2 就生效，参数没变不重置倒计时。
@@ -1468,7 +1430,6 @@
     wallpaperUrlPath = "";
     wallpaperUrl = "";
     wallpaperAuthPath = "";
-    clearWallpaperAuthTried();
     save();
     await applyWallpaper();
   }
@@ -1605,7 +1566,6 @@
       const picked = await pf.folder.pick();
       if (typeof picked !== "string" || !picked) return; // 取消对话框
       const norm = normPath(picked);
-      wallpaperAuthTried[norm] = true; // folder.pick 已授权整棵目录
       const entries = parseWallpaperEntries(cfg.wallpaper);
       // 已存在（按归一化路径比较）则不重复添加，但仍切到那条来源。
       let idx = entries.findIndex((e) => normPath(e) === norm);
@@ -1680,6 +1640,8 @@
     }
     motionStamp = stamp;
     renderWeather();
+    // 设置变更走这里：强制重排一次（清掉 fit 的指纹守卫），保证任何影响布局的设置立即生效。
+    lastFitStamp = "";
     fit();
     renderPunchMask();
   }
@@ -1708,10 +1670,12 @@
   }
 
   function schedulePunchAnim(ms) {
-    if (!cfg || (cfg.look && cfg.look.textTone) !== "transparent") return;
+    // 隐藏时不排动画：栅栏收起后没有必要继续逐帧重绘 canvas。
+    if (!pluginShown || !cfg || (cfg.look && cfg.look.textTone) !== "transparent") return;
     punchAnimUntil = Math.max(punchAnimUntil, performance.now() + ms);
     if (punchAnimRAF) return;
     const step = (now) => {
+      if (!pluginShown) { punchAnimRAF = null; return; }
       renderPunchMask();
       if (now < punchAnimUntil && cfg && cfg.look && cfg.look.textTone === "transparent") {
         punchAnimRAF = requestAnimationFrame(step);
@@ -1721,6 +1685,23 @@
       }
     };
     punchAnimRAF = requestAnimationFrame(step);
+  }
+
+  // 宿主 hide 时停掉所有纯视觉动画（AGENTS.md section 5）：镂空遮罩逐帧重绘、
+  // 数字形变/翻牌 rAF、随机换色定时器、主题过渡定时器。CSS 关键帧动画随页面不可见
+  // 由浏览器自动节流，这里负责 JS 驱动的那些。show 时由 applyAll/syncColorFx 重建。
+  function stopVisualAnimations() {
+    if (punchAnimRAF) { cancelAnimationFrame(punchAnimRAF); punchAnimRAF = null; }
+    punchAnimUntil = 0;
+    for (const slot of digitSlots) {
+      if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
+      if (slot._glyphRAF) { cancelAnimationFrame(slot._glyphRAF); slot._glyphRAF = null; }
+      if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
+    }
+    if (fxTimer) { clearInterval(fxTimer); fxTimer = null; }
+    if (themeFadeTimer) { clearTimeout(themeFadeTimer); themeFadeTimer = null; }
+    if (document.body) document.body.classList.remove("theme-transition");
+    themeFadeArmedAt = 0;
   }
 
   function punchRoundedRect(ctx, x, y, w, h, r) {
@@ -1858,9 +1839,24 @@
   const INFO_RATIO = 0.28;
   const INFO_MIN_PX = 9;
 
+  let lastFitStamp = "";
   function fit() {
     if (!cfg) return;
     if (stage.clientWidth < 4 || stage.clientHeight < 4) return;
+
+    // 指纹守卫：fit() 是一段 16 次迭代读 DOM 的重排，天气每 30 分钟刷新、普通 tick 都会
+    // 间接触发它。只要影响排版的输入都没变（容器尺寸、时间字符、信息行文本、字号/排版
+    // 设置），就直接跳过，避免静止时反复重排。任何输入变化都会改指纹，正常重排照旧。
+    const stamp = [
+      stage.clientWidth, stage.clientHeight, timeEl.textContent,
+      wxCond.textContent, wxTemp.textContent, wxCity.textContent,
+      wxFeels.textContent, wxHumid.textContent, wxRange.textContent,
+      lunarEl.textContent, periodEl.textContent,
+      cfg.timeSize, cfg.look.wallpaperFit, cfg.look.font,
+      parseInfo().side, parseInfo().rows, parseInfo().order, parseInfo().badge,
+    ].join("|");
+    if (stamp === lastFitStamp) return;
+    lastFitStamp = stamp;
 
     const measurePad = () => {
       // 内边距每次都重新读：bar 样式会按字号在底部留进度条的位置，
@@ -2402,7 +2398,8 @@
     else if (lv.period === 2) periodEl.textContent = h < 12 ? "上午" : "下午";
     else if (lv.period === 3) periodEl.textContent = periodOf(h);
     else periodEl.textContent = "";
-    renderPunchMask();
+    // 不再每秒重绘镂空遮罩：数字变化由 setDigit → schedulePunchAnim 逐帧处理，
+    // 尺寸变化由 fit() 处理，结构/设置变化由 applyAll() 处理。静止时零 canvas 开销。
   }
 
   // —— 天气 ——
@@ -2451,12 +2448,14 @@
     });
   }
 
+  let reconcileTick = 0;
   function tick() {
-    if (cfg) {
+    if (cfg && pluginShown) {
       renderTime();
-      // 每秒复核一次颜色状态：宿主主题事件可能整条丢失（见 reconcileLook 注释），
-      // 不能等鼠标移上来 / 点一下才把颜色救回来。
-      reconcileLook();
+      // 颜色复核降为低频兜底（每 6 秒一次）：主题事件、show、visibilitychange、
+      // focus、matchMedia 都已直接驱动 applyLook()。这里只防宿主把 theme 事件整条吞掉
+      // 的极端情况；6 秒足够让漏掉的颜色自己恢复，又不会每秒做一次比对。隐藏时完全跳过。
+      if (++reconcileTick % 6 === 0) reconcileLook();
     }
     setTimeout(tick, 1000 - (Date.now() % 1000) + 8);
   }
@@ -2505,7 +2504,6 @@
         if (value === seen[key]) continue;
         seen[key] = value;
         wallpaperAuthPath = "";
-        clearWallpaperAuthTried(); // 换了路径就允许再引导一次授权
         set("wallpaperKind", "file");
         set("wallpaperPicked", false);
         set("wallpaperSource", -1); // 设置页改了路径，旧的来源选择作废
@@ -2692,11 +2690,21 @@
         }
       });
       pf.on("show", () => {
+        pluginShown = true;
         const changed = syncHostTheme();
         if (changed) armThemeFade();
         applyLook();
         fit();
+        // hide 时停掉了「随机换色」定时器与镂空动画，这里恢复。
+        syncColorFx();
+        if (cfg && cfg.look && cfg.look.textTone === "transparent" && document.body.clientWidth > 4) {
+          renderPunchMask();
+        }
         weather.refresh(false);
+      });
+      pf.on("hide", () => {
+        pluginShown = false;
+        stopVisualAnimations();
       });
     }
     // WebView2 的 profile 色scheme 由宿主按栅栏设置；事件若早于页面就绪，这里还能补上。
@@ -2724,6 +2732,9 @@
         if (changed) armThemeFade();
         applyLook();
         fit();
+        syncColorFx();
+      } else {
+        stopVisualAnimations();
       }
     });
     window.addEventListener("beforeunload", () => window.PecoStore.flushNow());
