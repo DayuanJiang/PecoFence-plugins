@@ -88,7 +88,7 @@
   };
 
   // The keyboard's media keys (play/pause, next, previous, stop) are the player's from the moment
-  // it plays until it stops (PecoFence 0.5.5 and later; an older one has no pf.mediakeys).
+  // it plays until it stops (PecoFence 0.5.6 and later; an older one has no pf.mediakeys).
   let keysHeld = false;
   function holdKeys(on) {
     if (keysHeld === on || typeof pf.mediakeys !== 'function') return;

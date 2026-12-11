@@ -59,13 +59,27 @@
   }
 
   // The radios the player can play: an http(s) address, MP3 or AAC, not an HLS playlist, found alive.
+  // PecoFence 0.5.6 refuses at once a stream whose address is this computer or the local network
+  // (localhost, a name without a dot or under .local, a private IP address): the list leaves it out.
+  function isLocalAddress(url) {
+    let host;
+    try { host = new URL(url).hostname.toLowerCase().replace(/^\[|\]$/g, ''); } catch (e) { return true; }
+    if (host === 'localhost' || host.endsWith('.local') || !host.includes('.') && !host.includes(':')) return true;
+    if (host.includes(':')) return host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host);
+    const ip = host.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+    if (!ip) return false;
+    const a = Number(ip[1]), b = Number(ip[2]);
+    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127) || a === 0;
+  }
+
   function stations(data) {
     const found = [];
     for (const s of data) {
       const url = String(s.url_resolved || s.url || '').trim();
       const codec = String(s.codec || '').trim().toUpperCase();
       const name = String(s.name || '').trim();
-      if (!name || !/^https?:\/\//i.test(url) || !CODECS.includes(codec)) continue;
+      if (!name || !/^https?:\/\//i.test(url) || !CODECS.includes(codec) || isLocalAddress(url)) continue;
       if (Number(s.hls) !== 0 || Number(s.lastcheckok) !== 1) continue;
       found.push({
         uuid: String(s.stationuuid || ''), name, url, country: String(s.country || ''),

@@ -4,7 +4,7 @@ Plays the music and the videos of a folder (sub-folders included) or of a playli
 free internet radios. It is the Media Player of the PecoFence script fences (pull request #221 of
 PecoFence), made a web plugin.
 
-It needs PecoFence 0.5.5 or later: it plays files with `pf.folder.url`, radios with the `streams`
+It needs PecoFence 0.5.6 or later: it plays files with `pf.folder.url`, radios with the `streams`
 permission and takes the media keys with `mediakeys`, all new in that version.
 
 ## What it does
