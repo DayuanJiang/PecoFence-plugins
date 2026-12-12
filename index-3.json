@@ -1,0 +1,4629 @@
+{
+ "format": 1,
+ "serial": 68,
+ "commit": "a98382bc5d96b1e62e9264fe27d4cc29351f4f29",
+ "plugins": [
+  {
+   "id": "calculator",
+   "version": "1.0.0",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Calculator",
+    "zh-CN": "计算器",
+    "zh-TW": "計算機",
+    "ja": "電卓",
+    "ko": "계산기",
+    "de": "Rechner",
+    "fr": "Calculatrice",
+    "es": "Calculadora",
+    "pt-BR": "Calculadora",
+    "ru": "Калькулятор",
+    "it": "Calcolatrice"
+   },
+   "description": {
+    "en": "Inline desktop expression calculator with safe math parsing, ans reuse, per-fence history, and one-click result copy. Offline.",
+    "zh-CN": "桌面行内算式计算器，支持安全数学解析、ans 续算、每栅栏历史记录和一键复制结果。完全离线。",
+    "zh-TW": "桌面行內算式計算機，支援安全數學解析、ans 續算、每柵欄歷史記錄與一鍵複製結果。完全離線。",
+    "ja": "安全な数式解析、ans 再利用、フェンス別履歴、ワンクリック結果コピーを備えたオフライン電卓。",
+    "ko": "안전한 수식 해석, ans 재사용, 펜스별 기록, 원클릭 결과 복사를 지원하는 오프라인 계산기입니다.",
+    "de": "Inline-Desktop-Rechner mit sicherem Formelparser, ans-Wiederverwendung, Verlauf pro Bereich und Kopieren per Klick. Offline.",
+    "fr": "Calculatrice d'expressions en ligne sur le bureau avec analyseur sûr, réutilisation de ans, historique par groupe et copie en un clic. Hors ligne.",
+    "es": "Calculadora de expresiones en el escritorio con analizador seguro, reutilización de ans, historial por grupo y copia en un clic. Sin conexión.",
+    "pt-BR": "Calculadora de expressões na área de trabalho com parser seguro, reutilização de ans, histórico por grupo e cópia em um clique. Offline.",
+    "ru": "Настольный калькулятор выражений с безопасным разбором, повторным использованием ans, историей для каждой области и копированием в один клик. Офлайн.",
+    "it": "Calcolatrice di espressioni sul desktop con parser sicuro, riutilizzo di ans, cronologia per riquadro e copia con un clic. Offline."
+   },
+   "author": "snowyukitty",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "clipboard": "write"
+   },
+   "settings": [
+    {
+     "key": "angleUnit",
+     "type": "choice",
+     "label": {
+      "en": "Angle unit",
+      "zh-CN": "角度单位",
+      "zh-TW": "角度單位",
+      "ja": "角度の単位",
+      "ko": "각도 단위",
+      "de": "Winkeleinheit",
+      "fr": "Unité d'angle",
+      "es": "Unidad de ángulo",
+      "pt-BR": "Unidade de ângulo",
+      "ru": "Единица углов",
+      "it": "Unità angolare"
+     },
+     "options": [
+      {
+       "value": "deg",
+       "label": {
+        "en": "Degrees (DEG)",
+        "zh-CN": "角度（DEG）",
+        "zh-TW": "角度（DEG）",
+        "ja": "度 (DEG)",
+        "ko": "도 (DEG)",
+        "de": "Grad (DEG)",
+        "fr": "Degrés (DEG)",
+        "es": "Grados (DEG)",
+        "pt-BR": "Graus (DEG)",
+        "ru": "Градусы (DEG)",
+        "it": "Gradi (DEG)"
+       }
+      },
+      {
+       "value": "rad",
+       "label": {
+        "en": "Radians (RAD)",
+        "zh-CN": "弧度（RAD）",
+        "zh-TW": "弧度（RAD）",
+        "ja": "ラジアン (RAD)",
+        "ko": "라디안 (RAD)",
+        "de": "Radiant (RAD)",
+        "fr": "Radians (RAD)",
+        "es": "Radianes (RAD)",
+        "pt-BR": "Radianos (RAD)",
+        "ru": "Радианы (RAD)",
+        "it": "Radianti (RAD)"
+       }
+      }
+     ],
+     "default": "deg"
+    },
+    {
+     "key": "showCaption",
+     "type": "switch",
+     "label": {
+      "en": "Show last result when rolled up",
+      "zh-CN": "收起时显示上次结果",
+      "zh-TW": "收合時顯示上次結果",
+      "ja": "折りたたみ時に最後の結果を表示",
+      "ko": "접었을 때 마지막 결과 표시",
+      "de": "Letztes Ergebnis im eingeklappten Zustand anzeigen",
+      "fr": "Afficher le dernier résultat en position repliée",
+      "es": "Mostrar el último resultado al plegar",
+      "pt-BR": "Mostrar o último resultado ao recolher",
+      "ru": "Показывать последний результат в свёрнутом виде",
+      "it": "Mostra l'ultimo risultato quando è arrotolato"
+     },
+     "default": false
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 3750,
+     "sha256": "9876aa550179da2cfe6889c42d4606dd709e8614f77cbd03aea910457fbd1484"
+    },
+    {
+     "name": "main.js",
+     "size": 44007,
+     "sha256": "c2dc1e5755427ffb4d1e44f7a1d4b8f9d55dd3c2c262adec64b2850c6dc322d3"
+    },
+    {
+     "name": "plugin.json",
+     "size": 4566,
+     "sha256": "f9edb52391b35f011e062644c89b90f2e9f70f4fae966456a2a634868f29efec"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 188030,
+     "sha256": "f882f106e66c36734e7a850098f410d7d2a9514e8ff507ec0822c038f31481ae"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 186341,
+     "sha256": "9016104baf52a9fe3471def46af5e4d646b0e60e9fc2c278cd58341d6a639d19"
+    }
+   }
+  },
+  {
+   "id": "calendar",
+   "version": "1.0.1",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Calendar",
+    "zh-CN": "月历",
+    "zh-TW": "月曆",
+    "ja": "カレンダー",
+    "ko": "달력",
+    "de": "Kalender",
+    "fr": "Calendrier",
+    "es": "Calendario",
+    "pt-BR": "Calendário",
+    "ru": "Календарь",
+    "it": "Calendario"
+   },
+   "description": {
+    "en": "Browse months, see today at a glance, and optionally show ISO week numbers and the rolled-up date. Works offline with no permissions.",
+    "zh-CN": "浏览月份，一眼找到今天，并可选择显示 ISO 周数和收起标题栏日期。完全离线，无需任何权限。",
+    "zh-TW": "瀏覽月份，一眼找到今天，並可選擇顯示 ISO 週次與收合標題列日期。完全離線，無需任何權限。",
+    "ja": "月を切り替え、今日の日付や ISO 週番号、折りたたみタイトルバーの日付を確認できます。オフライン動作、権限不要。",
+    "ko": "월을 넘겨 보며 오늘 날짜, ISO 주차, 접힌 제목 표시줄 날짜를 확인할 수 있습니다. 오프라인 작동, 권한 불필요.",
+    "de": "Monate durchblättern, heute auf einen Blick sehen und optional ISO-Kalenderwochen sowie das Datum in der Titelleiste anzeigen. Offline und ohne Berechtigungen.",
+    "fr": "Parcourez les mois, repérez la date du jour et affichez en option les numéros de semaine ISO et la date en titre replié. Hors ligne et sans autorisation.",
+    "es": "Navega por los meses, consulta la fecha de hoy y muestra opcionalmente las semanas ISO y la fecha en el título plegado. Sin conexión y sin permisos.",
+    "pt-BR": "Navegue pelos meses, veja a data de hoje e exiba opcionalmente as semanas ISO e a data na barra recolhida. Offline e sem permissões.",
+    "ru": "Листайте месяцы, смотрите сегодняшнюю дату и при желании включайте номера недель ISO и дату в свёрнутом заголовке. Офлайн и без разрешений.",
+    "it": "Sfoglia i mesi, trova la data di oggi e mostra facoltativamente i numeri delle settimane ISO e la data nel titolo arrotolato. Offline e senza permessi."
+   },
+   "author": "snowyukitty",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "settings": [
+    {
+     "key": "weekStart",
+     "type": "choice",
+     "label": {
+      "en": "First day of week",
+      "zh-CN": "每周第一天",
+      "zh-TW": "每週第一天",
+      "ja": "週の始まり",
+      "ko": "한 주의 시작",
+      "de": "Erster Wochentag",
+      "fr": "Premier jour de la semaine",
+      "es": "Primer día de la semana",
+      "pt-BR": "Primeiro dia da semana",
+      "ru": "Первый день недели",
+      "it": "Primo giorno della settimana"
+     },
+     "options": [
+      {
+       "value": "monday",
+       "label": {
+        "en": "Monday",
+        "zh-CN": "星期一",
+        "zh-TW": "星期一",
+        "ja": "月曜日",
+        "ko": "월요일",
+        "de": "Montag",
+        "fr": "Lundi",
+        "es": "Lunes",
+        "pt-BR": "Segunda-feira",
+        "ru": "Понедельник",
+        "it": "Lunedì"
+       }
+      },
+      {
+       "value": "sunday",
+       "label": {
+        "en": "Sunday",
+        "zh-CN": "星期日",
+        "zh-TW": "星期日",
+        "ja": "日曜日",
+        "ko": "일요일",
+        "de": "Sonntag",
+        "fr": "Dimanche",
+        "es": "Domingo",
+        "pt-BR": "Domingo",
+        "ru": "Воскресенье",
+        "it": "Domenica"
+       }
+      }
+     ],
+     "default": "monday"
+    },
+    {
+     "key": "showWeekNumbers",
+     "type": "switch",
+     "label": {
+      "en": "Show ISO week numbers",
+      "zh-CN": "显示 ISO 周数",
+      "zh-TW": "顯示 ISO 週次",
+      "ja": "ISO 週番号を表示",
+      "ko": "ISO 주차 표시",
+      "de": "ISO-Kalenderwochen anzeigen",
+      "fr": "Afficher les numéros de semaine ISO",
+      "es": "Mostrar números de semana ISO",
+      "pt-BR": "Mostrar número da semana ISO",
+      "ru": "Показывать номера недель ISO",
+      "it": "Mostra i numeri delle settimane ISO"
+     },
+     "default": false
+    },
+    {
+     "key": "showCaption",
+     "type": "switch",
+     "label": {
+      "en": "Show today's date when rolled up",
+      "zh-CN": "收起时显示今日日期",
+      "zh-TW": "收合時顯示今日日期",
+      "ja": "折りたたみ時に今日の日付を表示",
+      "ko": "접었을 때 오늘 날짜 표시",
+      "de": "Heutiges Datum im eingeklappten Zustand anzeigen",
+      "fr": "Afficher la date du jour en position repliée",
+      "es": "Mostrar la fecha de hoy al plegar",
+      "pt-BR": "Mostrar a data de hoje ao recolher",
+      "ru": "Показывать сегодняшнюю дату в свёрнутом виде",
+      "it": "Mostra la data di oggi quando è arrotolato"
+     },
+     "default": true
+    },
+    {
+     "key": "largeGridText",
+     "type": "switch",
+     "label": {
+      "en": "Larger calendar text",
+      "zh-CN": "加大月历字号",
+      "zh-TW": "放大月曆文字",
+      "ja": "カレンダーの文字を大きくする",
+      "ko": "달력 글자 크게",
+      "de": "Größere Kalenderschrift",
+      "fr": "Agrandir le texte du calendrier",
+      "es": "Aumentar el texto del calendario",
+      "pt-BR": "Aumentar o texto do calendário",
+      "ru": "Увеличить текст календаря",
+      "it": "Ingrandisci il testo del calendario"
+     },
+     "default": false
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 3237,
+     "sha256": "d04b75d4b5516c93050fa652e57bbef2463c06bbc7e042ab11e5fbc664d81668"
+    },
+    {
+     "name": "main.js",
+     "size": 17814,
+     "sha256": "24b214f1c4783dd1eb688dcb85b35c9c7e01cfd783df07384f8fa35bd9ff8bec"
+    },
+    {
+     "name": "plugin.json",
+     "size": 5826,
+     "sha256": "ba978fd6bdacdb7d7cb1a63946f198e3628053380b9e1128c286f61172fe2cf6"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 200163,
+     "sha256": "5eae8ed0d741b850be6a1b961647ef99fa776594ce0b3236df92bbc315ae714c"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 198077,
+     "sha256": "612190f579437e07f0768ae5ba0014871cb4b33621f57eca0c9c2e1b86ccf95f"
+    }
+   }
+  },
+  {
+   "id": "clipboard-history",
+   "version": "1.0.0",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Clipboard history",
+    "zh-CN": "剪贴板历史",
+    "zh-TW": "剪貼簿歷程記錄",
+    "ja": "クリップボードの履歴",
+    "ko": "클립보드 기록",
+    "de": "Zwischenablage-Verlauf",
+    "fr": "Historique du presse-papiers",
+    "es": "Historial del portapapeles",
+    "pt-BR": "Histórico da área de transferência",
+    "ru": "Журнал буфера обмена",
+    "it": "Cronologia degli appunti"
+   },
+   "description": {
+    "en": "What you copy (texts, files and pictures), newest first. Click to copy again, pin what you want to keep, blur it all while you stream.",
+    "zh-CN": "复制过的文字、文件和图片，最新的在上面。点一下再次复制，固定想留下的，直播时可以全部模糊。",
+    "zh-TW": "複製過的文字、檔案和圖片，最新的在上面。點一下再次複製，固定想留下的，直播時可以全部模糊。",
+    "ja": "コピーした文字、ファイル、画像を新しい順に表示します。クリックで再コピー、残したいものはピン留め、配信中はすべてぼかせます。",
+    "ko": "복사한 텍스트, 파일, 이미지를 최신순으로 보여 줍니다. 클릭하면 다시 복사하고, 남길 것은 고정하고, 방송 중에는 모두 흐리게 할 수 있습니다.",
+    "de": "Was Sie kopieren (Texte, Dateien, Bilder), das Neueste oben. Klicken kopiert erneut, Anheften behält es, beim Streamen alles unscharf.",
+    "fr": "Ce que vous copiez (textes, fichiers, images), le plus récent en haut. Un clic recopie, épinglez ce qui doit rester, floutez tout pendant un direct.",
+    "es": "Lo que copia (textos, archivos e imágenes), lo más reciente arriba. Un clic lo copia de nuevo, ancle lo que quiera guardar, desenfoque todo al emitir.",
+    "pt-BR": "O que você copia (textos, arquivos e imagens), o mais recente em cima. Um clique copia de novo, fixe o que quiser guardar, desfoque tudo ao transmitir.",
+    "ru": "Всё, что вы копируете (текст, файлы, изображения), новое сверху. Щелчок копирует снова, закрепите нужное, размойте всё во время трансляции.",
+    "it": "Ciò che copi (testi, file e immagini), il più recente in alto. Un clic lo ricopia, fissa ciò che vuoi tenere, sfoca tutto durante una diretta."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "clipboard": "readwrite",
+    "background": true
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 4515,
+     "sha256": "9b30096ed5fbe6bcf413416c34c9174902b9739ffab636d656c7b148aa3abc39"
+    },
+    {
+     "name": "main.js",
+     "size": 24714,
+     "sha256": "c533eb8b9303ee6d7c02b668ad30ffd53b7d3b642b13a0ef4d492ae7a4b899ce"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2598,
+     "sha256": "b92ba03ebcb3fa4940574bf3e582256f62b9dea2476eea37ff69a387e10031e1"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 198378,
+     "sha256": "21c40b4c3b4da920999d309c7e32f4230623386ab84e3ec957b726a8aa56df62"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 194685,
+     "sha256": "f4f94af8c92c3809b7eb91e317d16e41ee60bfc7389359d8caee5faac769c60b"
+    }
+   }
+  },
+  {
+   "id": "clock",
+   "version": "1.0.1",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Clock",
+    "zh-CN": "时钟",
+    "zh-TW": "時鐘",
+    "ja": "時計",
+    "ko": "시계",
+    "de": "Uhr",
+    "fr": "Horloge",
+    "es": "Reloj",
+    "pt-BR": "Relógio",
+    "ru": "Часы",
+    "it": "Orologio"
+   },
+   "description": {
+    "en": "The time and the date in your Windows format, scaled with the fence.",
+    "zh-CN": "按 Windows 的格式显示时间和日期，字号随栅栏大小变化。",
+    "zh-TW": "按 Windows 的格式顯示時間和日期，字級隨圍欄大小變化。",
+    "ja": "Windows の形式で時刻と日付を表示します。文字の大きさはフェンスに合わせて変わります。",
+    "ko": "Windows 형식으로 시간과 날짜를 표시하며, 글자 크기는 펜스 크기에 맞춰 바뀝니다.",
+    "de": "Uhrzeit und Datum im Format von Windows, so groß wie der Bereich.",
+    "fr": "L'heure et la date au format de Windows, à la taille du groupe.",
+    "es": "La hora y la fecha en el formato de Windows, al tamaño del grupo.",
+    "pt-BR": "A hora e a data no formato do Windows, do tamanho do grupo.",
+    "ru": "Время и дата в формате Windows, размер текста меняется вместе с областью.",
+    "it": "L'ora e la data nel formato di Windows, grandi quanto il riquadro."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "settings": [
+    {
+     "key": "seconds",
+     "type": "switch",
+     "label": {
+      "en": "Show seconds",
+      "zh-CN": "显示秒",
+      "zh-TW": "顯示秒",
+      "ja": "秒を表示",
+      "ko": "초 표시",
+      "de": "Sekunden anzeigen",
+      "fr": "Afficher les secondes",
+      "es": "Mostrar segundos",
+      "pt-BR": "Mostrar segundos",
+      "ru": "Показывать секунды",
+      "it": "Mostra i secondi"
+     },
+     "default": false
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1118,
+     "sha256": "185a2be90df490bdb885408c05372f2133dddded53efafe9c8a56f9844a9b68e"
+    },
+    {
+     "name": "main.js",
+     "size": 1238,
+     "sha256": "8cc110e94a0b23c7bdfb58e0da1ff6cc98c43fd98669be618cc1aebb2c633b78"
+    },
+    {
+     "name": "plugin.json",
+     "size": 1887,
+     "sha256": "b7b6baa434c7c4834209dfa1195cd2f4c39c4137a6d59aaa7cf5bd45fcaf2b92"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 183214,
+     "sha256": "e52a4accab1b066bb6430932a4519c935ff282ce7d722e5cf0613c8f0f5616b8"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 180009,
+     "sha256": "6e20d44d178d69c06c6e4bebd6bc26f54a74eee15c6baa4b864adff384cacd60"
+    }
+   }
+  },
+  {
+   "id": "countdown",
+   "version": "2.1.0",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Countdown",
+    "zh-CN": "倒数日",
+    "zh-TW": "倒數日",
+    "ja": "カウントダウン",
+    "ko": "카운트다운",
+    "de": "Countdown",
+    "fr": "Compte à rebours",
+    "es": "Cuenta atrás",
+    "pt-BR": "Contagem regressiva",
+    "ru": "Обратный отсчёт",
+    "it": "Conto alla rovescia"
+   },
+   "description": {
+    "en": "Days left until the dates you choose, nearest first.",
+    "zh-CN": "离你选的日子还有几天，最近的在最上面。",
+    "zh-TW": "離你選的日子還有幾天，最近的在最上面。",
+    "ja": "選んだ日まであと何日か、近い順に表示します。",
+    "ko": "고른 날까지 며칠 남았는지 가까운 순서로 보여 줍니다.",
+    "de": "Wie viele Tage es noch bis zu den gewählten Daten sind, das nächste zuerst.",
+    "fr": "Les jours qui restent avant les dates choisies, la plus proche en premier.",
+    "es": "Los días que faltan para las fechas que elija, la más cercana primero.",
+    "pt-BR": "Os dias que faltam para as datas que você escolher, a mais próxima primeiro.",
+    "ru": "Сколько дней осталось до выбранных дат, ближайшая сверху.",
+    "it": "I giorni che mancano alle date scelte, la più vicina per prima."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "settings": [
+    {
+     "key": "dates",
+     "type": "text",
+     "label": {
+      "en": "Dates (2026-12-25 Christmas; 01-01 New Year; 25 Payday)",
+      "zh-CN": "日期（2026-12-25 圣诞节；01-01 元旦；25 发工资）",
+      "zh-TW": "日期（2026-12-25 聖誕節；01-01 元旦；25 發薪日）",
+      "ja": "日付（2026-12-25 クリスマス；01-01 元日；25 給料日）",
+      "ko": "날짜 (2026-12-25 크리스마스; 01-01 새해; 25 월급날)",
+      "de": "Daten (2026-12-25 Weihnachten; 01-01 Neujahr; 25 Zahltag)",
+      "fr": "Dates (2026-12-25 Noël; 01-01 Nouvel An; 25 Paie)",
+      "es": "Fechas (2026-12-25 Navidad; 01-01 Año Nuevo; 25 Día de pago)",
+      "pt-BR": "Datas (2026-12-25 Natal; 01-01 Ano-Novo; 25 Pagamento)",
+      "ru": "Даты (2026-12-25 Рождество; 01-01 Новый год; 25 Зарплата)",
+      "it": "Date (2026-12-25 Natale; 01-01 Capodanno; 25 Stipendio)"
+     },
+     "default": "12-25 Christmas; 01-01 New Year"
+    },
+    {
+     "key": "past",
+     "type": "switch",
+     "label": {
+      "en": "Show dates that have passed",
+      "zh-CN": "显示已经过去的日子",
+      "zh-TW": "顯示已經過去的日子",
+      "ja": "過ぎた日も表示",
+      "ko": "지난 날짜도 표시",
+      "de": "Vergangene Daten anzeigen",
+      "fr": "Afficher les dates passées",
+      "es": "Mostrar las fechas pasadas",
+      "pt-BR": "Mostrar as datas que já passaram",
+      "ru": "Показывать прошедшие даты",
+      "it": "Mostra le date passate"
+     },
+     "default": true
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1148,
+     "sha256": "f192d5633f6fd9c6a2dc885e1903d8cdef772cbc29a3b2851658358ad25985b7"
+    },
+    {
+     "name": "main.js",
+     "size": 7050,
+     "sha256": "15eaed2aa3df061aa74904715de77e5dad5bc509b34f3b62872f46f772aaf330"
+    },
+    {
+     "name": "plugin.json",
+     "size": 3115,
+     "sha256": "b4a76864c66a6d4b5da1d17ea3d4f889cfb2eeb92c89769011abb5401167c561"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 183907,
+     "sha256": "22982fd600e0fdcfd865266b8e815b7f75189e870a1277a192ba53957d1dc044"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 177072,
+     "sha256": "b6bd4f781fcecd84599fedd42f579143e9d8a6d9aaa8b3ef09e28d0324a60e82"
+    }
+   }
+  },
+  {
+   "id": "daily-log",
+   "version": "1.0.0",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Daily log",
+    "zh-CN": "每日记录",
+    "zh-TW": "每日記錄",
+    "ja": "毎日の記録",
+    "ko": "하루 기록",
+    "de": "Tagesprotokoll",
+    "fr": "Journal du jour",
+    "es": "Registro diario",
+    "pt-BR": "Registro diário",
+    "ru": "Дневник",
+    "it": "Diario giornaliero"
+   },
+   "description": {
+    "en": "Write a line, press Ctrl+Enter: it goes into today's Markdown file in a folder you pick, with the time.",
+    "zh-CN": "写一句话，按 Ctrl+Enter，它就带着时间记进你选的文件夹里当天的 Markdown 文件。",
+    "zh-TW": "寫一句話，按 Ctrl+Enter，它就帶著時間記進你選的資料夾裡當天的 Markdown 檔案。",
+    "ja": "一行書いて Ctrl+Enter を押すと、時刻と一緒に、選んだフォルダーにある今日の Markdown ファイルに記録されます。",
+    "ko": "한 줄을 쓰고 Ctrl+Enter를 누르면 시간과 함께, 고른 폴더에 있는 오늘의 Markdown 파일에 기록됩니다.",
+    "de": "Eine Zeile schreiben, Strg+Eingabe drücken: Sie kommt mit der Uhrzeit in die heutige Markdown-Datei in einem Ordner Ihrer Wahl.",
+    "fr": "Écrivez une ligne et appuyez sur Ctrl+Entrée : elle va, avec l'heure, dans le fichier Markdown du jour d'un dossier que vous choisissez.",
+    "es": "Escribe una línea y pulsa Ctrl+Intro: va, con la hora, al archivo Markdown de hoy en una carpeta que eliges.",
+    "pt-BR": "Escreva uma linha e pressione Ctrl+Enter: ela vai, com a hora, para o arquivo Markdown de hoje numa pasta que você escolhe.",
+    "ru": "Напишите строку и нажмите Ctrl+Enter: она попадёт вместе со временем в сегодняшний файл Markdown в выбранной папке.",
+    "it": "Scrivi una riga e premi Ctrl+Invio: finisce, con l'ora, nel file Markdown di oggi in una cartella che scegli."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "folders": "readwrite"
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1482,
+     "sha256": "7362f8150696e7d2d4973972e2804abba807082d79e2b019c496f4fb2fbae4ac"
+    },
+    {
+     "name": "main.js",
+     "size": 7159,
+     "sha256": "d1b9618c212181de93c64807df695039e17db346a6b00e518389bbc60ac37587"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2054,
+     "sha256": "f368b7e109328ff44542f809643f56e42a2b959a4ba07d6d346c1c86eb517253"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 202460,
+     "sha256": "6fdd1bf536c4f06adca9612a19f552b693e07cd6ecb6534768d09640ed4a8fe5"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 196599,
+     "sha256": "31d51cb4f11dab303d91cd6d7b8bcfe4758c90897bd0179301eb89fefb491d5c"
+    }
+   }
+  },
+  {
+   "id": "emoji-picker",
+   "version": "1.0.0",
+   "api": 1,
+   "layer": "web",
+   "name": {
+    "en": "Emoji Picker",
+    "zh-CN": "表情符号选择器",
+    "zh-TW": "表情符號選擇器",
+    "ja": "絵文字ピッカー",
+    "ko": "이모지 선택기",
+    "de": "Emoji-Auswahl",
+    "fr": "Sélecteur d'émojis",
+    "es": "Selector de emojis",
+    "pt-BR": "Seletor de emojis",
+    "ru": "Выбор эмодзи",
+    "it": "Selettore di emoji"
+   },
+   "description": {
+    "en": "Every emoji your Windows draws, with search, categories, recent and favorites. Click one to copy it.",
+    "zh-CN": "Windows 能显示的全部表情符号，可搜索、分类，并有最近使用和收藏。点一下即可复制。",
+    "zh-TW": "Windows 能顯示的全部表情符號，可搜尋、分類，並有最近使用和我的最愛。點一下即可複製。",
+    "ja": "Windows が表示できるすべての絵文字を、検索・カテゴリ・最近使った絵文字・お気に入り付きで表示します。クリックでコピーします。",
+    "ko": "Windows가 표시하는 모든 이모지를 검색, 카테고리, 최근 사용, 즐겨찾기와 함께 보여 줍니다. 누르면 복사됩니다.",
+    "de": "Alle Emojis, die dein Windows darstellt, mit Suche, Kategorien, Zuletzt und Favoriten. Ein Klick kopiert.",
+    "fr": "Tous les émojis dessinés par votre Windows, avec recherche, catégories, récents et favoris. Un clic les copie.",
+    "es": "Todos los emojis que dibuja tu Windows, con búsqueda, categorías, recientes y favoritos. Un clic los copia.",
+    "pt-BR": "Todos os emojis que o seu Windows desenha, com busca, categorias, recentes e favoritos. Um clique copia.",
+    "ru": "Все эмодзи, которые рисует ваш Windows: поиск, категории, недавние и избранное. Нажатие копирует эмодзи.",
+    "it": "Tutti gli emoji che il tuo Windows disegna, con ricerca, categorie, recenti e preferiti. Un clic li copia."
+   },
+   "author": "xan2622",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "network": [
+     "cdn.jsdelivr.net"
+    ],
+    "clipboard": "write"
+   },
+   "settings": [
+    {
+     "key": "tone",
+     "type": "choice",
+     "label": {
+      "en": "Skin tone",
+      "zh-CN": "肤色",
+      "zh-TW": "膚色",
+      "ja": "肌の色",
+      "ko": "피부색",
+      "de": "Hautfarbe",
+      "fr": "Teinte de peau",
+      "es": "Tono de piel",
+      "pt-BR": "Tom de pele",
+      "ru": "Цвет кожи",
+      "it": "Tono della pelle"
+     },
+     "options": [
+      {
+       "value": "0",
+       "label": {
+        "en": "Default",
+        "zh-CN": "默认",
+        "zh-TW": "預設",
+        "ja": "標準",
+        "ko": "기본",
+        "de": "Standard",
+        "fr": "Par défaut",
+        "es": "Predeterminado",
+        "pt-BR": "Padrão",
+        "ru": "По умолчанию",
+        "it": "Predefinito"
+       }
+      },
+      {
+       "value": "1",
+       "label": {
+        "en": "Light",
+        "zh-CN": "浅色",
+        "zh-TW": "淺色",
+        "ja": "明るい",
+        "ko": "밝은 색",
+        "de": "Hell",
+        "fr": "Clair",
+        "es": "Claro",
+        "pt-BR": "Claro",
+        "ru": "Светлый",
+        "it": "Chiaro"
+       }
+      },
+      {
+       "value": "2",
+       "label": {
+        "en": "Medium-light",
+        "zh-CN": "中浅色",
+        "zh-TW": "中淺色",
+        "ja": "やや明るい",
+        "ko": "약간 밝은 색",
+        "de": "Mittelhell",
+        "fr": "Moyennement clair",
+        "es": "Medio claro",
+        "pt-BR": "Médio claro",
+        "ru": "Умеренно светлый",
+        "it": "Medio chiaro"
+       }
+      },
+      {
+       "value": "3",
+       "label": {
+        "en": "Medium",
+        "zh-CN": "中等",
+        "zh-TW": "中等",
+        "ja": "中間",
+        "ko": "중간",
+        "de": "Mittel",
+        "fr": "Moyen",
+        "es": "Medio",
+        "pt-BR": "Médio",
+        "ru": "Средний",
+        "it": "Medio"
+       }
+      },
+      {
+       "value": "4",
+       "label": {
+        "en": "Medium-dark",
+        "zh-CN": "中深色",
+        "zh-TW": "中深色",
+        "ja": "やや濃い",
+        "ko": "약간 어두운 색",
+        "de": "Mitteldunkel",
+        "fr": "Moyennement foncé",
+        "es": "Medio oscuro",
+        "pt-BR": "Médio escuro",
+        "ru": "Умеренно тёмный",
+        "it": "Medio scuro"
+       }
+      },
+      {
+       "value": "5",
+       "label": {
+        "en": "Dark",
+        "zh-CN": "深色",
+        "zh-TW": "深色",
+        "ja": "濃い",
+        "ko": "어두운 색",
+        "de": "Dunkel",
+        "fr": "Foncé",
+        "es": "Oscuro",
+        "pt-BR": "Escuro",
+        "ru": "Тёмный",
+        "it": "Scuro"
+       }
+      }
+     ],
+     "default": "0"
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1988,
+     "sha256": "d82c7ba2c409aa24a04636555b8ac1fce3a1c5f9b71ea8b5bdb2a08389dc277e"
+    },
+    {
+     "name": "app.js",
+     "size": 17134,
+     "sha256": "6e8d10bec2cd1c472a504de10951db9c1c003d072b366bfaaf3bb7554861acdf"
+    },
+    {
+     "name": "emoji-data.js",
+     "size": 47943,
+     "sha256": "af6f23627051e62fcd78cd48226bfcdfb564660a281dbce03280466c76a15013"
+    },
+    {
+     "name": "i18n.js",
+     "size": 10100,
+     "sha256": "29bfa5ee13771bb70d271e711bc71c1bd2878f8f267ba1d4eb0d9947bd5a85a6"
+    },
+    {
+     "name": "index.html",
+     "size": 1215,
+     "sha256": "6c6b2f31c4caa02d9dc85ec8d98402353427e482572c800c397cd070fce527ca"
+    },
+    {
+     "name": "plugin.json",
+     "size": 4545,
+     "sha256": "977a9a8c632e48a5b459386960f70d80ab4fce886f52f7645fd094ea2c16aede"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 214173,
+     "sha256": "c5fe5341bfff10c735860e63093e363e2bf521beae0b8901689f94a692ecfb61"
+    },
+    {
+     "name": "style.css",
+     "size": 3445,
+     "sha256": "c2529bbfc6d768019519addfe8fc007c9c07ccd18e3f174103eea21d55ce6e07"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 217071,
+     "sha256": "920f229ce0d995e2e0f6b4f6f7eccae0de67cd3e681928933224166a9a01af7e"
+    }
+   }
+  },
+  {
+   "id": "github",
+   "version": "1.1.0",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "GitHub activity",
+    "zh-CN": "GitHub 仓库动态",
+    "zh-TW": "GitHub 存放庫動態",
+    "ja": "GitHub の動き",
+    "ko": "GitHub 저장소 소식",
+    "de": "GitHub-Aktivität",
+    "fr": "Activité GitHub",
+    "es": "Actividad de GitHub",
+    "pt-BR": "Atividade do GitHub",
+    "ru": "Активность на GitHub",
+    "it": "Attività su GitHub"
+   },
+   "description": {
+    "en": "The newest open issues, open pull requests and commits of a GitHub repository, as you choose. A click opens one in the browser.",
+    "zh-CN": "一个 GitHub 仓库最新的 issue、PR 和提交，想看哪些自己选，点一行在浏览器里打开。",
+    "zh-TW": "一個 GitHub 存放庫最新的 issue、PR 和提交，想看哪些自己選，點一列在瀏覽器裡開啟。",
+    "ja": "GitHub リポジトリの新しい Issue、プル リクエスト、コミットを選んで表示します。クリックするとブラウザーで開きます。",
+    "ko": "GitHub 저장소의 최신 이슈, 풀 리퀘스트, 커밋을 골라서 보여 줍니다. 클릭하면 브라우저에서 엽니다.",
+    "de": "Die neuesten offenen Issues, offenen Pull Requests und Commits eines GitHub-Repositorys, nach Wahl. Ein Klick öffnet sie im Browser.",
+    "fr": "Les dernières issues ouvertes, pull requests ouvertes et commits d'un dépôt GitHub, à votre choix. Un clic les ouvre dans le navigateur.",
+    "es": "Las issues abiertas, pull requests abiertas y commits más recientes de un repositorio de GitHub, a su elección. Un clic los abre en el navegador.",
+    "pt-BR": "As issues abertas, pull requests abertas e commits mais recentes de um repositório do GitHub, à sua escolha. Um clique abre no navegador.",
+    "ru": "Новые открытые задачи, пул-реквесты и коммиты репозитория GitHub, на выбор. Щелчок открывает их в браузере.",
+    "it": "Le issue aperte, le pull request aperte e i commit più recenti di un repository GitHub, a scelta. Un clic li apre nel browser."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "network": [
+     "api.github.com"
+    ],
+    "links": [
+     "github.com"
+    ]
+   },
+   "settings": [
+    {
+     "key": "repo",
+     "type": "text",
+     "label": {
+      "en": "Repository (owner/name)",
+      "zh-CN": "仓库（owner/name）",
+      "zh-TW": "存放庫（owner/name）",
+      "ja": "リポジトリ（owner/name）",
+      "ko": "저장소(owner/name)",
+      "de": "Repository (owner/name)",
+      "fr": "Dépôt (owner/name)",
+      "es": "Repositorio (owner/name)",
+      "pt-BR": "Repositório (owner/name)",
+      "ru": "Репозиторий (owner/name)",
+      "it": "Repository (owner/name)"
+     },
+     "default": "DayuanJiang/PecoFence"
+    },
+    {
+     "key": "issues",
+     "type": "switch",
+     "label": {
+      "en": "Issues",
+      "zh-CN": "Issue",
+      "zh-TW": "Issue",
+      "ja": "Issue",
+      "ko": "이슈",
+      "de": "Issues",
+      "fr": "Issues",
+      "es": "Issues",
+      "pt-BR": "Issues",
+      "ru": "Задачи (issues)",
+      "it": "Issue"
+     },
+     "default": true
+    },
+    {
+     "key": "pulls",
+     "type": "switch",
+     "label": {
+      "en": "Pull requests",
+      "zh-CN": "PR",
+      "zh-TW": "PR",
+      "ja": "プル リクエスト",
+      "ko": "풀 리퀘스트",
+      "de": "Pull Requests",
+      "fr": "Pull requests",
+      "es": "Pull requests",
+      "pt-BR": "Pull requests",
+      "ru": "Пул-реквесты",
+      "it": "Pull request"
+     },
+     "default": true
+    },
+    {
+     "key": "commits",
+     "type": "switch",
+     "label": {
+      "en": "Commits",
+      "zh-CN": "提交",
+      "zh-TW": "提交",
+      "ja": "コミット",
+      "ko": "커밋",
+      "de": "Commits",
+      "fr": "Commits",
+      "es": "Commits",
+      "pt-BR": "Commits",
+      "ru": "Коммиты",
+      "it": "Commit"
+     },
+     "default": false
+    },
+    {
+     "key": "branch",
+     "type": "text",
+     "label": {
+      "en": "Branch of the commits (empty: default branch)",
+      "zh-CN": "提交的分支（留空：默认分支）",
+      "zh-TW": "提交的分支（留空：預設分支）",
+      "ja": "コミットのブランチ（空欄: 既定のブランチ）",
+      "ko": "커밋 브랜치(비우면 기본 브랜치)",
+      "de": "Branch der Commits (leer: Standard-Branch)",
+      "fr": "Branche des commits (vide : branche par défaut)",
+      "es": "Rama de los commits (vacío: rama predeterminada)",
+      "pt-BR": "Branch dos commits (vazio: branch padrão)",
+      "ru": "Ветка коммитов (пусто: ветка по умолчанию)",
+      "it": "Branch dei commit (vuoto: branch predefinito)"
+     },
+     "default": ""
+    },
+    {
+     "key": "rows",
+     "type": "number",
+     "label": {
+      "en": "Rows per list (1 to 20)",
+      "zh-CN": "每个列表的行数（1 到 20）",
+      "zh-TW": "每個清單的列數（1 到 20）",
+      "ja": "各リストの行数（1～20）",
+      "ko": "목록당 줄 수(1~20)",
+      "de": "Zeilen je Liste (1 bis 20)",
+      "fr": "Lignes par liste (1 à 20)",
+      "es": "Filas por lista (1 a 20)",
+      "pt-BR": "Linhas por lista (1 a 20)",
+      "ru": "Строк в каждом списке (от 1 до 20)",
+      "it": "Righe per lista (da 1 a 20)"
+     },
+     "default": 5
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 3614,
+     "sha256": "25cfa70b2f45f7ffe8534b560b20d6845d814dcf8272682beaca9af3ebe2e563"
+    },
+    {
+     "name": "main.js",
+     "size": 19768,
+     "sha256": "a8876ded3e272de29eb603fa2e59a7a9768084e514e4797f81d6d7c83f41259c"
+    },
+    {
+     "name": "plugin.json",
+     "size": 5289,
+     "sha256": "72d11ec2221bbef1c86680bfa944a99db76333f31ad72ea6fc1359b121eea3b1"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 242165,
+     "sha256": "d6780498a7b7a20a9971da8794379565bffc89821eae6cc0397e115f180604d1"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 240691,
+     "sha256": "b445f5bd30f66fa4a25fa159ae740b2d5aa37bd6fb6ba6d4114c10f59c4ba925"
+    }
+   }
+  },
+  {
+   "id": "home-assistant",
+   "version": "1.0.0",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Home Assistant",
+    "zh-CN": "Home Assistant",
+    "zh-TW": "Home Assistant",
+    "ja": "Home Assistant",
+    "ko": "Home Assistant",
+    "de": "Home Assistant",
+    "fr": "Home Assistant",
+    "es": "Home Assistant",
+    "pt-BR": "Home Assistant",
+    "ru": "Home Assistant",
+    "it": "Home Assistant"
+   },
+   "description": {
+    "en": "Sensors, lights and switches of your Home Assistant on the local network; a click turns a light or switch on or off.",
+    "zh-CN": "显示局域网里 Home Assistant 的传感器、灯和开关，点一下可以开关灯和开关。",
+    "zh-TW": "顯示區域網路裡 Home Assistant 的感測器、燈和開關，點一下可以開關燈和開關。",
+    "ja": "LAN 内の Home Assistant のセンサー、照明、スイッチを表示し、クリックで照明やスイッチをオン・オフできます。",
+    "ko": "로컬 네트워크의 Home Assistant 센서, 조명, 스위치를 보여 주고, 클릭하면 조명과 스위치를 켜고 끌 수 있습니다.",
+    "de": "Sensoren, Lichter und Schalter Ihres Home Assistant im lokalen Netzwerk; ein Klick schaltet ein Licht oder einen Schalter ein oder aus.",
+    "fr": "Les capteurs, lumières et interrupteurs de votre Home Assistant sur le réseau local ; un clic allume ou éteint une lumière ou un interrupteur.",
+    "es": "Sensores, luces e interruptores de tu Home Assistant en la red local; un clic enciende o apaga una luz o un interruptor.",
+    "pt-BR": "Sensores, luzes e interruptores do seu Home Assistant na rede local; um clique liga ou desliga uma luz ou um interruptor.",
+    "ru": "Датчики, свет и выключатели вашего Home Assistant в локальной сети; щелчок включает или выключает свет или выключатель.",
+    "it": "Sensori, luci e interruttori del tuo Home Assistant sulla rete locale; un clic accende o spegne una luce o un interruttore."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "local": {
+     "lan": [
+      {
+       "port": 8123,
+       "app": "Home Assistant"
+      }
+     ]
+    }
+   },
+   "settings": [
+    {
+     "key": "host",
+     "type": "device",
+     "label": {
+      "en": "Home Assistant address",
+      "zh-CN": "Home Assistant 的地址",
+      "zh-TW": "Home Assistant 的位址",
+      "ja": "Home Assistant のアドレス",
+      "ko": "Home Assistant 주소",
+      "de": "Adresse von Home Assistant",
+      "fr": "Adresse de Home Assistant",
+      "es": "Dirección de Home Assistant",
+      "pt-BR": "Endereço do Home Assistant",
+      "ru": "Адрес Home Assistant",
+      "it": "Indirizzo di Home Assistant"
+     }
+    },
+    {
+     "key": "token",
+     "type": "secret",
+     "label": {
+      "en": "Long-lived access token",
+      "zh-CN": "长期访问令牌",
+      "zh-TW": "長期存取權杖",
+      "ja": "長期アクセストークン",
+      "ko": "장기 액세스 토큰",
+      "de": "Langlebiges Zugriffstoken",
+      "fr": "Jeton d'accès longue durée",
+      "es": "Token de acceso de larga duración",
+      "pt-BR": "Token de acesso de longa duração",
+      "ru": "Долгосрочный токен доступа",
+      "it": "Token di accesso di lunga durata"
+     }
+    },
+    {
+     "key": "entities",
+     "type": "text",
+     "default": "",
+     "label": {
+      "en": "Entities to show (comma-separated; empty: the first 30)",
+      "zh-CN": "要显示的实体（用逗号分开；空着就显示前 30 个）",
+      "zh-TW": "要顯示的實體（用逗號分開；空著就顯示前 30 個）",
+      "ja": "表示するエンティティ（カンマ区切り、空欄なら最初の 30 個）",
+      "ko": "표시할 엔티티 (쉼표로 구분, 비우면 처음 30개)",
+      "de": "Angezeigte Entitäten (mit Kommas; leer: die ersten 30)",
+      "fr": "Entités, séparées par des virgules (vide : les 30 premières)",
+      "es": "Entidades, separadas por comas (vacío: las 30 primeras)",
+      "pt-BR": "Entidades, separadas por vírgulas (vazio: as 30 primeiras)",
+      "ru": "Показываемые объекты (через запятую; пусто: первые 30)",
+      "it": "Entità da mostrare (separate da virgole; vuoto: le prime 30)"
+     }
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 2494,
+     "sha256": "ef79f5712226a6ed05917ec1959c1b5641645004268bde284862c86a9dce23e3"
+    },
+    {
+     "name": "main.js",
+     "size": 10688,
+     "sha256": "0215c2a5cd86c13b2ddabf1c3af338bd44a8d03ab09fce20766303947b5270c5"
+    },
+    {
+     "name": "plugin.json",
+     "size": 4101,
+     "sha256": "83627f9fd98b20b0d3a633d03d9e91328213656c8115268d1b47f68d7a6a7de9"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 192400,
+     "sha256": "7fe072b374b4715cd75224789a92feba98002fba30f86acc3d3b92298f229f0a"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 185720,
+     "sha256": "c4e0710d125d208b6deeb9ae6b722f19c0218bd62d3fad366d146695e42d7b1a"
+    }
+   }
+  },
+  {
+   "id": "launcher",
+   "version": "1.0.1",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Launcher",
+    "zh-CN": "启动器",
+    "zh-TW": "啟動器",
+    "ja": "ランチャー",
+    "ko": "런처",
+    "de": "Starter",
+    "fr": "Lanceur",
+    "es": "Lanzador",
+    "pt-BR": "Iniciador",
+    "ru": "Панель запуска",
+    "it": "Avvio rapido"
+   },
+   "description": {
+    "en": "Put the programs, files and folders you use often into it; one click opens them.",
+    "zh-CN": "把常用的程序、文件和文件夹放进来，点一下就能打开。",
+    "zh-TW": "把常用的程式、檔案和資料夾放進來，按一下就能開啟。",
+    "ja": "よく使うプログラム、ファイル、フォルダーを入れておくと、クリック一つで開けます。",
+    "ko": "자주 쓰는 프로그램, 파일, 폴더를 넣어 두면 한 번 클릭으로 열 수 있습니다.",
+    "de": "Legen Sie oft genutzte Programme, Dateien und Ordner hinein; ein Klick öffnet sie.",
+    "fr": "Placez-y les programmes, fichiers et dossiers que vous utilisez souvent ; un clic les ouvre.",
+    "es": "Pon aquí los programas, archivos y carpetas que usas a menudo; un clic los abre.",
+    "pt-BR": "Coloque aqui os programas, arquivos e pastas que você usa com frequência; um clique os abre.",
+    "ru": "Положите сюда программы, файлы и папки, которыми часто пользуетесь; они открываются одним щелчком.",
+    "it": "Mettici i programmi, i file e le cartelle che usi spesso; un clic li apre."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "launch": true,
+    "drop": [
+     "files"
+    ],
+    "commands": [
+     {
+      "id": "show",
+      "title": {
+       "en": "Show the launcher",
+       "zh-CN": "显示启动器",
+       "zh-TW": "顯示啟動器",
+       "ja": "ランチャーを表示",
+       "ko": "런처 표시",
+       "de": "Starter anzeigen",
+       "fr": "Afficher le lanceur",
+       "es": "Mostrar el lanzador",
+       "pt-BR": "Mostrar o iniciador",
+       "ru": "Показать панель запуска",
+       "it": "Mostra l'avvio rapido"
+      }
+     }
+    ]
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1472,
+     "sha256": "bb2ff3976007c72d2a346716330d7c63b0830014969e7099f5d3f2a0fc35121b"
+    },
+    {
+     "name": "main.js",
+     "size": 6485,
+     "sha256": "4a984aa4c19f4c147cce5fa0b96e1bbeaae549bf96ad1692ea16a01a7f9ef015"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2135,
+     "sha256": "4dddb5eaa4a1e6677dc8e3643c2303f972a5ca84186415232033ac01ed72072d"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 177452,
+     "sha256": "1b67b1c6edc3bcb0af47c4d43724c3f3378ed7c1b521236deaaf57888a98b7ef"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 172848,
+     "sha256": "7b10d38c3a5def041ef652fdf266e171114251a12a40a7173245e13db7732c0a"
+    }
+   }
+  },
+  {
+   "id": "magnifier",
+   "version": "1.0.1",
+   "api": 3,
+   "layer": "web",
+   "name": {
+    "en": "Magnifier",
+    "zh-CN": "放大镜",
+    "zh-TW": "放大鏡",
+    "ja": "拡大鏡",
+    "ko": "돋보기",
+    "de": "Lupe",
+    "fr": "Loupe",
+    "es": "Lupa",
+    "pt-BR": "Lupa",
+    "ru": "Лупа",
+    "it": "Lente d'ingrandimento"
+   },
+   "description": {
+    "en": "A zoomed view of the part of the screen around the mouse pointer, in a fence. Zoom 1x to 20x, follow the pointer, the keyboard focus or the text cursor, or hold the picture. Nothing leaves your computer.",
+    "zh-CN": "在栅栏里显示鼠标指针周围屏幕区域的放大画面。放大 1 到 20 倍，可跟随指针、键盘焦点或文本光标，也可锁定画面。所有内容都不会离开你的电脑。",
+    "zh-TW": "在圍欄裡顯示滑鼠游標周圍螢幕區域的放大畫面。放大 1 到 20 倍，可跟隨游標、鍵盤焦點或文字游標，也可鎖定畫面。所有內容都不會離開你的電腦。",
+    "ja": "マウスポインター周辺の画面を拡大してフェンスに表示します。1 倍から 20 倍まで、ポインター、キーボード フォーカス、テキスト カーソルへの追従と画像の固定を選べます。データはこのコンピューターの外に出ません。",
+    "ko": "마우스 포인터 주변 화면을 확대해 펜스에 표시합니다. 1배에서 20배까지, 포인터, 키보드 포커스, 텍스트 커서를 따라가거나 화면을 고정할 수 있습니다.데이터는 이 컴퓨터 밖으로 나가지 않습니다.",
+    "de": "Zeigt den Bildschirmbereich um den Mauszeiger vergrößert in einem Bereich. Vergrößerung 1x bis 20x, folgt dem Zeiger, dem Tastaturfokus oder dem Textcursor, oder hält das Bild fest. Nichts verlässt Ihren Computer.",
+    "fr": "Une vue agrandie de la zone de l'écran autour du curseur de la souris, dans un groupe. Zoom de 1x à 20x, suivi du curseur, du focus du clavier ou du point d'insertion, ou image figée. Rien ne quitte votre ordinateur.",
+    "es": "Una vista ampliada de la zona de la pantalla alrededor del puntero del ratón, en un grupo. Zoom de 1x a 20x, seguir el puntero, el foco del teclado o el cursor de texto, o mantener la imagen. Nada sale de su ordenador.",
+    "pt-BR": "Uma visão ampliada da área da tela ao redor do ponteiro do mouse, em um grupo. Zoom de 1x a 20x, seguir o ponteiro, o foco do teclado ou o cursor de texto, ou manter a imagem. Nada sai do seu computador.",
+    "ru": "Увеличенный вид области экрана вокруг указателя мыши в области. Масштаб от 1x до 20x, слежение за указателем, фокусом клавиатуры или текстовым курсором, либо фиксация изображения. Ничто не покидает ваш компьютер.",
+    "it": "Una vista ingrandita della zona dello schermo intorno al puntatore del mouse, in un riquadro. Zoom da 1x a 20x, segui il puntatore, il focus della tastiera o il cursore di testo, oppure blocca l'immagine. Nulla lascia il tuo computer."
+   },
+   "author": "xan2622",
+   "minPecoFence": "0.5.1",
+   "permissions": {
+    "screen": true,
+    "pointer": true,
+    "focus": true,
+    "commands": [
+     {
+      "id": "lock",
+      "title": {
+       "en": "Lock or unlock the picture",
+       "zh-CN": "锁定或解锁画面",
+       "zh-TW": "鎖定或解鎖畫面",
+       "ja": "画像の固定と解除",
+       "ko": "화면 고정 또는 해제",
+       "de": "Bild fixieren oder lösen",
+       "fr": "Verrouiller ou déverrouiller l'image",
+       "es": "Bloquear o desbloquear la imagen",
+       "pt-BR": "Travar ou destravar a imagem",
+       "ru": "Зафиксировать или отпустить изображение",
+       "it": "Blocca o sblocca l'immagine"
+      }
+     },
+     {
+      "id": "zoomin",
+      "title": {
+       "en": "Zoom in",
+       "zh-CN": "放大",
+       "zh-TW": "放大",
+       "ja": "拡大",
+       "ko": "확대",
+       "de": "Vergrößern",
+       "fr": "Zoom avant",
+       "es": "Acercar",
+       "pt-BR": "Aumentar zoom",
+       "ru": "Увеличить",
+       "it": "Ingrandisci"
+      }
+     },
+     {
+      "id": "zoomout",
+      "title": {
+       "en": "Zoom out",
+       "zh-CN": "缩小",
+       "zh-TW": "縮小",
+       "ja": "縮小",
+       "ko": "축소",
+       "de": "Verkleinern",
+       "fr": "Zoom arrière",
+       "es": "Alejar",
+       "pt-BR": "Diminuir zoom",
+       "ru": "Уменьшить",
+       "it": "Riduci"
+      }
+     }
+    ]
+   },
+   "settings": [
+    {
+     "key": "zoom",
+     "type": "choice",
+     "label": {
+      "en": "Zoom factor",
+      "zh-CN": "放大倍数",
+      "zh-TW": "放大倍數",
+      "ja": "拡大率",
+      "ko": "확대 배율",
+      "de": "Vergrößerung",
+      "fr": "Facteur de zoom",
+      "es": "Factor de zoom",
+      "pt-BR": "Fator de zoom",
+      "ru": "Масштаб",
+      "it": "Fattore di zoom"
+     },
+     "default": "2",
+     "options": [
+      {
+       "value": "1",
+       "label": {
+        "en": "1x"
+       }
+      },
+      {
+       "value": "2",
+       "label": {
+        "en": "2x"
+       }
+      },
+      {
+       "value": "3",
+       "label": {
+        "en": "3x"
+       }
+      },
+      {
+       "value": "4",
+       "label": {
+        "en": "4x"
+       }
+      },
+      {
+       "value": "5",
+       "label": {
+        "en": "5x"
+       }
+      },
+      {
+       "value": "6",
+       "label": {
+        "en": "6x"
+       }
+      },
+      {
+       "value": "7",
+       "label": {
+        "en": "7x"
+       }
+      },
+      {
+       "value": "8",
+       "label": {
+        "en": "8x"
+       }
+      },
+      {
+       "value": "9",
+       "label": {
+        "en": "9x"
+       }
+      },
+      {
+       "value": "10",
+       "label": {
+        "en": "10x"
+       }
+      },
+      {
+       "value": "12",
+       "label": {
+        "en": "12x"
+       }
+      },
+      {
+       "value": "14",
+       "label": {
+        "en": "14x"
+       }
+      },
+      {
+       "value": "16",
+       "label": {
+        "en": "16x"
+       }
+      },
+      {
+       "value": "18",
+       "label": {
+        "en": "18x"
+       }
+      },
+      {
+       "value": "20",
+       "label": {
+        "en": "20x"
+       }
+      }
+     ]
+    },
+    {
+     "key": "follow",
+     "type": "switch",
+     "label": {
+      "en": "Follow the pointer",
+      "zh-CN": "跟随鼠标指针",
+      "zh-TW": "跟隨滑鼠游標",
+      "ja": "ポインターに追従",
+      "ko": "포인터 따라가기",
+      "de": "Dem Zeiger folgen",
+      "fr": "Suivre le curseur",
+      "es": "Seguir el puntero",
+      "pt-BR": "Seguir o ponteiro",
+      "ru": "Следовать за указателем",
+      "it": "Segui il puntatore"
+     },
+     "default": true
+    },
+    {
+     "key": "focus",
+     "type": "switch",
+     "label": {
+      "en": "Follow the keyboard focus",
+      "zh-CN": "跟随键盘焦点",
+      "zh-TW": "跟隨鍵盤焦點",
+      "ja": "キーボード フォーカスに追従",
+      "ko": "키보드 포커스 따라가기",
+      "de": "Dem Tastaturfokus folgen",
+      "fr": "Suivre le focus du clavier",
+      "es": "Seguir el foco del teclado",
+      "pt-BR": "Seguir o foco do teclado",
+      "ru": "Следовать за фокусом клавиатуры",
+      "it": "Segui il focus della tastiera"
+     },
+     "default": false
+    },
+    {
+     "key": "caret",
+     "type": "switch",
+     "label": {
+      "en": "Follow the text insertion point",
+      "zh-CN": "跟随文本插入点",
+      "zh-TW": "跟隨文字插入點",
+      "ja": "テキスト挿入ポイントに追従",
+      "ko": "텍스트 삽입 지점 따라가기",
+      "de": "Der Texteinfügemarke folgen",
+      "fr": "Suivre le point d'insertion du texte",
+      "es": "Seguir el punto de inserción del texto",
+      "pt-BR": "Seguir o ponto de inserção de texto",
+      "ru": "Следовать за точкой вставки текста",
+      "it": "Segui il punto di inserimento del testo"
+     },
+     "default": false
+    },
+    {
+     "key": "lock",
+     "type": "switch",
+     "label": {
+      "en": "Allow locking the picture",
+      "zh-CN": "允许锁定画面",
+      "zh-TW": "允許鎖定畫面",
+      "ja": "画像の固定を許可",
+      "ko": "화면 고정 허용",
+      "de": "Fixieren des Bildes erlauben",
+      "fr": "Autoriser le verrouillage de l'image",
+      "es": "Permitir bloquear la imagen",
+      "pt-BR": "Permitir travar a imagem",
+      "ru": "Разрешить фиксацию изображения",
+      "it": "Consenti il blocco dell'immagine"
+     },
+     "default": true
+    },
+    {
+     "key": "smooth",
+     "type": "switch",
+     "label": {
+      "en": "Smooth enlargement",
+      "zh-CN": "平滑放大",
+      "zh-TW": "平滑放大",
+      "ja": "なめらかに拡大",
+      "ko": "부드럽게 확대",
+      "de": "Weiche Vergrößerung",
+      "fr": "Agrandissement lissé",
+      "es": "Ampliación suave",
+      "pt-BR": "Ampliação suave",
+      "ru": "Плавное увеличение",
+      "it": "Ingrandimento morbido"
+     },
+     "default": true
+    },
+    {
+     "key": "pointer",
+     "type": "switch",
+     "label": {
+      "en": "Show the mouse pointer",
+      "zh-CN": "显示鼠标指针",
+      "zh-TW": "顯示滑鼠游標",
+      "ja": "マウスポインターを表示",
+      "ko": "마우스 포인터 표시",
+      "de": "Mauszeiger anzeigen",
+      "fr": "Afficher le pointeur de la souris",
+      "es": "Mostrar el puntero del ratón",
+      "pt-BR": "Mostrar o ponteiro do mouse",
+      "ru": "Показывать указатель мыши",
+      "it": "Mostra il puntatore del mouse"
+     },
+     "default": true
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 6242,
+     "sha256": "243b96d619c12b13f9666696f3aa15faef2e6823d0b7e6539142d68fbfaef27e"
+    },
+    {
+     "name": "app.js",
+     "size": 22873,
+     "sha256": "2fbe316018cac5169fa6a6d71bee0c9c54b9cbee9a9ed1df1ad5cdc02eff8eed"
+    },
+    {
+     "name": "index.html",
+     "size": 524,
+     "sha256": "0a1fc96ae1db652ccc6f878944f29ebc2cc3892e9cd943813f72296abfb7ea79"
+    },
+    {
+     "name": "main.js",
+     "size": 220,
+     "sha256": "782824ac144e3c49d9a6bf7e61f8556e80c3724afd328f643713a3887f68491d"
+    },
+    {
+     "name": "plugin.json",
+     "size": 10449,
+     "sha256": "c5bd7bb0ba21a55d94764978bc5286718b65fc584c3af193a604e78b6c09756c"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 218189,
+     "sha256": "8ae126395438af8b1f95bfe142543b7002bf0f246010ca8c058f45a035f422b5"
+    },
+    {
+     "name": "style.css",
+     "size": 1669,
+     "sha256": "8f3ec3b31610a996dc30c94a444068d82d55a9fbc38b2f2f66bcdb80f16e01f3"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 218189,
+     "sha256": "8ae126395438af8b1f95bfe142543b7002bf0f246010ca8c058f45a035f422b5"
+    }
+   }
+  },
+  {
+   "id": "notes",
+   "version": "1.0.0",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Notes",
+    "zh-CN": "便签",
+    "zh-TW": "便箋",
+    "ja": "メモ",
+    "ko": "메모",
+    "de": "Notizen",
+    "fr": "Notes",
+    "es": "Notas",
+    "pt-BR": "Notas",
+    "ru": "Заметки",
+    "it": "Note"
+   },
+   "description": {
+    "en": "A note on the desktop. Lines that start with [ ] are to-dos you can tick.",
+    "zh-CN": "桌面上的便签。以 [ ] 开头的行是待办，可以直接勾选。",
+    "zh-TW": "桌面上的便箋。以 [ ] 開頭的行是待辦事項，可以直接勾選。",
+    "ja": "デスクトップのメモ。[ ] で始まる行は ToDo で、そのままチェックできます。",
+    "ko": "바탕 화면 메모입니다. [ ]로 시작하는 줄은 할 일이며 바로 체크할 수 있습니다.",
+    "de": "Eine Notiz auf dem Desktop. Zeilen, die mit [ ] beginnen, sind Aufgaben zum Abhaken.",
+    "fr": "Une note sur le bureau. Les lignes qui commencent par [ ] sont des tâches à cocher.",
+    "es": "Una nota en el escritorio. Las líneas que empiezan por [ ] son tareas que puede marcar.",
+    "pt-BR": "Uma nota na área de trabalho. Linhas que começam com [ ] são tarefas que você pode marcar.",
+    "ru": "Заметка на рабочем столе. Строки, которые начинаются с [ ], это задачи: их можно отмечать.",
+    "it": "Una nota sul desktop. Le righe che iniziano con [ ] sono attività da spuntare."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1074,
+     "sha256": "a40b66d3fdc7b62529bfe7e0e166d468d3da315c5730d525d0577c1dfc2e66d3"
+    },
+    {
+     "name": "main.js",
+     "size": 391,
+     "sha256": "d56e8acca12d85475c22c6ad5bdd9f10fc80b877103afa1799887850c0b84d35"
+    },
+    {
+     "name": "plugin.json",
+     "size": 1572,
+     "sha256": "1f6845e33c564136b73efdb5b31f14eb3bbfb6869ff906dd51a49d28bc362b36"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 186952,
+     "sha256": "a900102d98db007f72db6391c45e4b9a2ab70ea8b173451e1811aa179028625a"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 176981,
+     "sha256": "0abbcd3d768d010cc7027a30c644f3d81ea83244b828bd74aa3593d6593215d4"
+    }
+   }
+  },
+  {
+   "id": "now-playing",
+   "version": "1.0.0",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Now playing",
+    "zh-CN": "正在播放",
+    "zh-TW": "正在播放",
+    "ja": "再生中",
+    "ko": "지금 재생 중",
+    "de": "Läuft gerade",
+    "fr": "En cours de lecture",
+    "es": "Reproduciendo",
+    "pt-BR": "Tocando agora",
+    "ru": "Сейчас играет",
+    "it": "In riproduzione"
+   },
+   "description": {
+    "en": "The song or video playing now, with its cover, and buttons to pause it and skip.",
+    "zh-CN": "显示正在播放的歌曲或视频和它的封面，可以暂停和切歌。",
+    "zh-TW": "顯示正在播放的歌曲或影片和它的封面，可以暫停和切歌。",
+    "ja": "再生中の曲や動画とそのジャケットを表示し、一時停止や曲の切り替えができます。",
+    "ko": "지금 재생 중인 노래나 동영상과 표지를 보여 주고, 일시 정지하거나 곡을 넘길 수 있습니다.",
+    "de": "Das Lied oder Video, das gerade läuft, mit Cover, und Tasten zum Anhalten und Weiterspringen.",
+    "fr": "La chanson ou la vidéo en cours, avec sa pochette, et des boutons pour la mettre en pause et passer au suivant.",
+    "es": "La canción o el vídeo que se reproduce, con su portada, y botones para pausar y saltar.",
+    "pt-BR": "A música ou o vídeo que está tocando, com a capa, e botões para pausar e pular.",
+    "ru": "Песня или видео, которое сейчас играет, с обложкой и кнопками паузы и переключения.",
+    "it": "Il brano o il video in riproduzione, con la copertina, e pulsanti per metterlo in pausa e passare al successivo."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "media": "control",
+    "apps": [
+     "spotify.exe"
+    ]
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1064,
+     "sha256": "3f3d02cce03a78bf53b150723e32e96a930be1833a00b21cd02406ea585bfb99"
+    },
+    {
+     "name": "main.js",
+     "size": 4148,
+     "sha256": "aebacc9dad01e538053efcb27c4ddf21bd4eb9281abe6f231c5689685dabb268"
+    },
+    {
+     "name": "plugin.json",
+     "size": 1812,
+     "sha256": "42329edbd12d524fd10bea5b6cc9e8a4b825be4bcd338981b89be04f51ee78cc"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 173468,
+     "sha256": "ab74709f1a8e2639c30e6cde391acf001e0a3d515e0f7ee49676f54020655eb6"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 172501,
+     "sha256": "f189839d0416ab191e9c102e2400e0e631055aa9db9adb742ee90957bdd97240"
+    }
+   }
+  },
+  {
+   "id": "ollama",
+   "version": "1.0.0",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Ollama",
+    "zh-CN": "Ollama",
+    "zh-TW": "Ollama",
+    "ja": "Ollama",
+    "ko": "Ollama",
+    "de": "Ollama",
+    "fr": "Ollama",
+    "es": "Ollama",
+    "pt-BR": "Ollama",
+    "ru": "Ollama",
+    "it": "Ollama"
+   },
+   "description": {
+    "en": "The models of Ollama on this computer, and a box to ask one of them a question.",
+    "zh-CN": "显示这台电脑上 Ollama 的模型，可以在框里向模型提问。",
+    "zh-TW": "顯示這台電腦上 Ollama 的模型，可以在框裡向模型提問。",
+    "ja": "このパソコンの Ollama にあるモデルを表示し、ボックスからモデルに質問できます。",
+    "ko": "이 컴퓨터의 Ollama 모델을 보여 주고, 상자에 질문을 입력해 모델에 물어볼 수 있습니다.",
+    "de": "Die Modelle von Ollama auf diesem Computer und ein Feld, um einem davon eine Frage zu stellen.",
+    "fr": "Les modèles d'Ollama sur cet ordinateur, et une zone pour poser une question à l'un d'eux.",
+    "es": "Los modelos de Ollama en este equipo y un cuadro para hacer una pregunta a uno de ellos.",
+    "pt-BR": "Os modelos do Ollama neste computador e uma caixa para fazer uma pergunta a um deles.",
+    "ru": "Модели Ollama на этом компьютере и поле, чтобы задать вопрос одной из них.",
+    "it": "I modelli di Ollama su questo computer e una casella per fare una domanda a uno di essi."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "local": {
+     "loopback": [
+      {
+       "port": 11434,
+       "app": "Ollama"
+      }
+     ]
+    }
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1354,
+     "sha256": "68e9754a93214403432eb2990e2568559fd6fa048743edef87333d70fca020ed"
+    },
+    {
+     "name": "main.js",
+     "size": 6851,
+     "sha256": "9aee75924b8aa5a351af2b5941277cc8bcfd50f657d9419472293ff6d6ddfdcb"
+    },
+    {
+     "name": "plugin.json",
+     "size": 1645,
+     "sha256": "01c33a298eae66ef449b4c4ba5e2ac69ff03e95d18739a6ab8e62644b6437fa7"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 213003,
+     "sha256": "c97af17acedeb0ec93850a11117c8d9c2f0d1b7d274aeeb5daa2a46fbf721e79"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 204084,
+     "sha256": "5c7dd627360f631c2c7d75269e83c1ed0af0b2625e07cff606f30349055bd593"
+    }
+   }
+  },
+  {
+   "id": "pc-status",
+   "version": "1.1.1",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "PC status",
+    "zh-CN": "电脑状态",
+    "zh-TW": "電腦狀態",
+    "ja": "PC の状態",
+    "ko": "PC 상태",
+    "de": "PC-Status",
+    "fr": "État du PC",
+    "es": "Estado del PC",
+    "pt-BR": "Status do PC",
+    "ru": "Состояние ПК",
+    "it": "Stato del PC"
+   },
+   "description": {
+    "en": "CPU, memory and graphics card load, the free space of each drive, and the IP address (a click copies it). Opens Task Manager.",
+    "zh-CN": "CPU、内存和显卡的占用，每个磁盘的剩余空间，本机 IP（点一下复制），还能打开任务管理器。",
+    "zh-TW": "CPU、記憶體和顯示卡的使用率，每個磁碟的剩餘空間，本機 IP（點一下複製），還能開啟工作管理員。",
+    "ja": "CPU、メモリ、GPU の使用率、各ドライブの空き容量、IP アドレス（クリックでコピー）。タスク マネージャーも開けます。",
+    "ko": "CPU, 메모리, GPU 사용률, 드라이브별 여유 공간, IP 주소(클릭하면 복사)를 보여 주고 작업 관리자를 열 수 있습니다.",
+    "de": "CPU-, Speicher- und GPU-Last, der freie Platz jedes Laufwerks und die IP-Adresse (ein Klick kopiert sie). Öffnet den Task-Manager.",
+    "fr": "La charge du processeur, de la mémoire et de la carte graphique, l'espace libre de chaque disque et l'adresse IP (un clic la copie). Ouvre le Gestionnaire des tâches.",
+    "es": "La carga de la CPU, la memoria y la tarjeta gráfica, el espacio libre de cada unidad y la dirección IP (un clic la copia). Abre el Administrador de tareas.",
+    "pt-BR": "O uso da CPU, da memória e da placa de vídeo, o espaço livre de cada unidade e o endereço IP (um clique copia). Abre o Gerenciador de Tarefas.",
+    "ru": "Загрузка ЦП, памяти и видеокарты, свободное место на каждом диске и IP-адрес (щелчок копирует его). Открывает диспетчер задач.",
+    "it": "Il carico di CPU, memoria e scheda grafica, lo spazio libero di ogni unità e l'indirizzo IP (un clic lo copia). Apre Gestione attività."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "clipboard": "write"
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1873,
+     "sha256": "1fe443e0e6d00e6225948423ecc63e53e2dd14a26c1ac50746501ab6c71e9a95"
+    },
+    {
+     "name": "main.js",
+     "size": 8423,
+     "sha256": "a7a80550c007eb08da81ae0b6e136750e361bdec6d3ea835706ec097e0b169ff"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2314,
+     "sha256": "447138f269ec4813c0cc11ac667202b643d3db5decca0edc4daaf939606892c6"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 181597,
+     "sha256": "88866626886cf3121b1797c9160a2cf0e4fb89dec05779f9de0461c91e5e5881"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 178877,
+     "sha256": "b48772dedb773e72ec35de5b0effe1190193f871a6701f3f249d76d8b65593d6"
+    }
+   }
+  },
+  {
+   "id": "peco-clock",
+   "version": "1.5.8",
+   "api": 3,
+   "layer": "web",
+   "name": {
+    "en": "Time Wallpaper",
+    "zh-CN": "时光壁纸",
+    "zh-TW": "時光壁紙"
+   },
+   "description": {
+    "en": "A desktop clock with 30 animated faces, 30 fonts, 16 text-only colour effects and 11 background styles. Lunar calendar, keyless weather, local image/folder wallpapers with auto slideshow and 200 transitions. Pauses effects when hidden or covered - works with any host; time keeps running.",
+    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、16 种文字色彩动效、11 种背景样式，农历节气与免 Key 天气；本地图片/文件夹壁纸自动轮播与 200 种切换动效；被遮挡或页面隐藏时暂停动效省电（新旧宿主皆可），时间照常走。"
+   },
+   "author": "lisiwen",
+   "minPecoFence": "0.5.1",
+   "permissions": {
+    "network": [
+     "api.open-meteo.com",
+     "geocoding-api.open-meteo.com",
+     "air-quality-api.open-meteo.com"
+    ],
+    "folders": "read"
+   },
+   "settings": [
+    {
+     "key": "displaySpec",
+     "type": "text",
+     "label": {
+      "en": "Display (0=off 1=on; period 0/1/2/3; see README)",
+      "zh-CN": "显示内容(0关1开;时段0关1英2中3详;详见说明)"
+     },
+     "default": "显示秒=1; 时段=2; 年份=1; 月日=1; 星期=1; 农历=1; 节气=1; 天气=1; 温度=1; 高低温=1; 城市=1; 体感=1; 湿度空气=1"
+    },
+    {
+     "key": "city",
+     "type": "text",
+     "label": {
+      "en": "Weather city",
+      "zh-CN": "天气城市"
+     },
+     "default": "阜阳"
+    },
+    {
+     "key": "infoLayout",
+     "type": "text",
+     "label": {
+      "en": "Info layout (lang/rows/date/wx/side/order/badge; README)",
+      "zh-CN": "信息排版(语言/行数/日期/天气/布局/顺序/徽章;详见说明)"
+     },
+     "default": "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0"
+    },
+    {
+     "key": "style",
+     "type": "choice",
+     "label": {
+      "en": "Clock face",
+      "zh-CN": "数字样式"
+     },
+     "default": "flip",
+     "options": [
+      {
+       "value": "dot",
+       "label": {
+        "zh-CN": "点阵 LED",
+        "en": "Dot matrix LED"
+       }
+      },
+      {
+       "value": "serif",
+       "label": {
+        "zh-CN": "衬线字牌",
+        "en": "Serif tiles"
+       }
+      },
+      {
+       "value": "sketch",
+       "label": {
+        "zh-CN": "手绘立体",
+        "en": "Hand-drawn 3D"
+       }
+      },
+      {
+       "value": "flip",
+       "label": {
+        "zh-CN": "翻页钟",
+        "en": "Flip clock"
+       }
+      },
+      {
+       "value": "segment",
+       "label": {
+        "zh-CN": "七段数码管",
+        "en": "Seven segment"
+       }
+      },
+      {
+       "value": "neon",
+       "label": {
+        "zh-CN": "霓虹描边",
+        "en": "Neon outline"
+       }
+      },
+      {
+       "value": "terminal",
+       "label": {
+        "zh-CN": "终端绿字",
+        "en": "Terminal green"
+       }
+      },
+      {
+       "value": "ring",
+       "label": {
+        "zh-CN": "环形表盘",
+        "en": "Ring dial"
+       }
+      },
+      {
+       "value": "bar",
+       "label": {
+        "zh-CN": "进度条",
+        "en": "Progress bar"
+       }
+      },
+      {
+       "value": "gradient",
+       "label": {
+        "zh-CN": "渐变填充",
+        "en": "Gradient fill"
+       }
+      },
+      {
+       "value": "outline",
+       "label": {
+        "zh-CN": "镂空描边",
+        "en": "Hollow outline"
+       }
+      },
+      {
+       "value": "calendar",
+       "label": {
+        "zh-CN": "分格日历",
+        "en": "Calendar grid"
+       }
+      },
+      {
+       "value": "morph",
+       "label": {
+        "zh-CN": "流体形变",
+        "en": "Liquid morph"
+       }
+      },
+      {
+       "value": "extrude",
+       "label": {
+        "zh-CN": "立体挤压",
+        "en": "3D extrude"
+       }
+      },
+      {
+       "value": "glass",
+       "label": {
+        "zh-CN": "毛玻璃字牌",
+        "en": "Frosted glass"
+       }
+      },
+      {
+       "value": "fire",
+       "label": {
+        "zh-CN": "火焰",
+        "en": "Fire glow"
+       }
+      },
+      {
+       "value": "ice",
+       "label": {
+        "zh-CN": "冰霜",
+        "en": "Frost ice"
+       }
+      },
+      {
+       "value": "rainbow",
+       "label": {
+        "zh-CN": "彩虹流光",
+        "en": "Rainbow flow"
+       }
+      },
+      {
+       "value": "longshadow",
+       "label": {
+        "zh-CN": "长投影",
+        "en": "Long shadow"
+       }
+      },
+      {
+       "value": "hologram",
+       "label": {
+        "zh-CN": "全息扫描",
+        "en": "Hologram scan"
+       }
+      },
+      {
+       "value": "pixel",
+       "label": {
+        "zh-CN": "像素方块",
+        "en": "Pixel blocks"
+       }
+      },
+      {
+       "value": "metal",
+       "label": {
+        "zh-CN": "金属浮雕",
+        "en": "Metal emboss"
+       }
+      },
+      {
+       "value": "tube",
+       "label": {
+        "zh-CN": "霓虹灯管",
+        "en": "Neon tube"
+       }
+      },
+      {
+       "value": "ink",
+       "label": {
+        "zh-CN": "水墨笔触",
+        "en": "Ink brush"
+       }
+      },
+      {
+       "value": "glitchtv",
+       "label": {
+        "zh-CN": "故障电视",
+        "en": "Glitch TV"
+       }
+      },
+      {
+       "value": "candy",
+       "label": {
+        "zh-CN": "糖果渐变",
+        "en": "Candy gradient"
+       }
+      },
+      {
+       "value": "digital",
+       "label": {
+        "zh-CN": "电子表",
+        "en": "Digital watch"
+       }
+      },
+      {
+       "value": "hollow",
+       "label": {
+        "zh-CN": "双层空心",
+        "en": "Double hollow"
+       }
+      },
+      {
+       "value": "rotate3d",
+       "label": {
+        "zh-CN": "立体倾斜",
+        "en": "3D tilt"
+       }
+      },
+      {
+       "value": "sparkle",
+       "label": {
+        "zh-CN": "星火闪烁",
+        "en": "Sparkle"
+       }
+      }
+     ]
+    },
+    {
+     "key": "motion",
+     "type": "choice",
+     "label": {
+      "en": "Digit motion",
+      "zh-CN": "数字跳动"
+     },
+     "default": "glyphmorph",
+     "options": [
+      {
+       "value": "auto",
+       "label": {
+        "zh-CN": "跟随样式",
+        "en": "Style default"
+       }
+      },
+      {
+       "value": "fade",
+       "label": {
+        "zh-CN": "渐隐渐显",
+        "en": "Fade"
+       }
+      },
+      {
+       "value": "pop",
+       "label": {
+        "zh-CN": "弹一下",
+        "en": "Pop"
+       }
+      },
+      {
+       "value": "roll",
+       "label": {
+        "zh-CN": "翻滚",
+        "en": "Roll"
+       }
+      },
+      {
+       "value": "slide",
+       "label": {
+        "zh-CN": "滑进来",
+        "en": "Slide in"
+       }
+      },
+      {
+       "value": "blur",
+       "label": {
+        "zh-CN": "模糊聚焦",
+        "en": "Blur focus"
+       }
+      },
+      {
+       "value": "glitch",
+       "label": {
+        "zh-CN": "故障抖动",
+        "en": "Glitch"
+       }
+      },
+      {
+       "value": "wave",
+       "label": {
+        "zh-CN": "波浪形变",
+        "en": "Wave"
+       }
+      },
+      {
+       "value": "elastic",
+       "label": {
+        "zh-CN": "弹性回弹",
+        "en": "Elastic"
+       }
+      },
+      {
+       "value": "dissolve",
+       "label": {
+        "zh-CN": "像素溶解",
+        "en": "Dissolve"
+       }
+      },
+      {
+       "value": "tumble",
+       "label": {
+        "zh-CN": "翻转坠落",
+        "en": "Tumble"
+       }
+      },
+      {
+       "value": "ripple",
+       "label": {
+        "zh-CN": "涟漪扩散",
+        "en": "Ripple"
+       }
+      },
+      {
+       "value": "swing",
+       "label": {
+        "zh-CN": "钟摆轻摇",
+        "en": "Swing"
+       }
+      },
+      {
+       "value": "flip3d",
+       "label": {
+        "zh-CN": "立体翻牌",
+        "en": "3D flip"
+       }
+      },
+      {
+       "value": "bounce",
+       "label": {
+        "zh-CN": "弹跳落地",
+        "en": "Bounce"
+       }
+      },
+      {
+       "value": "squash",
+       "label": {
+        "zh-CN": "果冻挤压",
+        "en": "Squash"
+       }
+      },
+      {
+       "value": "spiral",
+       "label": {
+        "zh-CN": "旋涡进入",
+        "en": "Spiral"
+       }
+      },
+      {
+       "value": "sheen",
+       "label": {
+        "zh-CN": "光晕扫过",
+        "en": "Sheen"
+       }
+      },
+      {
+       "value": "magnet",
+       "label": {
+        "zh-CN": "磁吸入场",
+        "en": "Magnet"
+       }
+      },
+      {
+       "value": "focus",
+       "label": {
+        "zh-CN": "镜头聚焦",
+        "en": "Focus"
+       }
+      },
+      {
+       "value": "glyphmorph",
+       "label": {
+        "zh-CN": "笔画形变（2 平滑变成 3）",
+        "en": "Glyph morph (2 → 3)"
+       }
+      }
+     ]
+    },
+    {
+     "key": "font",
+     "type": "choice",
+     "label": {
+      "en": "Font style",
+      "zh-CN": "字体风格"
+     },
+     "default": "sans",
+     "options": [
+      {
+       "value": "sans",
+       "label": {
+        "zh-CN": "现代黑体",
+        "en": "Modern sans"
+       }
+      },
+      {
+       "value": "mono",
+       "label": {
+        "zh-CN": "等宽数字",
+        "en": "Monospace"
+       }
+      },
+      {
+       "value": "serif",
+       "label": {
+        "zh-CN": "优雅衬线",
+        "en": "Elegant serif"
+       }
+      },
+      {
+       "value": "rounded",
+       "label": {
+        "zh-CN": "圆润字体",
+        "en": "Rounded"
+       }
+      },
+      {
+       "value": "condensed",
+       "label": {
+        "zh-CN": "窄体压缩",
+        "en": "Condensed"
+       }
+      },
+      {
+       "value": "geometric",
+       "label": {
+        "zh-CN": "几何圆体",
+        "en": "Geometric"
+       }
+      },
+      {
+       "value": "thin",
+       "label": {
+        "zh-CN": "极细线体",
+        "en": "Hairline"
+       }
+      },
+      {
+       "value": "black",
+       "label": {
+        "zh-CN": "超粗黑体",
+        "en": "Extra bold"
+       }
+      },
+      {
+       "value": "tech",
+       "label": {
+        "zh-CN": "科技数字",
+        "en": "Tech digits"
+       }
+      },
+      {
+       "value": "hand",
+       "label": {
+        "zh-CN": "手写随笔",
+        "en": "Handwriting"
+       }
+      },
+      {
+       "value": "kai",
+       "label": {
+        "zh-CN": "楷体",
+        "en": "Brush kai"
+       }
+      },
+      {
+       "value": "poster",
+       "label": {
+        "zh-CN": "海报粗体",
+        "en": "Poster heavy"
+       }
+      },
+      {
+       "value": "dengxian",
+       "label": {
+        "zh-CN": "等线",
+        "en": "DengXian"
+       }
+      },
+      {
+       "value": "simhei",
+       "label": {
+        "zh-CN": "黑体",
+        "en": "SimHei"
+       }
+      },
+      {
+       "value": "simsun",
+       "label": {
+        "zh-CN": "宋体",
+        "en": "SimSun"
+       }
+      },
+      {
+       "value": "fangsong",
+       "label": {
+        "zh-CN": "仿宋",
+        "en": "FangSong"
+       }
+      },
+      {
+       "value": "youyuan",
+       "label": {
+        "zh-CN": "幼圆",
+        "en": "YouYuan"
+       }
+      },
+      {
+       "value": "stxingkai",
+       "label": {
+        "zh-CN": "华文行楷",
+        "en": "STXingkai"
+       }
+      },
+      {
+       "value": "stxinwei",
+       "label": {
+        "zh-CN": "华文新魏",
+        "en": "STXinwei"
+       }
+      },
+      {
+       "value": "stliti",
+       "label": {
+        "zh-CN": "华文隶书",
+        "en": "STLiti"
+       }
+      },
+      {
+       "value": "impact",
+       "label": {
+        "zh-CN": "冲击体",
+        "en": "Impact"
+       }
+      },
+      {
+       "value": "arialblack",
+       "label": {
+        "zh-CN": "粗黑体",
+        "en": "Arial Black"
+       }
+      },
+      {
+       "value": "centurygothic",
+       "label": {
+        "zh-CN": "世纪圆体",
+        "en": "Century Gothic"
+       }
+      },
+      {
+       "value": "comic",
+       "label": {
+        "zh-CN": "漫画体",
+        "en": "Comic"
+       }
+      },
+      {
+       "value": "segoeprint",
+       "label": {
+        "zh-CN": "手写打印",
+        "en": "Segoe Print"
+       }
+      },
+      {
+       "value": "calibri",
+       "label": {
+        "zh-CN": "卡尔瑞",
+        "en": "Calibri"
+       }
+      },
+      {
+       "value": "cambria",
+       "label": {
+        "zh-CN": "卡姆布",
+        "en": "Cambria"
+       }
+      },
+      {
+       "value": "verdana",
+       "label": {
+        "zh-CN": "维达纳",
+        "en": "Verdana"
+       }
+      },
+      {
+       "value": "couriernew",
+       "label": {
+        "zh-CN": "打字机",
+        "en": "Courier New"
+       }
+      },
+      {
+       "value": "bahnschrift",
+       "label": {
+        "zh-CN": "工业数字",
+        "en": "Bahnschrift"
+       }
+      }
+     ]
+    },
+    {
+     "key": "colorFx",
+     "type": "choice",
+     "label": {
+      "en": "Text colour motion",
+      "zh-CN": "文字色彩动效"
+     },
+     "default": "rainbowwave",
+     "options": [
+      {
+       "value": "static",
+       "label": {
+        "zh-CN": "不变",
+        "en": "Static"
+       }
+      },
+      {
+       "value": "breathe",
+       "label": {
+        "zh-CN": "明暗呼吸",
+        "en": "Breathing"
+       }
+      },
+      {
+       "value": "flow",
+       "label": {
+        "zh-CN": "柔和流光",
+        "en": "Light sweep"
+       }
+      },
+      {
+       "value": "hue",
+       "label": {
+        "zh-CN": "颜色缓缓变化",
+        "en": "Hue drift"
+       }
+      },
+      {
+       "value": "pulse",
+       "label": {
+        "zh-CN": "霓虹脉冲",
+        "en": "Neon pulse"
+       }
+      },
+      {
+       "value": "flicker",
+       "label": {
+        "zh-CN": "烛光闪烁",
+        "en": "Candle flicker"
+       }
+      },
+      {
+       "value": "shift",
+       "label": {
+        "zh-CN": "昼夜渐变",
+        "en": "Day-night shift"
+       }
+      },
+      {
+       "value": "random",
+       "label": {
+        "zh-CN": "随机换色",
+        "en": "Random colours"
+       }
+      },
+      {
+       "value": "chromatic",
+       "label": {
+        "zh-CN": "色差抖动",
+        "en": "Chromatic"
+       }
+      },
+      {
+       "value": "aurora",
+       "label": {
+        "zh-CN": "极光流动",
+        "en": "Aurora flow"
+       }
+      },
+      {
+       "value": "rainbowwave",
+       "label": {
+        "zh-CN": "彩虹波纹",
+        "en": "Rainbow wave"
+       }
+      },
+      {
+       "value": "metallic",
+       "label": {
+        "zh-CN": "金属反光",
+        "en": "Metal shine"
+       }
+      },
+      {
+       "value": "rgbwave",
+       "label": {
+        "zh-CN": "RGB光谱流",
+        "en": "RGB spectrum"
+       }
+      },
+      {
+       "value": "rgbpulse",
+       "label": {
+        "zh-CN": "RGB三色呼吸",
+        "en": "RGB pulse"
+       }
+      },
+      {
+       "value": "wallglow",
+       "label": {
+        "zh-CN": "壁纸同色呼吸",
+        "en": "Wallpaper glow"
+       }
+      },
+      {
+       "value": "wallblend",
+       "label": {
+        "zh-CN": "壁纸融合渐变",
+        "en": "Wallpaper blend"
+       }
+      }
+     ]
+    },
+    {
+     "key": "shadow",
+     "type": "choice",
+     "label": {
+      "en": "Text shadow",
+      "zh-CN": "文字阴影"
+     },
+     "default": "3",
+     "options": [
+      {
+       "value": "0",
+       "label": {
+        "zh-CN": "无",
+        "en": "None"
+       }
+      },
+      {
+       "value": "1",
+       "label": {
+        "zh-CN": "柔和",
+        "en": "Soft"
+       }
+      },
+      {
+       "value": "2",
+       "label": {
+        "zh-CN": "明显",
+        "en": "Strong"
+       }
+      },
+      {
+       "value": "3",
+       "label": {
+        "zh-CN": "描边",
+        "en": "Outline"
+       }
+      }
+     ]
+    },
+    {
+     "key": "textTone",
+     "type": "choice",
+     "label": {
+      "en": "Text colour mode",
+      "zh-CN": "文字主色调"
+     },
+     "default": "vivid",
+     "options": [
+      {
+       "value": "vivid",
+       "label": {
+        "zh-CN": "壁纸醒目主色（需先设壁纸并采色成功，否则用默认色）",
+        "en": "Vivid from wallpaper (needs sampled wallpaper)"
+       }
+      },
+      {
+       "value": "auto",
+       "label": {
+        "zh-CN": "跟随明暗（微调冷暖）",
+        "en": "Follow light/dark"
+       }
+      },
+      {
+       "value": "transparent",
+       "label": {
+        "zh-CN": "数字透明（透出系统桌面）",
+        "en": "Transparent digits (desktop)"
+       }
+      }
+     ]
+    },
+    {
+     "key": "toneSpec",
+     "type": "text",
+     "label": {
+      "en": "Tone tune (hue0-180 sat/mix0-100 lum15-90; vivid+wallpaper)",
+      "zh-CN": "采色微调(色相偏移0~180;饱和度/融合度0~100;亮度15~90；需主色调=壁纸采色且采色成功)"
+     },
+     "default": "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65; 材质取色=自动"
+    },
+    {
+     "key": "background",
+     "type": "choice",
+     "label": {
+      "en": "Background material",
+      "zh-CN": "背景材质"
+     },
+     "default": "host",
+     "options": [
+      {
+       "value": "host",
+       "label": {
+        "zh-CN": "跟随宿主（透明）",
+        "en": "Follow fence (transparent)"
+       }
+      },
+      {
+       "value": "glass",
+       "label": {
+        "zh-CN": "磨砂毛玻璃",
+        "en": "Frosted glass"
+       }
+      },
+      {
+       "value": "liquid",
+       "label": {
+        "zh-CN": "液态玻璃",
+        "en": "Liquid glass"
+       }
+      },
+      {
+       "value": "blend",
+       "label": {
+        "zh-CN": "壁纸融合（柔光渐隐）",
+        "en": "Wallpaper blend"
+       }
+      },
+      {
+       "value": "obsidian",
+       "label": {
+        "zh-CN": "曜石陶瓷",
+        "en": "Obsidian ceramic"
+       }
+      },
+      {
+       "value": "aurora",
+       "label": {
+        "zh-CN": "极光流彩玻璃",
+        "en": "Aurora glass"
+       }
+      },
+      {
+       "value": "porcelain",
+       "label": {
+        "zh-CN": "陶瓷釉面",
+        "en": "Porcelain glaze"
+       }
+      },
+      {
+       "value": "metal",
+       "label": {
+        "zh-CN": "拉丝金属",
+        "en": "Brushed metal"
+       }
+      },
+      {
+       "value": "fabric",
+       "label": {
+        "zh-CN": "织物纹理",
+        "en": "Woven fabric"
+       }
+      },
+      {
+       "value": "neon",
+       "label": {
+        "zh-CN": "霓虹玻璃",
+        "en": "Neon glass"
+       }
+      },
+      {
+       "value": "none",
+       "label": {
+        "zh-CN": "纯文字（无底板）",
+        "en": "Text only"
+       }
+      }
+     ]
+    },
+    {
+     "key": "plateAlpha",
+     "type": "number",
+     "label": {
+      "en": "Plate opacity (0-100; over wallpaper)",
+      "zh-CN": "材质不透明度（0~100，盖在壁纸上）"
+     },
+     "default": 100
+    },
+    {
+     "key": "wallpaperAlpha",
+     "type": "number",
+     "label": {
+      "en": "Wallpaper opacity (0-100)",
+      "zh-CN": "壁纸不透明度（0~100）"
+     },
+     "default": 100
+    },
+    {
+     "key": "widgetAlpha",
+     "type": "number",
+     "label": {
+      "en": "Overall background opacity (0-100)",
+      "zh-CN": "背景整体不透明度（壁纸+材质，0~100）"
+     },
+     "default": 100
+    },
+    {
+     "key": "wallpaperFit",
+     "type": "choice",
+     "label": {
+      "en": "Wallpaper fit",
+      "zh-CN": "壁纸填充方式"
+     },
+     "default": "cover",
+     "options": [
+      {
+       "value": "auto",
+       "label": {
+        "zh-CN": "自动（按图片比例）",
+        "en": "Auto (by image ratio)"
+       }
+      },
+      {
+       "value": "cover",
+       "label": {
+        "zh-CN": "铺满窗口（裁切）",
+        "en": "Fill (crop)"
+       }
+      },
+      {
+       "value": "contain",
+       "label": {
+        "zh-CN": "完整显示（留边）",
+        "en": "Fit (letterbox)"
+       }
+      },
+      {
+       "value": "stretch",
+       "label": {
+        "zh-CN": "拉伸填满",
+        "en": "Stretch"
+       }
+      },
+      {
+       "value": "tile",
+       "label": {
+        "zh-CN": "平铺重复",
+        "en": "Tile"
+       }
+      },
+      {
+       "value": "center",
+       "label": {
+        "zh-CN": "居中原尺寸",
+        "en": "Centre (original size)"
+       }
+      }
+     ]
+    },
+    {
+     "key": "wallpaperPath",
+     "type": "text",
+     "label": {
+      "en": "Wallpaper paths/folders (separate with ;)",
+      "zh-CN": "壁纸路径/文件夹（多条用 ; 分隔，留空则无壁纸）",
+      "zh-TW": "桌布路徑/資料夾（多條用 ; 分隔）"
+     },
+     "default": ""
+    },
+    {
+     "key": "wallpaperInterval",
+     "type": "choice",
+     "label": {
+      "en": "Wallpaper rotate interval",
+      "zh-CN": "壁纸轮播间隔（多图/文件夹）"
+     },
+     "default": "900",
+     "options": [
+      {
+       "value": "off",
+       "label": {
+        "zh-CN": "不自动切换",
+        "en": "Off"
+       }
+      },
+      {
+       "value": "300",
+       "label": {
+        "zh-CN": "5 分钟",
+        "en": "5 minutes"
+       }
+      },
+      {
+       "value": "900",
+       "label": {
+        "zh-CN": "15 分钟",
+        "en": "15 minutes"
+       }
+      },
+      {
+       "value": "1800",
+       "label": {
+        "zh-CN": "30 分钟",
+        "en": "30 minutes"
+       }
+      },
+      {
+       "value": "3600",
+       "label": {
+        "zh-CN": "60 分钟",
+        "en": "60 minutes"
+       }
+      },
+      {
+       "value": "10800",
+       "label": {
+        "zh-CN": "3 小时",
+        "en": "3 hours"
+       }
+      },
+      {
+       "value": "21600",
+       "label": {
+        "zh-CN": "6 小时",
+        "en": "6 hours"
+       }
+      },
+      {
+       "value": "43200",
+       "label": {
+        "zh-CN": "12 小时",
+        "en": "12 hours"
+       }
+      },
+      {
+       "value": "86400",
+       "label": {
+        "zh-CN": "24 小时",
+        "en": "24 hours"
+       }
+      }
+     ]
+    },
+    {
+     "key": "wallpaperOrder",
+     "type": "choice",
+     "label": {
+      "en": "Wallpaper switch order",
+      "zh-CN": "壁纸切换顺序"
+     },
+     "default": "random",
+     "options": [
+      {
+       "value": "sequence",
+       "label": {
+        "zh-CN": "顺序",
+        "en": "Sequential"
+       }
+      },
+      {
+       "value": "random",
+       "label": {
+        "zh-CN": "随机",
+        "en": "Random"
+       }
+      }
+     ]
+    },
+    {
+     "key": "cornerRadius",
+     "type": "text",
+     "label": {
+      "en": "Layout (radius=8; pad=0; size=100; px/percent)",
+      "zh-CN": "外观尺寸(圆角=8;边距=0;时间大小=100;像素/百分比)",
+      "zh-TW": "外觀尺寸(圓角=8;邊距=0;時間大小=100;像素/百分比)"
+     },
+     "default": "圆角=8; 边距=0; 时间大小=100"
+    },
+    {
+     "key": "wallpaperFx",
+     "type": "text",
+     "label": {
+      "en": "Wallpaper FX (random/id 0-39; ease random/5; 5000ms)",
+      "zh-CN": "壁纸切换动效(动效=随机/0-39;曲线=随机/5种;时长=5000ms)"
+     },
+     "default": "动效=随机; 曲线=随机; 时长=5000"
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 45227,
+     "sha256": "9ad5930029ec89379acf28d3e556af660d0ce70568a213aa3ad41dafc9afc4c6"
+    },
+    {
+     "name": "css/style.css",
+     "size": 103895,
+     "sha256": "c72c6f40624f3d42b4434cd5c8dc308e4e195733be3ce90f0b47edab247ca9f8"
+    },
+    {
+     "name": "index.html",
+     "size": 2244,
+     "sha256": "d56e13ba5048a8ce21b8996d38e1d638bbb7fd78c003ef902bfdfdf2e5be9631"
+    },
+    {
+     "name": "js/app.js",
+     "size": 140300,
+     "sha256": "95c38657d300bbb03f1ca778676d99f22f4410f3038151a7b6dec00c93f807d7"
+    },
+    {
+     "name": "js/lunar.js",
+     "size": 6138,
+     "sha256": "2c44cd118ccf5f284589740bf0765650d70048d50362880ac699392e0ea5cb12"
+    },
+    {
+     "name": "js/store.js",
+     "size": 22057,
+     "sha256": "2f5c305f376b54bb20895286e7b85825c5961e16dcf0325eb427e299cdddee89"
+    },
+    {
+     "name": "js/weather.js",
+     "size": 12441,
+     "sha256": "0f4b5dbfe46b7a394ff86d98fa47d66d572aec8536314efe8a1c3f3737a5bd8d"
+    },
+    {
+     "name": "main.js",
+     "size": 6415,
+     "sha256": "a2b72e21541b52293288534bf4fe66d32637b4a1703746436fa028a7bf9828c6"
+    },
+    {
+     "name": "plugin.json",
+     "size": 26221,
+     "sha256": "f8ed49bbc5ef874095f618b4c74cf6735f93974d9b0b03cb5f8e67c2955a651d"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 222024,
+     "sha256": "94cbe2cc69adb753f4d0aa39062b029d74c8824a82689ebd49d4b1f66272b5fa"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 220621,
+     "sha256": "2e4bdd24e6656a95741dddc8e85561cdad36b29a651bcc262b28c72cca67fbc1"
+    }
+   }
+  },
+  {
+   "id": "pomodoro",
+   "version": "1.0.2",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Pomodoro",
+    "zh-CN": "番茄钟",
+    "zh-TW": "番茄鐘",
+    "ja": "ポモドーロ",
+    "ko": "포모도로",
+    "de": "Pomodoro",
+    "fr": "Pomodoro",
+    "es": "Pomodoro",
+    "pt-BR": "Pomodoro",
+    "ru": "Помодоро",
+    "it": "Pomodoro"
+   },
+   "description": {
+    "en": "Focus and break timer with a live rolled-up title countdown, progress bar, daily focus count and end-of-session alerts.",
+    "zh-CN": "专注与休息计时器，支持收起标题栏倒计时、进度条、今日专注统计和结束提醒。",
+    "zh-TW": "專注與休息計時器，支援收合標題列倒數、進度條、今日專注統計與結束提醒。",
+    "ja": "集中と休憩のタイマー。折りたたんだタイトルバーのカウントダウン、進捗バー、今日の集中回数、終了通知に対応。",
+    "ko": "집중 및 휴식 타이머입니다. 접힌 제목 표시줄 카운트다운, 진행률 표시줄, 오늘 집중 횟수, 종료 알림을 지원합니다.",
+    "de": "Fokus- und Pausentimer mit Countdown in der eingeklappten Titelleiste, Fortschrittsbalken, Tageszähler und Benachrichtigung.",
+    "fr": "Minuteur de concentration et de pause avec compte à rebours dans le titre replié, barre de progression, compteur du jour et alerte.",
+    "es": "Temporizador de enfoque y descanso con cuenta atrás en el título plegado, barra de progreso, contador diario y aviso al terminar.",
+    "pt-BR": "Temporizador de foco e pausa com contagem na barra recolhida, barra de progresso, contador diário e aviso ao terminar.",
+    "ru": "Таймер фокуса и перерывов с отсчётом в свёрнутом заголовке, полосой прогресса, счётчиком за день и уведомлением.",
+    "it": "Timer di concentrazione e pausa con conto alla rovescia nel titolo arrotolato, barra di avanzamento, conteggio giornaliero e avviso."
+   },
+   "author": "snowyukitty",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "background": true,
+    "notify": true
+   },
+   "settings": [
+    {
+     "key": "focusMinutes",
+     "type": "number",
+     "label": {
+      "en": "Focus duration (minutes)",
+      "zh-CN": "专注时长（分钟）",
+      "zh-TW": "專注時長（分鐘）",
+      "ja": "集中時間（分）",
+      "ko": "집중 시간(분)",
+      "de": "Fokusdauer (Minuten)",
+      "fr": "Durée de concentration (minutes)",
+      "es": "Duración de enfoque (minutos)",
+      "pt-BR": "Duração do foco (minutos)",
+      "ru": "Длительность фокуса (мин.)",
+      "it": "Durata concentrazione (minuti)"
+     },
+     "default": 25
+    },
+    {
+     "key": "shortBreakMinutes",
+     "type": "number",
+     "label": {
+      "en": "Short break (minutes)",
+      "zh-CN": "短休息（分钟）",
+      "zh-TW": "短休息（分鐘）",
+      "ja": "短い休憩（分）",
+      "ko": "짧은 휴식(분)",
+      "de": "Kurze Pause (Minuten)",
+      "fr": "Pause courte (minutes)",
+      "es": "Descanso corto (minutos)",
+      "pt-BR": "Pausa curta (minutos)",
+      "ru": "Короткий перерыв (мин.)",
+      "it": "Pausa breve (minuti)"
+     },
+     "default": 5
+    },
+    {
+     "key": "longBreakMinutes",
+     "type": "number",
+     "label": {
+      "en": "Long break (minutes)",
+      "zh-CN": "长休息（分钟）",
+      "zh-TW": "長休息（分鐘）",
+      "ja": "長い休憩（分）",
+      "ko": "긴 휴식(분)",
+      "de": "Lange Pause (Minuten)",
+      "fr": "Pause longue (minutes)",
+      "es": "Descanso largo (minutos)",
+      "pt-BR": "Pausa longa (minutos)",
+      "ru": "Длинный перерыв (мин.)",
+      "it": "Pausa lunga (minuti)"
+     },
+     "default": 15
+    },
+    {
+     "key": "cyclesBeforeLongBreak",
+     "type": "number",
+     "label": {
+      "en": "Focus sessions before long break",
+      "zh-CN": "长休息前的专注次数",
+      "zh-TW": "長休息前的專注次數",
+      "ja": "長い休憩までの集中回数",
+      "ko": "긴 휴식 전 집중 횟수",
+      "de": "Fokuseinheiten bis zur langen Pause",
+      "fr": "Sessions avant la pause longue",
+      "es": "Sesiones antes del descanso largo",
+      "pt-BR": "Sessões antes da pausa longa",
+      "ru": "Сессий до длинного перерыва",
+      "it": "Sessioni prima della pausa lunga"
+     },
+     "default": 4
+    },
+    {
+     "key": "autoStart",
+     "type": "switch",
+     "label": {
+      "en": "Start the next session automatically",
+      "zh-CN": "自动开始下一阶段",
+      "zh-TW": "自動開始下一階段",
+      "ja": "次のセッションを自動開始",
+      "ko": "다음 세션 자동 시작",
+      "de": "Nächste Phase automatisch starten",
+      "fr": "Démarrer la phase suivante automatiquement",
+      "es": "Iniciar la siguiente fase automáticamente",
+      "pt-BR": "Iniciar a próxima fase automaticamente",
+      "ru": "Автоматически запускать следующий этап",
+      "it": "Avvia automaticamente la fase successiva"
+     },
+     "default": false
+    },
+    {
+     "key": "sound",
+     "type": "switch",
+     "label": {
+      "en": "Play sound with notification",
+      "zh-CN": "提醒时播放提示音",
+      "zh-TW": "提醒時播放提示音",
+      "ja": "通知時に音を鳴らす",
+      "ko": "알림 시 소리 재생",
+      "de": "Ton bei Benachrichtigung abspielen",
+      "fr": "Jouer un son avec la notification",
+      "es": "Reproducir sonido con la notificación",
+      "pt-BR": "Tocar som na notificação",
+      "ru": "Воспроизводить звук уведомления",
+      "it": "Riproduci suono con la notifica"
+     },
+     "default": true
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 2850,
+     "sha256": "96dc15a6caff30c5a313e3ba9c5e8d6a3b58767ffd5e78337d0824b4adebced3"
+    },
+    {
+     "name": "main.js",
+     "size": 20800,
+     "sha256": "e97d91be4e890a8da3359174484dcc40f84598141b2012585fa553fb9e04b8f1"
+    },
+    {
+     "name": "plugin.json",
+     "size": 6021,
+     "sha256": "9bdc41d7fe9f90573596b50c4050ae3626610db8a52edb433be4ad3e32c725fa"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 175172,
+     "sha256": "2169c3bc2257ca3383020b076228d193bcfa8c446c372f07fc1122a9e38cb229"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 174692,
+     "sha256": "e693ab28bfa97517700e422acd088a1375ebe7f6b2c6e10c640bdb2a8527e3af"
+    }
+   }
+  },
+  {
+   "id": "random-steam-game",
+   "version": "1.4.0",
+   "api": 3,
+   "layer": "web",
+   "name": {
+    "en": "Random Steam Game",
+    "ru": "Случайная игра в Steam"
+   },
+   "description": {
+    "en": "Discover a random game from the public Steam catalog every ten minutes. Browse screenshots and open its Steam or SteamDB page.",
+    "ru": "Случайная игра из публичного каталога Steam каждые десять минут. Галерея скриншотов и ссылки на Steam и SteamDB."
+   },
+   "author": "deaddeaf",
+   "minPecoFence": "0.5.1",
+   "permissions": {
+    "network": [
+     "store.steampowered.com",
+     "shared.akamai.steamstatic.com",
+     "api.steampowered.com"
+    ],
+    "links": [
+     "steamdb.info"
+    ],
+    "apps": [
+     "steam.exe"
+    ],
+    "system": [
+     "C:\\Program Files (x86)\\Steam\\steam.exe"
+    ]
+   },
+   "files": [
+    {
+     "name": "README.md",
+     "size": 10602,
+     "sha256": "2e9c1ca1153e580172d5a0e04eb360843653ef657900c3237458265046529780"
+    },
+    {
+     "name": "app.js",
+     "size": 24910,
+     "sha256": "376d920c7b891aee6cb7a410e9091be40a319be577b94da99e9cb791aac3354b"
+    },
+    {
+     "name": "assets/arrow-hover.svg",
+     "size": 633,
+     "sha256": "294ac4a0b7006e483c49434acf0e3a7f07d77131004b36a793c695611b56dd1a"
+    },
+    {
+     "name": "assets/arrow.svg",
+     "size": 493,
+     "sha256": "d5b6582bed8ce932bb23078e65a3da403c3a6a1f8f030e28a5fd5f6f0e39cd75"
+    },
+    {
+     "name": "assets/external.svg",
+     "size": 844,
+     "sha256": "0500c922833023d4d2d94ae4a7155b9245d47d33a1f4ab10a5832fad620cd489"
+    },
+    {
+     "name": "assets/montserrat-cyrillic.woff2",
+     "size": 23828,
+     "sha256": "a187b077090fe8ae3fd2d7496aabbeae604819c718a282e0afc92df72b450766"
+    },
+    {
+     "name": "assets/montserrat-latin.woff2",
+     "size": 37956,
+     "sha256": "06b16db7a969135d48d38c49183be7fb88d4452e2a3011957c7851941f4e4879"
+    },
+    {
+     "name": "browse.js",
+     "size": 2069,
+     "sha256": "a536400848ba5a7c64e022b3eb5f15689a2bf0dc20c16800c00b1f0fc2b690cb"
+    },
+    {
+     "name": "card.css",
+     "size": 9466,
+     "sha256": "313c4eef7fbf9247d6850ee90546de9d0cfd1c53e0d75c5b4b750d2bbe36aad7"
+    },
+    {
+     "name": "catalog.js",
+     "size": 21699,
+     "sha256": "f5ea48e80a2d20930c6914ebd69d99a5a6332b42fc8583bf16b2df73620c9646"
+    },
+    {
+     "name": "discovery.js",
+     "size": 3668,
+     "sha256": "1fed56d9978a56e53b3216bd1cf5d492aa9d3f8520d401902eace6cf082fdb51"
+    },
+    {
+     "name": "index.html",
+     "size": 2031,
+     "sha256": "85a2af30c6ae0c6221d145ddcd10138ce0273154af1df6b9595e8ae5445ae6f4"
+    },
+    {
+     "name": "plugin.json",
+     "size": 840,
+     "sha256": "561ff4a6b5a4e45b6a131ccb18c3d1f2785b120bb64835d7ed4a77905765f8ea"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 268198,
+     "sha256": "551e42ff7950a1b3ec3e451b3520bfa2ac595983e9f839d111030ad6087a9fa8"
+    },
+    {
+     "name": "tags.js",
+     "size": 4099,
+     "sha256": "524d14885b577d0daba291fb71dcd6796b793b4585834186413b8809c6fa7e6d"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 268198,
+     "sha256": "551e42ff7950a1b3ec3e451b3520bfa2ac595983e9f839d111030ad6087a9fa8"
+    }
+   }
+  },
+  {
+   "id": "recipes",
+   "version": "1.0.0",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Recipes",
+    "zh-CN": "菜谱",
+    "zh-TW": "食譜",
+    "ja": "レシピ",
+    "ko": "레시피",
+    "de": "Rezepte",
+    "fr": "Recettes",
+    "es": "Recetas",
+    "pt-BR": "Receitas",
+    "ru": "Рецепты",
+    "it": "Ricette"
+   },
+   "description": {
+    "en": "A meal idea with its photo, ingredients and steps, from free recipe services. A service is asked only for a new idea: once a day by default (or each hour, or never on its own) and when you click Another idea. If one has nothing new, the next one gives the idea.",
+    "zh-CN": "来自免费菜谱服务的菜品创意，附照片、食材和步骤。只有在需要新创意时才会联系某个服务：默认每天一次（也可每小时一次，或从不自动），以及你点「换一个」时。一个来源没有新内容时，自动换下一个。",
+    "ja": "無料のレシピサービスから、写真・材料・手順つきの献立アイデアを表示します。サービスに問い合わせるのは新しいアイデアが必要なときだけです。既定では1日1回（1時間ごと、自動なしも選べます）と、「別のアイデア」を押したとき。新しいものがなければ次の取得元に切り替えます。",
+    "de": "Eine Gericht-Idee mit Foto, Zutaten und Schritten aus kostenlosen Rezeptdiensten. Ein Dienst wird nur für eine neue Idee gefragt: standardmäßig einmal am Tag (oder stündlich, oder nie von selbst) und bei Klick auf „Noch eine Idee“. Hat einer nichts Neues, liefert der nächste.",
+    "fr": "Une idée de repas avec photo, ingrédients et étapes, depuis des services de recettes gratuits. Un service n'est contacté que pour une nouvelle idée : une fois par jour par défaut (ou chaque heure, ou jamais seul) et à votre clic sur Une autre idée. Sans nouveauté, le suivant prend le relais.",
+    "es": "Una idea de comida con foto, ingredientes y pasos, de servicios de recetas gratuitos. Solo se consulta un servicio para una idea nueva: una vez al día por defecto (o cada hora, o nunca por sí solo) y al hacer clic en «Otra idea». Si uno no tiene nada nuevo, el siguiente da la idea.",
+    "pt-BR": "Uma ideia de refeição com foto, ingredientes e passos, de serviços de receitas gratuitos. Um serviço só é consultado para uma ideia nova: uma vez por dia por padrão (ou a cada hora, ou nunca sozinho) e quando você clica em «Outra ideia». Se um não tem nada novo, o próximo assume.",
+    "it": "Un'idea per il pasto con foto, ingredienti e passaggi, da servizi di ricette gratuiti. Un servizio viene interpellato solo per una nuova idea: una volta al giorno per impostazione predefinita (o ogni ora, o mai da solo) e quando clicchi su «Un'altra idea». Se uno non ha novità, passa al successivo."
+   },
+   "author": "xan2622",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "network": [
+     "www.themealdb.com",
+     "dummyjson.com",
+     "cdn.dummyjson.com",
+     "en.wikibooks.org",
+     "thumb.wikimedia.org",
+     "forkify-api.jonas.io",
+     "forkify-api.herokuapp.com",
+     "api.spoonacular.com",
+     "img.spoonacular.com",
+     "recipe-api.com",
+     "tasty.p.rapidapi.com",
+     "img.buzzfeed.com"
+    ],
+    "links": [
+     "spoonacular.com",
+     "tasty.co",
+     "allrecipes.com",
+     "www.bbcgoodfood.com",
+     "thepioneerwoman.com",
+     "www.closetcooking.com",
+     "www.realsimple.com",
+     "www.twopeasandtheirpod.com",
+     "www.epicurious.com",
+     "www.simplyrecipes.com",
+     "www.bonappetit.com",
+     "www.101cookbooks.com",
+     "www.chow.com",
+     "www.jamieoliver.com",
+     "www.bbc.co.uk",
+     "smittenkitchen.com",
+     "www.mybakingaddiction.com",
+     "whatsgabycooking.com",
+     "naturallyella.com",
+     "tastykitchen.com"
+    ]
+   },
+   "settings": [
+    {
+     "key": "source",
+     "type": "choice",
+     "label": {
+      "en": "Source",
+      "zh-CN": "来源",
+      "ja": "取得元",
+      "de": "Quelle",
+      "fr": "Source",
+      "es": "Fuente",
+      "pt-BR": "Fonte",
+      "it": "Fonte"
+     },
+     "default": "auto",
+     "options": [
+      {
+       "value": "auto",
+       "label": {
+        "en": "Automatic (next one when a source has nothing new)",
+        "zh-CN": "自动（来源没有新内容时换下一个）",
+        "ja": "自動（新しいものがなければ次へ）",
+        "de": "Automatisch (nächste Quelle, wenn eine nichts Neues hat)",
+        "fr": "Automatique (la suivante quand une source n'a rien de neuf)",
+        "es": "Automática (la siguiente si una no tiene nada nuevo)",
+        "pt-BR": "Automática (a próxima quando uma não tem novidade)",
+        "it": "Automatica (la successiva se una non ha novità)"
+       }
+      },
+      {
+       "value": "mealdb",
+       "label": {
+        "en": "TheMealDB (needs your own supporter key)",
+        "zh-CN": "TheMealDB（需要你自己的支持者密钥）",
+        "ja": "TheMealDB（自分のサポーターキーが必要）",
+        "de": "TheMealDB (braucht Ihren eigenen Unterstützer-Schlüssel)",
+        "fr": "TheMealDB (nécessite votre propre clé de supporter)",
+        "es": "TheMealDB (necesita su propia clave de supporter)",
+        "pt-BR": "TheMealDB (precisa da sua própria chave de apoiador)",
+        "it": "TheMealDB (serve la tua chiave da supporter)"
+       }
+      },
+      {
+       "value": "dummyjson",
+       "label": {
+        "en": "DummyJSON"
+       }
+      },
+      {
+       "value": "wikibooks",
+       "label": {
+        "en": "Wikibooks Cookbook"
+       }
+      },
+      {
+       "value": "forkify",
+       "label": {
+        "en": "Forkify"
+       }
+      },
+      {
+       "value": "spoonacular",
+       "label": {
+        "en": "Spoonacular (needs your own free key)",
+        "zh-CN": "Spoonacular（需要你自己的免费密钥）",
+        "ja": "Spoonacular（自分の無料キーが必要）",
+        "de": "Spoonacular (braucht Ihren eigenen kostenlosen Schlüssel)",
+        "fr": "Spoonacular (nécessite votre propre clé gratuite)",
+        "es": "Spoonacular (necesita su propia clave gratuita)",
+        "pt-BR": "Spoonacular (precisa da sua própria chave gratuita)",
+        "it": "Spoonacular (serve la tua chiave gratuita)"
+       }
+      },
+      {
+       "value": "recipeapi",
+       "label": {
+        "en": "Recipe API (needs your own free key)",
+        "zh-CN": "Recipe API（需要你自己的免费密钥）",
+        "ja": "Recipe API（自分の無料キーが必要）",
+        "de": "Recipe API (braucht Ihren eigenen kostenlosen Schlüssel)",
+        "fr": "Recipe API (nécessite votre propre clé gratuite)",
+        "es": "Recipe API (necesita su propia clave gratuita)",
+        "pt-BR": "Recipe API (precisa da sua própria chave gratuita)",
+        "it": "Recipe API (serve la tua chiave gratuita)"
+       }
+      },
+      {
+       "value": "tasty",
+       "label": {
+        "en": "Tasty (needs your own free key)",
+        "zh-CN": "Tasty（需要你自己的免费密钥）",
+        "ja": "Tasty（自分の無料キーが必要）",
+        "de": "Tasty (braucht Ihren eigenen kostenlosen Schlüssel)",
+        "fr": "Tasty (nécessite votre propre clé gratuite)",
+        "es": "Tasty (necesita su propia clave gratuita)",
+        "pt-BR": "Tasty (precisa da sua própria chave gratuita)",
+        "it": "Tasty (serve la tua chiave gratuita)"
+       }
+      }
+     ]
+    },
+    {
+     "key": "refresh",
+     "type": "choice",
+     "label": {
+      "en": "New idea",
+      "zh-CN": "更换创意",
+      "ja": "アイデアの更新",
+      "de": "Neue Idee",
+      "fr": "Nouvelle idée",
+      "es": "Idea nueva",
+      "pt-BR": "Nova ideia",
+      "it": "Nuova idea"
+     },
+     "default": "daily",
+     "options": [
+      {
+       "value": "manual",
+       "label": {
+        "en": "Only when I click",
+        "zh-CN": "只在我点击时",
+        "ja": "クリックしたときだけ",
+        "de": "Nur bei Klick",
+        "fr": "Seulement quand je clique",
+        "es": "Solo al hacer clic",
+        "pt-BR": "Só quando eu clicar",
+        "it": "Solo al clic"
+       }
+      },
+      {
+       "value": "daily",
+       "label": {
+        "en": "Every day",
+        "zh-CN": "每天",
+        "ja": "毎日",
+        "de": "Jeden Tag",
+        "fr": "Chaque jour",
+        "es": "Cada día",
+        "pt-BR": "Todos os dias",
+        "it": "Ogni giorno"
+       }
+      },
+      {
+       "value": "hourly",
+       "label": {
+        "en": "Every hour",
+        "zh-CN": "每小时",
+        "ja": "1 時間ごと",
+        "de": "Jede Stunde",
+        "fr": "Chaque heure",
+        "es": "Cada hora",
+        "pt-BR": "A cada hora",
+        "it": "Ogni ora"
+       }
+      }
+     ]
+    },
+    {
+     "key": "excluded",
+     "type": "text",
+     "label": {
+      "en": "Ingredients to avoid (English, commas; no guarantee)",
+      "zh-CN": "要避开的食材（逗号分隔，用英文；仅供参考，不作保证）",
+      "ja": "避ける食材（カンマ区切り、英語で。目安であり保証ではありません）",
+      "de": "Zu meidende Zutaten (Englisch, Kommas; ohne Garantie)",
+      "fr": "Ingrédients à éviter (anglais, virgules ; sans garantie)",
+      "es": "Ingredientes a evitar (inglés, comas; sin garantía)",
+      "pt-BR": "Ingredientes a evitar (inglês, vírgulas; sem garantia)",
+      "it": "Ingredienti da evitare (inglese, virgole; senza garanzia)"
+     },
+     "default": ""
+    },
+    {
+     "key": "mealdbKey",
+     "type": "secret",
+     "label": {
+      "en": "TheMealDB key (optional, supporter)",
+      "zh-CN": "TheMealDB 密钥（可选，支持者）",
+      "ja": "TheMealDB のキー（任意、サポーター）",
+      "de": "TheMealDB-Schlüssel (optional, Unterstützer)",
+      "fr": "Clé TheMealDB (facultative, supporter)",
+      "es": "Clave de TheMealDB (opcional, supporter)",
+      "pt-BR": "Chave do TheMealDB (opcional, apoiador)",
+      "it": "Chiave TheMealDB (facoltativa, supporter)"
+     }
+    },
+    {
+     "key": "spoonacularKey",
+     "type": "secret",
+     "label": {
+      "en": "Spoonacular key (optional, free plan)",
+      "zh-CN": "Spoonacular 密钥（可选，免费套餐）",
+      "ja": "Spoonacular のキー（任意、無料プラン）",
+      "de": "Spoonacular-Schlüssel (optional, Gratis-Tarif)",
+      "fr": "Clé Spoonacular (facultative, offre gratuite)",
+      "es": "Clave de Spoonacular (opcional, plan gratuito)",
+      "pt-BR": "Chave do Spoonacular (opcional, plano gratuito)",
+      "it": "Chiave Spoonacular (facoltativa, piano gratuito)"
+     }
+    },
+    {
+     "key": "recipeApiKey",
+     "type": "secret",
+     "label": {
+      "en": "Recipe API key (optional, free plan)",
+      "zh-CN": "Recipe API 密钥（可选，免费套餐）",
+      "ja": "Recipe API のキー（任意、無料プラン）",
+      "de": "Recipe API-Schlüssel (optional, Gratis-Tarif)",
+      "fr": "Clé Recipe API (facultative, offre gratuite)",
+      "es": "Clave de Recipe API (opcional, plan gratuito)",
+      "pt-BR": "Chave do Recipe API (opcional, plano gratuito)",
+      "it": "Chiave Recipe API (facoltativa, piano gratuito)"
+     }
+    },
+    {
+     "key": "tastyKey",
+     "type": "secret",
+     "label": {
+      "en": "Tasty (RapidAPI) key (optional, free plan)",
+      "zh-CN": "Tasty (RapidAPI) 密钥（可选，免费套餐）",
+      "ja": "Tasty (RapidAPI) のキー（任意、無料プラン）",
+      "de": "Tasty (RapidAPI)-Schlüssel (optional, Gratis-Tarif)",
+      "fr": "Clé Tasty (RapidAPI) (facultative, offre gratuite)",
+      "es": "Clave de Tasty (RapidAPI) (opcional, plan gratuito)",
+      "pt-BR": "Chave do Tasty (RapidAPI) (opcional, plano gratuito)",
+      "it": "Chiave Tasty (RapidAPI) (facoltativa, piano gratuito)"
+     }
+    },
+    {
+     "key": "photo",
+     "type": "switch",
+     "label": {
+      "en": "Show the photo",
+      "zh-CN": "显示照片",
+      "ja": "写真を表示",
+      "de": "Foto anzeigen",
+      "fr": "Afficher la photo",
+      "es": "Mostrar la foto",
+      "pt-BR": "Mostrar a foto",
+      "it": "Mostra la foto"
+     },
+     "default": true
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 10773,
+     "sha256": "579575353202a9399269eae19070a783239c8434e4f869397c9cc514b9a63c17"
+    },
+    {
+     "name": "main.js",
+     "size": 38784,
+     "sha256": "71e9f53930a52aa98bee57e85dcae13b4a524727954282f8a57fbb3a8a196f31"
+    },
+    {
+     "name": "plugin.json",
+     "size": 11167,
+     "sha256": "987bd1b9c1338f07c8aebfdb6fb3c700d1d19acf647604a785cbcf94529e60af"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 143765,
+     "sha256": "050cd1a15cb0e555ad0542d2aad2021cbdcde3b34ffa897d4367f0b96f83f0e0"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 158310,
+     "sha256": "6831f3cdeaf3bd96ccec87e08e8dabc29af048e36704437fe7f5fa7f3f31bae2"
+    }
+   }
+  },
+  {
+   "id": "sticky-peco-notes",
+   "version": "1.2.2",
+   "api": 2,
+   "layer": "web",
+   "name": {
+    "en": "Sticky Peco Notes",
+    "zh-TW": "Sticky Peco Notes",
+    "zh-CN": "Sticky Peco Notes"
+   },
+   "description": {
+    "en": "Start writing quick notes in your fence, or open a project folder to edit Markdown and text files alongside your editor or AI.",
+    "zh-TW": "在圍欄內直接寫隨手記，或開啟專案資料夾，與編輯器或 AI 共用 Markdown 和純文字檔。",
+    "zh-CN": "在围栏内直接写随手记，或打开项目文件夹，与编辑器或 AI 共用 Markdown 和纯文本文件。"
+   },
+   "author": "LunaticGhoulPiano",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "folders": "readwrite",
+    "clipboard": "read"
+   },
+   "settings": [
+    {
+     "key": "notebookPath",
+     "type": "text",
+     "label": {
+      "en": "Project folder path (optional)",
+      "zh-TW": "專案資料夾路徑（選填）",
+      "zh-CN": "项目文件夹路径（选填）"
+     },
+     "default": ""
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 18786,
+     "sha256": "b0ad776fa01a8a59ecd60ac831ea28640e56f62eacfd460929f0892ef90e584c"
+    },
+    {
+     "name": "app.js",
+     "size": 41662,
+     "sha256": "3bd3a71e8bd8be92473b5df569e3cf49737de1763497975266731f32559901a3"
+    },
+    {
+     "name": "attachments.js",
+     "size": 10130,
+     "sha256": "230e6623feeb7e427055efee841a14fe77397be928c5a9510dee0747c82413c1"
+    },
+    {
+     "name": "changes.js",
+     "size": 6266,
+     "sha256": "ef2cd8d426c0619f37e194639afc806c13589063da05552b682a57996a049f9b"
+    },
+    {
+     "name": "fences.js",
+     "size": 5314,
+     "sha256": "bf576f929a6bcb6582cca1ed520ce6d8ecc04c2236e9ec34af19fb06e6d5a498"
+    },
+    {
+     "name": "index.html",
+     "size": 3263,
+     "sha256": "e1f04e40232065aab21afcb5d05688839dd29307259c6d0e4ff3377db64deeb7"
+    },
+    {
+     "name": "markdown.js",
+     "size": 7598,
+     "sha256": "c38f7e827319ec5450ed549b107cd48e7314908cc86af6f7bd4d955e1c5cfd80"
+    },
+    {
+     "name": "notebook-tree.js",
+     "size": 7118,
+     "sha256": "9feac30ec5b1850a26757da39cc4aae7a5338fcc142e9406747faa1b137cbd16"
+    },
+    {
+     "name": "notebook.js",
+     "size": 7956,
+     "sha256": "289ad71f1d9db61fe1a554f9b69323db61d2c738dbd78679cc0ba18a6d601615"
+    },
+    {
+     "name": "plugin.json",
+     "size": 973,
+     "sha256": "253c13525e2a5c6b0bf6d38ab5e5ee89fb7a8be43815ae88641266346b854404"
+    },
+    {
+     "name": "project.js",
+     "size": 13579,
+     "sha256": "08fc70c883e4f2e2a1e977e86751f27df2ef471a61dc0300e140277106b55e0b"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 247772,
+     "sha256": "a916943dac0471e5f094daf6808f7dfa6bfbb59787df65568c91015e8d5d2433"
+    },
+    {
+     "name": "style.css",
+     "size": 11701,
+     "sha256": "46b12ecd15cc306c31ed2502c6b283089a8999f6175d94608b831b518f6bcd2f"
+    },
+    {
+     "name": "vendor/diagrams.css",
+     "size": 5230,
+     "sha256": "c6eacbda5f1be812eda3c8f5a2791481b6c987f7ef2ee10705a8474c240d1713"
+    },
+    {
+     "name": "vendor/diagrams.js",
+     "size": 215514,
+     "sha256": "843e0661019da133e3fdd452abbaae6c86b377eab6d71dc4cf466dbdd36e745b"
+    },
+    {
+     "name": "vendor/markdown-it/common/html_blocks.js",
+     "size": 877,
+     "sha256": "3a0cc22225c6b376403d0ac12b759ab34be91b407f6b09a9dee47eca97e53a68"
+    },
+    {
+     "name": "vendor/markdown-it/common/html_re.js",
+     "size": 1015,
+     "sha256": "41caf37f9baf78e443b1351a75bd8a465417ac5032be36d9639dfd85a30691d1"
+    },
+    {
+     "name": "vendor/markdown-it/common/utils.js",
+     "size": 8867,
+     "sha256": "4608b508267d73eb54ac28b40ca789ad01b2d5f01e4b10d387c5672c798baf29"
+    },
+    {
+     "name": "vendor/markdown-it/entities.js",
+     "size": 380,
+     "sha256": "3a81ea28306a30c6a92ab8a1bb1e18720461ef3660d71eb0e61f2e6f91883b2b"
+    },
+    {
+     "name": "vendor/markdown-it/helpers/index.js",
+     "size": 489,
+     "sha256": "668cf180f5b8f765fa57b5854a840da292687b5e76f7d627198c869c36d86049"
+    },
+    {
+     "name": "vendor/markdown-it/helpers/parse_link_destination.js",
+     "size": 1673,
+     "sha256": "3116a9b1e7acf4e64f4da3d5e54024bbed1ea6b893f14f5f4c2a00487f745e39"
+    },
+    {
+     "name": "vendor/markdown-it/helpers/parse_link_label.js",
+     "size": 1001,
+     "sha256": "dad06f1ec752cba30adb137528d1fc81fa59091432ca97d019977905db3b86a4"
+    },
+    {
+     "name": "vendor/markdown-it/helpers/parse_link_title.js",
+     "size": 1963,
+     "sha256": "d4357e459b73e597bd38563d8dadca6d3628c1549451371b6057aa913f666c60"
+    },
+    {
+     "name": "vendor/markdown-it/index.js",
+     "size": 561,
+     "sha256": "6e35d95b35c45158a1ab4b8c6b2677cb1695c4b1b2c38ad179342e762bcacc44"
+    },
+    {
+     "name": "vendor/markdown-it/markdownit.js",
+     "size": 12647,
+     "sha256": "b3b023e037d1acd08da96a2bc3fe04437d1b9a1f4493faa7b217b45c7ec6ebb9"
+    },
+    {
+     "name": "vendor/markdown-it/mdurl/index.js",
+     "size": 292,
+     "sha256": "09bd7c272cfc972d33f9ee5268f2dcbb32257da3a98ce8f7208ed766bf5ab6b1"
+    },
+    {
+     "name": "vendor/markdown-it/mdurl/lib/decode.js",
+     "size": 2939,
+     "sha256": "24ff9fd20494567a6e1a983761286910bd58600d9b82483addf851f8d4215c1a"
+    },
+    {
+     "name": "vendor/markdown-it/mdurl/lib/encode.js",
+     "size": 2307,
+     "sha256": "a3a05ca483b4feca38617dc80d5db77a869b9b50af9698e471e248cdba9fcf73"
+    },
+    {
+     "name": "vendor/markdown-it/mdurl/lib/format.js",
+     "size": 581,
+     "sha256": "682abc680af38dde8cd32acaa9d4b981d710b4da0f3fb656d68499d7e0d6368e"
+    },
+    {
+     "name": "vendor/markdown-it/mdurl/lib/parse.js",
+     "size": 9787,
+     "sha256": "7ac07cc9998aafe2647154bc440d32d3431c8a8bc03f59d0995df86626bf28cf"
+    },
+    {
+     "name": "vendor/markdown-it/parser_block.js",
+     "size": 3901,
+     "sha256": "01b4bf767e83d22ab959ca3f5ca381416c8cf16735880751422b08aabc6fa1e0"
+    },
+    {
+     "name": "vendor/markdown-it/parser_core.js",
+     "size": 1487,
+     "sha256": "c079880b9215a2fd4ee4cd41fb88bd08420727484296da965584ac5fbc65cfa0"
+    },
+    {
+     "name": "vendor/markdown-it/parser_inline.js",
+     "size": 5214,
+     "sha256": "3b69b0c351eecb5629401045fe06af40fabe1208f9ce553efd59a3e7018fe036"
+    },
+    {
+     "name": "vendor/markdown-it/presets/commonmark.js",
+     "size": 1982,
+     "sha256": "6bc4560ccda6c80997aec929b127e19e73d65d8e73f4f6cd14df7e8ac19d8f39"
+    },
+    {
+     "name": "vendor/markdown-it/presets/default.js",
+     "size": 1326,
+     "sha256": "40374eb4067cc49cb389e703622012caec32413fa741c58b9cba2c2505b2fd76"
+    },
+    {
+     "name": "vendor/markdown-it/presets/zero.js",
+     "size": 1725,
+     "sha256": "024a6d68cfb236f552b89377ab7c517e1727737acd49dbf081055620a07eb0f6"
+    },
+    {
+     "name": "vendor/markdown-it/punycode.js",
+     "size": 12821,
+     "sha256": "42f0ca3dc7dc0019d9566b8cef764014f3d8ae5f3e91fe41a7915575139a7eb8"
+    },
+    {
+     "name": "vendor/markdown-it/renderer.js",
+     "size": 8696,
+     "sha256": "278e94f43253a4d6a3d93cc641402be6f173cb56ff4538ddbe157bbcd1907df5"
+    },
+    {
+     "name": "vendor/markdown-it/ruler.js",
+     "size": 6772,
+     "sha256": "00f1d0d1ecd44e753032ee241fc7acd5641812effe02eb281a242c0dc5445407"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/blockquote.js",
+     "size": 6131,
+     "sha256": "3805aa08ef3dba2384afdbf718ba83c04892635e7e95c025212437d5296eb03b"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/code.js",
+     "size": 765,
+     "sha256": "8f66e5239436d02ea4a5d0ac2a93462e5dbcf57d2aa05c46b02d3f2205c6d67a"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/fence.js",
+     "size": 2487,
+     "sha256": "80c0d1ff9677af734926fa47a7865b75481744dda3a1500d599a5ea3ec00499f"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/heading.js",
+     "size": 1565,
+     "sha256": "87299b5e98abbe615d8945fbcc95e08c20cb88ec0f16168ce1eb65e537c95a1b"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/hr.js",
+     "size": 1150,
+     "sha256": "c439056fcbee8cfeb449814ac7d6afd9eaeba585013e524505f3112f4ad73592"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/html_block.js",
+     "size": 2899,
+     "sha256": "ac4c2e8d31edd453c2b664973385cdb8af3cc9dad1055c7d68c521307e6101e9"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/lheading.js",
+     "size": 2621,
+     "sha256": "793ac3beebd7263ff076f10ab8e16eb54e6892331529e7b0012f240917188956"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/list.js",
+     "size": 9147,
+     "sha256": "017778d976e5e73a432401787b2e8cc465954e98b7de8cc34da09ea2054a6a18"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/paragraph.js",
+     "size": 1578,
+     "sha256": "999fa246bdb7570ddd261b3e7db988d58cba57eb67af89509f94ada5315344bf"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/reference.js",
+     "size": 6873,
+     "sha256": "2cd8ee80174187f46a5c729af0b24633adb4f38e0e78de809c27194d28c2cf23"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/state_block.js",
+     "size": 5804,
+     "sha256": "e85cf8afec63565e7cf46f38fc8708cd5a556e95df9b2b6168603a0bfe2b9fbd"
+    },
+    {
+     "name": "vendor/markdown-it/rules_block/table.js",
+     "size": 7150,
+     "sha256": "12664bc97be6e3af64c71dbcac24c0358cb4abc4d6dbce4f608d2a8cf3017e3f"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/block.js",
+     "size": 403,
+     "sha256": "b481e2c9d65d5505943497f3641d2c031256ce90fd2e91338f42e24c11a7714b"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/inline.js",
+     "size": 374,
+     "sha256": "e14012abd675606eb1809a750f6330443ec33fdf53971081ecc3340e55e3e907"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/normalize.js",
+     "size": 443,
+     "sha256": "fde3ddc9c1ca603b9045f3dda0ed054b436d4f291bb85fcddbc416f10d763842"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/replacements.js",
+     "size": 2717,
+     "sha256": "efdd998ecbf51f1e8dfca87fa27b77c003782d418617a9130aa744cea1077ee3"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/smartquotes.js",
+     "size": 6715,
+     "sha256": "ed80e1ef04c7d6d19a2f249610f5f900e301b795e3c28daf47130ee6e2defa5e"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/state_core.js",
+     "size": 441,
+     "sha256": "1720dfb4586613ca5f81cdd1b6d0b5e6d5046b12da332ba3585a4e68229bf46a"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/strip_references.js",
+     "size": 729,
+     "sha256": "c31e051bda976821cef5182c50a25c2a03168a95515f9e6530545595c555aebf"
+    },
+    {
+     "name": "vendor/markdown-it/rules_core/text_join.js",
+     "size": 1889,
+     "sha256": "04c8037e5ace6c01f7c66ef5e96cfaa704e33aec3ea708be4e1c7b53552ba167"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/autolink.js",
+     "size": 2062,
+     "sha256": "4b73b124b5718ec2d6b1ee9d80f08414f2a96c9d45b7a3934689d116fab58345"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/backticks.js",
+     "size": 2316,
+     "sha256": "55def200aa9f7d1694a2b1aedd0cbb9ff6e6db635f5affe9a761a7dd8ba034eb"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/balance_pairs.js",
+     "size": 4142,
+     "sha256": "13a5325dbd8dec0d3f2e3a7fc70642502598c1a7d8beba01759a2ef1dd39b1fa"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/emphasis.js",
+     "size": 3580,
+     "sha256": "01488a5c80d1bcd0a2e0d4a1e9c9da1591f2974767b112d337f3aa2785458962"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/entity.js",
+     "size": 1576,
+     "sha256": "41bfdf9135c9f060ba13a9e448cfcb7400e18748fd763b90b46504befdacbd2b"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/escape.js",
+     "size": 1881,
+     "sha256": "ac9c8df8661d09dc1143e754017de3070cae61105164ce560db0c0d0e27cc266"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/fragments_join.js",
+     "size": 1352,
+     "sha256": "3bfeb6affbba02913569cce2c28b5d08303d2045afa8cd72285af221a73d8940"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/html_inline.js",
+     "size": 2430,
+     "sha256": "1c3a914a914ac98915308567aff6cf860ae64387ffb6340991950b9c277731d0"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/image.js",
+     "size": 3848,
+     "sha256": "a4d1090147140a5c58460e87b602dd8bcfd5d3efc3b168f0f079751313a0e711"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/link.js",
+     "size": 3936,
+     "sha256": "23eee78740c58e93499696c72be2c23ec9111fa5d1a117985068f8fbaecaa1c4"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/newline.js",
+     "size": 1283,
+     "sha256": "0a324efd3a3e1e797fef97c11c69889e74e95ccbc551f4592bd5d16ac83608b7"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/state_inline.js",
+     "size": 5030,
+     "sha256": "2bf243491ac15f974d05e251013348d3587eee4ce3af6470522ab6909fcd7b48"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/strikethrough.js",
+     "size": 2967,
+     "sha256": "54e77382f6f4319dc385b81817d0f7440c211a7c090d27ad0b0a730706b4a275"
+    },
+    {
+     "name": "vendor/markdown-it/rules_inline/text.js",
+     "size": 2179,
+     "sha256": "ed38d03934b8aeef160a5e2675c2c251ac70a87b786e5260fc40d367ab7af6c8"
+    },
+    {
+     "name": "vendor/markdown-it/token.js",
+     "size": 3199,
+     "sha256": "36d0e4e1218459bb318f5eba037819c67d487add6a4705d79c62ba4e6f2f20ee"
+    },
+    {
+     "name": "vendor/markdown-it/unicode.js",
+     "size": 54,
+     "sha256": "9a78f3a1a3fa430401f7d9e53e1adee0f5296f4a2526b5fe692d89363675263c"
+    },
+    {
+     "name": "vendor/markdown-it.js",
+     "size": 82,
+     "sha256": "dcdeedf3c164709c0337d63f61a3d107d5ea6bd518d9a9ed99c7de51cf8da41d"
+    },
+    {
+     "name": "vendor/prism.js",
+     "size": 185679,
+     "sha256": "5b43f0f0a62ec388f3ad323e44135bbe2eff53241e3d108e7ffdb5f08ee37d76"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 249623,
+     "sha256": "185f9b3345736ecac7238ec5ecc326faa85fa37d7080243912634b983592a477"
+    }
+   }
+  },
+  {
+   "id": "tally",
+   "version": "1.0.1",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Tally",
+    "zh-CN": "计数器",
+    "zh-TW": "計數器",
+    "ja": "カウンター",
+    "ko": "카운터",
+    "de": "Zähler",
+    "fr": "Compteur",
+    "es": "Contador",
+    "pt-BR": "Contador",
+    "ru": "Счётчик",
+    "it": "Contatore"
+   },
+   "description": {
+    "en": "Named desktop counters with + and - buttons, mouse-wheel stepping, and a live total in the rolled-up title bar. Works offline with no permissions.",
+    "zh-CN": "桌面多组命名计数器，支持 + / - 按钮、滚轮增减，并在收起标题栏显示实时计数或总计。完全离线，无需任何权限。",
+    "zh-TW": "桌面多組命名計數器，支援 + / - 按鈕、滾輪增減，並在收合標題列顯示即時數值或總計。完全離線，無需任何權限。",
+    "ja": "名前付きデスクトップカウンター。+/- ボタンやマウスホイールで増減でき、折りたたんだタイトルバーに合計を表示します。オフライン動作、権限不要。",
+    "ko": "이름이 있는 바탕 화면 카운터입니다. +/- 버튼과 마우스 휠로 증감하며, 접힌 제목 표시줄에 합계를 표시합니다. 오프라인 작동, 권한 불필요.",
+    "de": "Benannte Desktop-Zähler mit +/- Tasten, Mausrad-Steuerung und Summe in der eingeklappten Titelleiste. Offline und ohne Berechtigungen.",
+    "fr": "Compteurs nommés sur le bureau avec boutons +/-, molette et total dans la barre de titre repliée. Hors ligne et sans autorisation.",
+    "es": "Contadores con nombre en el escritorio con botones +/-, rueda del ratón y total en la barra de título plegada. Sin conexión y sin permisos.",
+    "pt-BR": "Contadores nomeados na área de trabalho com botões +/-, rolagem do mouse e total na barra recolhida. Offline e sem permissões.",
+    "ru": "Именованные счётчики на рабочем столе с кнопками +/-, колесом мыши и итогом в свёрнутом заголовке. Офлайн и без разрешений.",
+    "it": "Contatori con nome sul desktop con pulsanti +/-, rotellina del mouse e totale nel titolo arrotolato. Offline e senza permessi."
+   },
+   "author": "snowyukitty",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "files": [
+    {
+     "name": "README.md",
+     "size": 2322,
+     "sha256": "5b7bbe3f7ba1666dd0b14e89804d321013a5a10fd1561fa13176167e58718f3a"
+    },
+    {
+     "name": "main.js",
+     "size": 17208,
+     "sha256": "cd6428da7486bc3de188fdca007195a547162537423df9031bd2a97fed5331ac"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2351,
+     "sha256": "afd87ec5bc43f40da15c5e8746665611dff4655cad7d8e35d95eeeefe8c49000"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 182908,
+     "sha256": "3df22c734c339928c740948988e73070702abe47a9ea40b439530696769c8f07"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 184194,
+     "sha256": "8971173667787f12e9b3b4d6662e33c2b4d88242fec9f9a9619ecc0fae343439"
+    }
+   }
+  },
+  {
+   "id": "todo",
+   "version": "1.0.1",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "To-do",
+    "zh-CN": "待办",
+    "zh-TW": "待辦",
+    "ja": "やること",
+    "ko": "할 일",
+    "de": "Aufgaben",
+    "fr": "À faire",
+    "es": "Tareas",
+    "pt-BR": "Tarefas",
+    "ru": "Дела",
+    "it": "Cose da fare"
+   },
+   "description": {
+    "en": "A to-do list in a fence: type a task, tick it when it is done. Nothing leaves this computer.",
+    "zh-CN": "栅栏里的待办清单：输入一件事，做完打勾。内容只存在这台电脑上。",
+    "zh-TW": "柵欄裡的待辦清單：輸入一件事，做完打勾。內容只存在這台電腦上。",
+    "ja": "フェンスの中のやることリストです。やることを入力し、終わったらチェックします。内容はこのパソコンにだけ保存されます。",
+    "ko": "펜스 안의 할 일 목록입니다. 할 일을 입력하고 끝나면 체크하세요. 내용은 이 컴퓨터에만 저장됩니다.",
+    "de": "Eine Aufgabenliste im Bereich: Aufgabe eintippen, erledigt abhaken. Nichts verlässt diesen Computer.",
+    "fr": "Une liste de tâches dans le groupe : tapez une tâche, cochez-la une fois faite. Rien ne quitte cet ordinateur.",
+    "es": "Una lista de tareas en el grupo: escribe una tarea y márcala cuando esté hecha. Nada sale de este equipo.",
+    "pt-BR": "Uma lista de tarefas no grupo: digite uma tarefa e marque quando terminar. Nada sai deste computador.",
+    "ru": "Список дел в области: впишите дело и отметьте, когда оно сделано. Ничего не покидает этот компьютер.",
+    "it": "Un elenco di cose da fare nel riquadro: scrivi un'attività e spuntala quando è fatta. Niente lascia questo computer."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "settings": [
+    {
+     "key": "hideDone",
+     "type": "switch",
+     "label": {
+      "en": "Hide tasks that are done",
+      "zh-CN": "隐藏已完成的事项",
+      "zh-TW": "隱藏已完成的事項",
+      "ja": "終わったことを隠す",
+      "ko": "끝난 일 숨기기",
+      "de": "Erledigte Aufgaben ausblenden",
+      "fr": "Masquer les tâches faites",
+      "es": "Ocultar las tareas hechas",
+      "pt-BR": "Ocultar as tarefas concluídas",
+      "ru": "Скрывать сделанные дела",
+      "it": "Nascondi le attività fatte"
+     },
+     "default": false
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 1194,
+     "sha256": "b38dc4e207474d9cd3ff7287207b14a7606cbe00f6ab45ee1a6f93e3015bb184"
+    },
+    {
+     "name": "main.js",
+     "size": 9768,
+     "sha256": "34118dae04dedce19ad293ab17f7a2c48d99047bc5ef8e8f119101e19099995e"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2451,
+     "sha256": "df5b46d128c72213d7c2abf25e76ac812ccd4b4112816a8a6b2c91dbad23c443"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 191173,
+     "sha256": "17946b8fb228f531d5c1dc7fd1f0a93db915b28f6ade52ede3255d3d9a7b5f0d"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 184307,
+     "sha256": "092345c5512eef6d4f1ad463114d46997d307250fcfb9466d7fcf756b338f935"
+    }
+   }
+  },
+  {
+   "id": "translator",
+   "version": "1.0.0",
+   "api": 2,
+   "layer": "light",
+   "name": {
+    "en": "Translator",
+    "zh-CN": "翻译",
+    "zh-TW": "翻譯",
+    "ja": "翻訳",
+    "ko": "번역기",
+    "de": "Übersetzer",
+    "fr": "Traducteur",
+    "es": "Traductor",
+    "pt-BR": "Tradutor",
+    "ru": "Переводчик",
+    "it": "Traduttore"
+   },
+   "description": {
+    "en": "Translate text between languages. Works with no sign-up (MyMemory) and moves on to DeepL, Microsoft, Google or Gemini when you add their free keys; shows the quota left.",
+    "zh-CN": "在多种语言之间翻译文字。无需注册即可使用（MyMemory），添加免费密钥后可使用 DeepL、微软、谷歌或 Gemini，并显示剩余额度。",
+    "zh-TW": "在多種語言之間翻譯文字。無需註冊即可使用（MyMemory），加入免費金鑰後可使用 DeepL、微軟、Google 或 Gemini，並顯示剩餘額度。",
+    "ja": "言語間でテキストを翻訳します。登録なしで使え（MyMemory）、無料キーを追加すると DeepL、Microsoft、Google、Gemini も使えます。残りの無料枠も表示します。",
+    "ko": "언어 사이에서 텍스트를 번역합니다. 가입 없이 사용할 수 있고(MyMemory), 무료 키를 추가하면 DeepL, Microsoft, Google, Gemini도 쓸 수 있으며 남은 할당량을 보여 줍니다.",
+    "de": "Übersetzt Text zwischen Sprachen. Funktioniert ohne Anmeldung (MyMemory) und nutzt DeepL, Microsoft, Google oder Gemini, wenn Sie deren kostenlose Schlüssel eintragen; zeigt das verbleibende Kontingent.",
+    "fr": "Traduit du texte entre langues. Fonctionne sans inscription (MyMemory), puis passe à DeepL, Microsoft, Google ou Gemini si vous ajoutez leurs clés gratuites ; affiche le quota restant.",
+    "es": "Traduce texto entre idiomas. Funciona sin registro (MyMemory) y pasa a DeepL, Microsoft, Google o Gemini si añades sus claves gratuitas; muestra la cuota restante.",
+    "pt-BR": "Traduz texto entre idiomas. Funciona sem cadastro (MyMemory) e passa para DeepL, Microsoft, Google ou Gemini se você adicionar as chaves gratuitas; mostra a cota restante.",
+    "ru": "Переводит текст между языками. Работает без регистрации (MyMemory) и переходит на DeepL, Microsoft, Google или Gemini, если добавить их бесплатные ключи; показывает остаток квоты.",
+    "it": "Traduce testo tra lingue. Funziona senza registrazione (MyMemory) e passa a DeepL, Microsoft, Google o Gemini se aggiungi le loro chiavi gratuite; mostra la quota rimasta."
+   },
+   "author": "xan2622",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "network": [
+     "api.mymemory.translated.net",
+     "api-free.deepl.com",
+     "api.deepl.com",
+     "api.cognitive.microsofttranslator.com",
+     "translation.googleapis.com",
+     "generativelanguage.googleapis.com"
+    ],
+    "links": [
+     "www.deepl.com",
+     "azure.microsoft.com",
+     "aistudio.google.com",
+     "cloud.google.com"
+    ],
+    "clipboard": "write"
+   },
+   "settings": [
+    {
+     "key": "deeplKey",
+     "type": "secret",
+     "label": {
+      "en": "DeepL API key (free: 500,000 characters a month)",
+      "fr": "Clé d'API DeepL (gratuit : 500 000 caractères/mois)",
+      "de": "DeepL-API-Schlüssel (gratis: 500.000 Zeichen/Monat)",
+      "es": "Clave de API de DeepL (gratis: 500 000 car./mes)"
+     }
+    },
+    {
+     "key": "azureKey",
+     "type": "secret",
+     "label": {
+      "en": "Microsoft Translator key (free F0: 2M characters a month)",
+      "fr": "Clé Microsoft Translator (F0 gratuit : 2 M car./mois)",
+      "de": "Microsoft-Translator-Schlüssel (F0 gratis: 2 Mio./Monat)",
+      "es": "Clave de Microsoft Translator (F0 gratis: 2 M car./mes)"
+     }
+    },
+    {
+     "key": "azureRegion",
+     "type": "text",
+     "default": "",
+     "label": {
+      "en": "Microsoft Translator region (empty: global resource)",
+      "fr": "Région Microsoft Translator (vide : globale)",
+      "de": "Microsoft-Translator-Region (leer: global)",
+      "es": "Región de Microsoft Translator (vacío: global)"
+     }
+    },
+    {
+     "key": "googleKey",
+     "type": "secret",
+     "label": {
+      "en": "Google Cloud Translation key (500,000 free chars a month)",
+      "fr": "Clé Google Cloud Translation (500 000 car. gratuits/mois)",
+      "de": "Google-Cloud-Translation-Schlüssel (500.000 gratis/Monat)",
+      "es": "Clave de Google Cloud Translation (500 000 gratis/mes)"
+     }
+    },
+    {
+     "key": "geminiKey",
+     "type": "secret",
+     "label": {
+      "en": "Gemini API key from Google AI Studio (free tier)",
+      "fr": "Clé d'API Gemini de Google AI Studio (gratuite)",
+      "de": "Gemini-API-Schlüssel (Google AI Studio, gratis)",
+      "es": "Clave de API de Gemini de Google AI Studio (gratis)"
+     }
+    },
+    {
+     "key": "geminiModel",
+     "type": "text",
+     "default": "gemini-flash-latest",
+     "label": {
+      "en": "Gemini model",
+      "fr": "Modèle Gemini",
+      "de": "Gemini-Modell",
+      "es": "Modelo de Gemini"
+     }
+    },
+    {
+     "key": "mymemoryEmail",
+     "type": "text",
+     "default": "",
+     "label": {
+      "en": "Optional MyMemory e-mail (free limit 50,000 a day)",
+      "fr": "E-mail facultatif MyMemory (limite gratuite 50 000/jour)",
+      "de": "Optionale MyMemory-E-Mail (Gratis-Limit 50.000/Tag)",
+      "es": "Correo opcional de MyMemory (límite gratuito 50 000/día)"
+     }
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 4544,
+     "sha256": "abcbc4b441468591461803b871d7af89fcbc03faae11d18f17a35f771bae32c0"
+    },
+    {
+     "name": "main.js",
+     "size": 30550,
+     "sha256": "6c79f5a1564b3d1d2278735e8cb3660a03ba0ad24af4e7f9f84593eb39ce7410"
+    },
+    {
+     "name": "plugin.json",
+     "size": 5648,
+     "sha256": "0fb75d0b8f56c67b9b3eeb91790adada22d768bf31600ce51b6fc781f477229c"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 230478,
+     "sha256": "a2b332636795ab9453ea5b07d4c3171ed7ed974375e6c465939d24d57e296f67"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 227562,
+     "sha256": "35698b622357b7503862b13f4412e0ff8e77cd5ee582e9ba6b2520f079d19b4c"
+    }
+   }
+  },
+  {
+   "id": "tree-todo",
+   "version": "2.0.0",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Tree To-do",
+    "zh-CN": "多层级待办",
+    "zh-TW": "多層級待辦"
+   },
+   "description": {
+    "en": "Native lightweight (~100 KB) multi-level to-do outline: weekly date bar, subtask progress badges, hover urgency tags, two-step delete, and pull unfinished to today. Offline.",
+    "zh-CN": "原生轻量级（约 100 KB 内存）多层级桌面待办：原生玻璃风格、周日历条、子任务进度折叠、悬停紧急标签、二段对勾删除与一键未完成挪到今天。纯本地离线。",
+    "zh-TW": "原生輕量級（約 100 KB 記憶體）多層級桌面待辦：原生玻璃風格、週日曆條、子任務進度摺疊、懸停緊急標籤、二段勾選刪除與一鍵未完成挪到今天。純本地離線。"
+   },
+   "author": "MocheResume",
+   "minPecoFence": "0.5.0",
+   "permissions": {},
+   "settings": [
+    {
+     "key": "showWeekBar",
+     "type": "switch",
+     "label": {
+      "en": "Show weekly date strip",
+      "zh-CN": "显示顶部周日历条",
+      "zh-TW": "顯示頂部週日曆條"
+     },
+     "default": true
+    },
+    {
+     "key": "showProgressBar",
+     "type": "switch",
+     "label": {
+      "en": "Show daily progress bar",
+      "zh-CN": "显示当日进度条",
+      "zh-TW": "顯示當日進度條"
+     },
+     "default": true
+    },
+    {
+     "key": "hideDone",
+     "type": "switch",
+     "label": {
+      "en": "Hide completed tasks",
+      "zh-CN": "隐藏已完成的事项",
+      "zh-TW": "隱藏已完成的事項"
+     },
+     "default": false
+    },
+    {
+     "key": "autoCompleteParent",
+     "type": "switch",
+     "label": {
+      "en": "Auto-complete parent when all subtasks are done",
+      "zh-CN": "子任务全部完成时自动勾选父任务",
+      "zh-TW": "子任務全部完成時自動勾選父任務"
+     },
+     "default": true
+    },
+    {
+     "key": "cascadeDone",
+     "type": "switch",
+     "label": {
+      "en": "Completing a parent completes its subtasks",
+      "zh-CN": "勾选父任务时同步完成所有子任务",
+      "zh-TW": "勾選父任務時同步完成所有子任務"
+     },
+     "default": true
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 2626,
+     "sha256": "9deaf9a807f6d5a2af83d7854896d8ea78591f4bcf6f3102e5a87a7eb8c5ae87"
+    },
+    {
+     "name": "main.js",
+     "size": 34679,
+     "sha256": "4784cf70c3961412af8021ea0c6a03934a85c82dcc1ebdf66b8c134f573d30cb"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2289,
+     "sha256": "2f432e8feebad0d0cf37a2f3f4ec782ebbeee024b4336cc803f8313971c8b7fa"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 198179,
+     "sha256": "c3c7cef7781dbe7369261c4ac27ee8e13e5d67e950070f1df7254d7b41ad1aa6"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 194454,
+     "sha256": "396e3c0cff8236ab2688188a64c1ca88cc29c765b075675e062ff784321fc32c"
+    }
+   }
+  },
+  {
+   "id": "weather",
+   "version": "1.0.1",
+   "api": 1,
+   "layer": "light",
+   "name": {
+    "en": "Weather",
+    "zh-CN": "天气",
+    "zh-TW": "天氣",
+    "ja": "天気",
+    "ko": "날씨",
+    "de": "Wetter",
+    "fr": "Météo",
+    "es": "El tiempo",
+    "pt-BR": "Previsão do tempo",
+    "ru": "Погода",
+    "it": "Meteo"
+   },
+   "description": {
+    "en": "The weather now, today and tomorrow, from wttr.in. Updates every 30 minutes.",
+    "zh-CN": "现在、今天和明天的天气，数据来自 wttr.in，每 30 分钟更新一次。",
+    "zh-TW": "現在、今天和明天的天氣，資料來自 wttr.in，每 30 分鐘更新一次。",
+    "ja": "今の天気と今日・明日の予報を wttr.in から取得し、30 分ごとに更新します。",
+    "ko": "wttr.in에서 가져온 지금 날씨와 오늘, 내일 예보입니다. 30분마다 업데이트합니다.",
+    "de": "Das Wetter jetzt, heute und morgen von wttr.in, alle 30 Minuten neu.",
+    "fr": "La météo actuelle, d'aujourd'hui et de demain, depuis wttr.in, mise à jour toutes les 30 minutes.",
+    "es": "El tiempo de ahora, de hoy y de mañana, de wttr.in, actualizado cada 30 minutos.",
+    "pt-BR": "O tempo agora, hoje e amanhã, do wttr.in, atualizado a cada 30 minutos.",
+    "ru": "Погода сейчас, сегодня и завтра с wttr.in, обновляется каждые 30 минут.",
+    "it": "Il meteo di adesso, di oggi e di domani da wttr.in, aggiornato ogni 30 minuti."
+   },
+   "author": "DayuanJiang",
+   "minPecoFence": "0.5.0",
+   "permissions": {
+    "network": [
+     "wttr.in"
+    ]
+   },
+   "settings": [
+    {
+     "key": "city",
+     "type": "text",
+     "label": {
+      "en": "City (empty: where your network is)",
+      "zh-CN": "城市（空着时按网络位置）",
+      "zh-TW": "城市（空著時按網路位置）",
+      "ja": "都市（空欄のときはネットワークの場所）",
+      "ko": "도시(비워 두면 네트워크 위치)",
+      "de": "Stadt (leer: nach Ihrem Netzwerk)",
+      "fr": "Ville (vide : selon votre réseau)",
+      "es": "Ciudad (vacía: según su red)",
+      "pt-BR": "Cidade (vazia: pela sua rede)",
+      "ru": "Город (пусто: по вашей сети)",
+      "it": "Città (vuota: in base alla rete)"
+     },
+     "default": ""
+    }
+   ],
+   "files": [
+    {
+     "name": "README.md",
+     "size": 2243,
+     "sha256": "788a343e41c60e9b73f2133edcdcd42118e02d0b50a74ac86e7bbe801c917c3c"
+    },
+    {
+     "name": "main.js",
+     "size": 15069,
+     "sha256": "243efc5f3a670a3c6a928dde5590d84e2c709175c814b0cb19e9b0f40cd21d0e"
+    },
+    {
+     "name": "plugin.json",
+     "size": 2277,
+     "sha256": "6d82eec0dc244e54ca25b2d8304f15a66d77107dd3bdcc7b9921a84150163161"
+    },
+    {
+     "name": "screenshot.png",
+     "size": 185104,
+     "sha256": "ad579f11d92c14af5f5eeb3520d1d5445b61f42b46931db173fe9f1e84c89eb0"
+    }
+   ],
+   "pictures": {
+    "zh": {
+     "name": "screenshot.zh.png",
+     "size": 180280,
+     "sha256": "2ef84984bb0cb10f224575fe103c6c9b486eacde6ee9f9a9ea055aebf0db3deb"
+    }
+   }
+  }
+ ]
+}
