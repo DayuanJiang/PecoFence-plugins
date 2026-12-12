@@ -354,16 +354,16 @@
       else timePct = cfg.timeSize;
     }
     cfg.timeSize = Number.isFinite(timePct) ? Math.max(20, Math.min(100, Math.round(timePct))) : 100;
-    // 色彩动效 12 种全部恢复；非法值回到「不变」。
+    // 色彩动效 16 种全部恢复；非法值回到「不变」。
     const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"];
     if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = "static";
     if (!["vivid", "auto", "transparent"].includes(cfg.look.textTone)) cfg.look.textTone = "vivid";
     // timeSize 已改为 20~100 的百分比，上面已归一；旧的档位校验不再需要。
     // 旧版 background="wallpaper" 迁移为 "host"（壁纸已独立为只要有路径即显示）。
     if (cfg.look.background === "wallpaper") cfg.look.background = "host";
-    if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "none"].includes(cfg.look.background)) {
-      cfg.look.background = "host";
-    }
+    // 必须和 plugin.json 的 background 选项逐项一致，否则新增材质在读取存档时会被重置成 host。
+    const BG_KINDS = ["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"];
+    if (!BG_KINDS.includes(cfg.look.background)) cfg.look.background = "host";
     delete cfg.look.theme;
     delete cfg.look.textMode;
     // 壁纸支持多路径/多文件夹用 ";" 分隔，最多 8000 字符。
