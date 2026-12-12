@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "api": 3,
   "layer": "web",
   "name": {
@@ -39,7 +39,7 @@
         "en": "Weather city",
         "zh-CN": "天气城市"
       },
-      "default": "北京"
+      "default": "阜阳"
     },
     {
       "key": "infoLayout",
@@ -278,7 +278,7 @@
         "en": "Digit motion",
         "zh-CN": "数字跳动"
       },
-      "default": "auto",
+      "default": "glyphmorph",
       "options": [
         {
           "value": "auto",
@@ -657,7 +657,7 @@
         "en": "Text colour motion",
         "zh-CN": "文字色彩动效"
       },
-      "default": "static",
+      "default": "rainbowwave",
       "options": [
         {
           "value": "static",
@@ -780,7 +780,7 @@
         "en": "Text shadow",
         "zh-CN": "文字阴影"
       },
-      "default": "2",
+      "default": "3",
       "options": [
         {
           "value": "0",
@@ -920,7 +920,7 @@
         "en": "Plate opacity (0-100; over wallpaper)",
         "zh-CN": "材质不透明度（0~100，盖在壁纸上）"
       },
-      "default": 45
+      "default": 100
     },
     {
       "key": "wallpaperAlpha",
@@ -947,7 +947,7 @@
         "en": "Wallpaper fit",
         "zh-CN": "壁纸填充方式"
       },
-      "default": "auto",
+      "default": "cover",
       "options": [
         {
           "value": "auto",
@@ -1010,7 +1010,7 @@
         "en": "Wallpaper rotate interval",
         "zh-CN": "壁纸轮播间隔（多图/文件夹）"
       },
-      "default": "off",
+      "default": "900",
       "options": [
         {
           "value": "off",
@@ -1084,7 +1084,7 @@
         "en": "Wallpaper switch order",
         "zh-CN": "壁纸切换顺序"
       },
-      "default": "sequence",
+      "default": "random",
       "options": [
         {
           "value": "sequence",
