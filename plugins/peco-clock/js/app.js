@@ -644,7 +644,7 @@
   // 扫光类动效必须按「整行时间」一条色带流动，而不是每个小点/每个字各自扫一遍。
   // CSS 无法让子元素的 background-size 参考父元素，这里把整行宽度与每个画字元素的
   // 横向偏移写成 CSS 变量：所有元素共用同一条 2×行宽的渐变，公用同一个 --fx-shift 时间轴。
-  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave"];
+  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave", "chromatic"];
   const FX_GLYPH_SEL = [
     ".fx-text-overlay", ".flip-text", ".plain-colon",
     ".dot-digit i.on", ".dot-colon i", ".seg-digit i.on", ".seg-colon i",
