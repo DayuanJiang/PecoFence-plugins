@@ -11,7 +11,7 @@
   // places / host 是插件自己的缓存。
   const DEFAULTS = {
     style: "flip", // dot/serif/sketch/flip/segment/neon/terminal/ring/bar/gradient/outline/calendar/morph/extrude/glass/fire/ice/rainbow/longshadow/hologram
-    motion: "auto", // auto 跟随样式 | fade | pop | roll | slide | blur | glitch | wave | elastic | dissolve | tumble | ripple | swing | flip3d | bounce | squash | spiral | sheen | magnet | focus | glyphmorph（笔画形变）
+    motion: "glyphmorph", // auto 跟随样式 | fade | pop | roll | slide | blur | glitch | wave | elastic | dissolve | tumble | ripple | swing | flip3d | bounce | squash | spiral | sheen | magnet | focus | glyphmorph（笔画形变）
     // 信息排版综合规格：语言=自动/中文/英文; 行数=1~3; 日期/天气总开关; 整体布局=1~4; 信息顺序=1~2; 徽章=0/1
     infoLayout: "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0",
     timeSize: 100, // 时间大小：铺满可用空间后的百分比 20~100。旧版 small/medium/large 迁移为 62/80/100。
@@ -23,23 +23,23 @@
     wallpaperPicked: false, // true = 当前路径来自右键菜单选择，宿主设置里可能有旧值但不要覆盖
     wallpaperSource: -1, // 右键选中的壁纸来源索引：-1=全部；>=0=cfg.wallpaper 里的第 N 条（文件夹/图片）
     autoRotatePaused: false, // 右键「暂停/继续自动轮播」开关；true=暂停自动轮播（双击/右键下一张仍可用）
-    wx: { city: "北京" },
+    wx: { city: "阜阳" },
     look: {
       background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | none 纯文字
-      plateAlpha: 45, // 材质层不透明度 0~100（盖在壁纸上面）
+      plateAlpha: 100, // 材质层不透明度 0~100（盖在壁纸上面）
       wallpaperAlpha: 100, // 壁纸层不透明度 0~100
       widgetAlpha: 100, // 背景整体不透明度 0~100（壁纸与材质一起淡出，文字不受影响）
-      wallpaperFit: "auto", // auto 按比例自动 | cover 铺满 | contain 完整 | stretch 拉伸 | tile 平铺 | center 原尺寸
-      wallpaperInterval: "off", // off | 300/900/1800/3600/10800/21600/43200/86400 秒；仅文件夹模式生效
-      wallpaperOrder: "sequence", // sequence 顺序 | random 随机；自动轮播/双击/右键下一张都遵循
+      wallpaperFit: "cover", // auto 按比例自动 | cover 铺满 | contain 完整 | stretch 拉伸 | tile 平铺 | center 原尺寸
+      wallpaperInterval: "900", // off | 300/900/1800/3600/10800/21600/43200/86400 秒；仅文件夹模式生效
+      wallpaperOrder: "random", // sequence 顺序 | random 随机；自动轮播/双击/右键下一张都遵循
       cornerRadius: "8", // 插件自绘底板/壁纸的圆角像素；0=直角，默认 8 对齐宿主默认主题
       pad: 0, // 内容边距（像素，四边同值）。默认 0：空白完全由用户自己留，不随字号缩放。
       // 壁纸切换动效：动效=随机/关闭/淡入/0-39；曲线=随机/5 种；时长=1000-15000ms（默认 5000）。
       // 40 种预设归约为 4 类遮罩原语，见 app.js 的 WP_FX_PRESETS。
       wallpaperFx: "动效=随机; 曲线=随机; 时长=5000",
-      colorFx: "static", // static | breathe | flow | hue | pulse | flicker | shift | random | chromatic | aurora | rainbowwave | metallic | rgbwave | rgbpulse | wallglow | wallblend（16 种，见 plugin.json）
+      colorFx: "rainbowwave", // static | breathe | flow | hue | pulse | flicker | shift | random | chromatic | aurora | rainbowwave | metallic | rgbwave | rgbpulse | wallglow | wallblend（16 种，见 plugin.json）
       font: "sans", // 30 种，见 plugin.json
-      shadow: "2", // "0" 无 | "1" 柔和 | "2" 强 | "3" 描边
+      shadow: "3", // "0" 无 | "1" 柔和 | "2" 强 | "3" 描边
       textTone: "vivid", // vivid 壁纸醒目主色 | auto 跟随明暗 | transparent 数字透明
       toneSpec: "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65",
     },
