@@ -1753,6 +1753,17 @@ body {
     color-mix(in srgb, var(--fx-hi-2) 92%, var(--fx-base)) 75%,
     color-mix(in srgb, #7bed9f 86%, var(--fx-base)) 87.5%,
     var(--fx-base) 100%);
+  /* 色差：高光/次高光两色双周期，整行看是一条橙↔蓝流动的色带，每个点只取自己位置的颜色。 */
+  --fx-grad-chromatic: linear-gradient(90deg,
+    var(--fx-hi) 0%,
+    color-mix(in srgb, var(--fx-hi) 55%, var(--fx-base)) 12.5%,
+    var(--fx-base) 25%,
+    color-mix(in srgb, var(--fx-hi-2) 55%, var(--fx-base)) 37.5%,
+    var(--fx-hi-2) 50%,
+    color-mix(in srgb, var(--fx-hi) 55%, var(--fx-base)) 62.5%,
+    var(--fx-base) 75%,
+    color-mix(in srgb, var(--fx-hi-2) 55%, var(--fx-base)) 87.5%,
+    var(--fx-hi) 100%);
   --fx-grad-metallic: linear-gradient(90deg,
     var(--fx-base) 0%,
     color-mix(in srgb, var(--fx-hi-2) 68%, var(--fx-base)) 12%,
@@ -1820,11 +1831,13 @@ body[data-colorfx]:not([data-colorfx="static"]):is(
   mix-blend-mode: normal;
 }
 
-/* —— 扫光 4 种：双周期连续色带 + 逐位错开相位，整行时间连成一条左→右流光 —— */
+/* —— 扫光 5 种：双周期连续色带 + 整行同步，整行时间连成一条左→右流光 —— */
 body[data-colorfx="flow"] { --fx-grad: var(--fx-grad-flow); --fx-dur: 3.8s; }
 body[data-colorfx="aurora"] { --fx-grad: var(--fx-grad-aurora); --fx-dur: 4.8s; }
 body[data-colorfx="metallic"] { --fx-grad: var(--fx-grad-metallic); --fx-dur: 3.4s; }
 body[data-colorfx="rainbowwave"] { --fx-grad: var(--fx-grad-rainbowwave); --fx-dur: 4.2s; }
+/* 色差流动改为整行一条橙↔蓝色带：不再用双投影（那会让每个点各自出现橙蓝重影）。 */
+body[data-colorfx="chromatic"] { --fx-grad: var(--fx-grad-chromatic); --fx-dur: 2.4s; }
 
 /* 描边类形变数字仍按整行位置错开相位，避免所有字同时变色。 */
 .time > :nth-child(1) { --fx-phase: 0; }
@@ -1841,14 +1854,14 @@ body[data-colorfx="rainbowwave"] { --fx-grad: var(--fx-grad-rainbowwave); --fx-d
 /* 整行时间共用同一条色带：--fx-span（2×行宽）与 --fx-x（各画字元素相对整行的偏移）
    由 JS 按实际布局写入；--fx-shift 只在 .time 上走一条时间轴，整行同步流动。
    渐变本身就是 90deg 双周期，位移整整一个周期后无缝衔接。 */
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time {
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) .time {
   animation: fxScan var(--fx-dur) linear infinite;
 }
 @keyframes fxScan {
   from { --fx-shift: 0px; }
   to   { --fx-shift: calc(var(--fx-span, 1200px) / -2); }
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) :is(
   .time .fx-text-overlay,
   .time .flip-text,
   .time .plain-colon
@@ -1862,7 +1875,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) :is(
   .time .dot-digit i.on,
   .time .dot-colon i,
   .time .seg-digit i.on,
@@ -1875,7 +1888,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   background-repeat: no-repeat;
   background-position: calc(var(--fx-x, 0px) + var(--fx-shift, 0px)) 0;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time .morph-path {
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) .time .morph-path {
   animation: fxStrokeFlow var(--fx-dur) linear infinite;
   animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
 }
@@ -1895,11 +1908,11 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
 /* —— 滤镜类 7 种：明暗呼吸 / 色相缓变 / 霓虹脉冲 / 烛光闪烁 / 昼夜渐变 / 随机换色 / 色差抖动。
    要点：① 字形先铺一层不透明基底渐变（--fx-grad-base），filter 才有颜色可作用；
         ② 只改 brightness / hue-rotate / drop-shadow，绝不用 opacity（避免呼吸渐隐）；
-        ③ 只作用于画字的元素，卡片 / 字牌 / 底板 / 信息行一概不动。 —— */
+        ③ 只作用于画字的元素，卡片 / 字牌 / 底板 / 信息行一概不动。
+   色差流动（chromatic）不在此列：它改用整行共用的一条色带，见扫光类。 —— */
 body:is(
   [data-colorfx="breathe"], [data-colorfx="hue"], [data-colorfx="pulse"],
-  [data-colorfx="flicker"], [data-colorfx="shift"], [data-colorfx="random"],
-  [data-colorfx="chromatic"]
+  [data-colorfx="flicker"], [data-colorfx="shift"], [data-colorfx="random"]
 ) :is(
   .time .fx-text-overlay,
   .time .flip-text,
@@ -1914,8 +1927,7 @@ body:is(
 }
 body:is(
   [data-colorfx="breathe"], [data-colorfx="hue"], [data-colorfx="pulse"],
-  [data-colorfx="flicker"], [data-colorfx="shift"], [data-colorfx="random"],
-  [data-colorfx="chromatic"]
+  [data-colorfx="flicker"], [data-colorfx="shift"], [data-colorfx="random"]
 ) :is(
   .time .dot-digit i.on, .time .dot-colon i,
   .time .seg-digit i.on, .time .seg-colon i,
@@ -1970,13 +1982,6 @@ body[data-colorfx="shift"] .time { animation: fxGlyphShift 7s ease-in-out infini
 .stage { transition: --fx-hue 1.8s cubic-bezier(0.4, 0, 0.2, 1); }
 body[data-colorfx="random"] .time { filter: saturate(1.45) hue-rotate(var(--fx-hue, 0deg)); }
 
-/* 色差流动：双色投影左右互换，连续摇摆；只作用在字色上。 */
-body[data-colorfx="chromatic"] .time { animation: fxGlyphChromatic 2.4s ease-in-out infinite; }
-@keyframes fxGlyphChromatic {
-  0%, 100% { filter: drop-shadow(0.055em 0 var(--fx-hi)) drop-shadow(-0.055em 0 var(--fx-hi-2)); }
-  50% { filter: drop-shadow(-0.055em 0 var(--fx-hi)) drop-shadow(0.055em 0 var(--fx-hi-2)); }
-}
-
 /* —— 描边 / 纹理类数字样式的专属兼容 ——
    手绘立体、霓虹描边、镂空描边、毛玻璃字、霓虹灯管、双层空心靠「透明填充 +
    描边/斜纹/扫描线」成立。给它们铺不透明渐变会把字填成实心，样式就丢了。
@@ -1991,7 +1996,7 @@ body:not([data-colorfx="static"]):is(
   color: transparent !important;
   mix-blend-mode: normal !important;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]):is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]):is(
   [data-style="sketch"], [data-style="neon"], [data-style="outline"],
   [data-style="glass"], [data-style="tube"], [data-style="hollow"]
 ) .time .fx-text-overlay {
