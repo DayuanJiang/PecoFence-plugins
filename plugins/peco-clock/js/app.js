@@ -1400,9 +1400,9 @@
       hint.id = "wp-auth-hint";
       hint.type = "button";
       hint.addEventListener("click", () => {
-        if (pf && typeof pf.post === "function") {
-          pf.post({ type: "peco-clock:pick-wallpaper-folder" });
-        }
+        // 这是网页层自己的按钮：必须直接调用本页的选目录流程。
+        // pf.post 是发往轻量层 main.js 的，那边只认 peco-clock:wallpaper，点了不会有任何反应。
+        void pickWallpaper("folder");
       });
       (document.body || document.documentElement).appendChild(hint);
     }
