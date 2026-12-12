@@ -1399,16 +1399,46 @@
       hint = document.createElement("button");
       hint.id = "wp-auth-hint";
       hint.type = "button";
-      hint.addEventListener("click", () => {
-        // 这是网页层自己的按钮：必须直接调用本页的选目录流程。
-        // pf.post 是发往轻量层 main.js 的，那边只认 peco-clock:wallpaper，点了不会有任何反应。
-        void pickWallpaper("folder");
-      });
+      hint.addEventListener("click", () => void authorizeNextWallpaperFolder());
       (document.body || document.documentElement).appendChild(hint);
     }
+    // 宿主的文件对话框不接受初始目录，只能在提示里写清该选哪个；
+    // 每授权好一个就重新列举，提示会自动指向下一个未授权目录。
+    const next = wallpaperDenied[0] || "";
     hint.textContent = wallpaperDenied.length > 1
-      ? wallpaperDenied.length + " 个壁纸文件夹未授权，点此选择以启用轮播"
-      : "壁纸文件夹未授权，点此选择一次以启用轮播";
+      ? wallpaperDenied.length + " 个壁纸文件夹未授权，请先选：" + clipName(next, 34) + "（点此）"
+      : "壁纸文件夹未授权：" + clipName(next, 34) + "（点此选择）";
+  }
+
+  // 授权提示专用：选中一个目录完成授权。已配置的来源不改动、不切来源，始终保持「全部来源」，
+  // 这样一次授权成功后重新列举，提示就自动指向下一个未授权目录，直到全部授权完。
+  async function authorizeNextWallpaperFolder() {
+    if (pickingWallpaper || !pf || !pf.folder || typeof pf.folder.pick !== "function") return;
+    pickingWallpaper = true;
+    try {
+      const picked = await pf.folder.pick();
+      if (typeof picked !== "string" || !picked) return; // 取消对话框
+      const norm = normPath(picked);
+      const entries = parseWallpaperEntries(cfg && cfg.wallpaper);
+      if (!entries.some((e) => normPath(e) === norm)) {
+        cfg.wallpaper = entries.concat(picked).join(";");
+        cfg.wallpaperKind = "folder";
+        cfg.wallpaperPicked = true;
+      }
+      set("wallpaperSource", -1);
+      wallpaperAuthPath = picked;
+      wallpaperUrlPath = "";
+      wallpaperUrl = "";
+      wallpaperRatio = 0;
+      save();
+      await loadWallpaperList(cfg.wallpaper);
+      await applyWallpaper();
+      notifyWallpaper();
+    } catch (e) {
+      // 取消或失败：保留原设置，提示仍在。
+    } finally {
+      pickingWallpaper = false;
+    }
   }
 
   // 支持多壁纸文件与多文件夹混合（用 ";" 分隔）：逐条解析并递归展开目录，合并进 folderImages。

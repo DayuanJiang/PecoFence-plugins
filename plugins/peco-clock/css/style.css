@@ -2259,6 +2259,14 @@ body[data-texttone="transparent"] :is(.time .face-digit, .time .flip-text, .time
 .glyph-morphing:not(.dot-digit):not(.seg-digit) > :not(.glyph-morph-snap) {
   filter: blur(calc((1 - var(--gm-t, 1)) * 0.035em));
 }
+/* WebView2 会把 SVG 置换场里半透明的「未亮起点」画成黑点，污染色彩动效。
+   形变只针对亮起的笔画：动画期间隐藏未亮起点，旧字快照也一样，颜色就不会发黑。 */
+.dot-digit.glyph-morphing i:not(.on),
+.dot-digit.glyph-morph-snap i:not(.on),
+.seg-digit.glyph-morphing i:not(.on),
+.seg-digit.glyph-morph-snap i:not(.on) {
+  visibility: hidden;
+}
 
 /* ============ 21 · 像素方块 ============ */
 .pixel-digit {
