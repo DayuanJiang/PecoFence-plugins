@@ -59,6 +59,12 @@
   inherits: true;
   initial-value: 0deg;
 }
+/* 扫光位移：由 .time 统一驱动，整行所有画字元素共用同一条时间轴。 */
+@property --fx-shift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 html,
 body {
@@ -1820,7 +1826,7 @@ body[data-colorfx="aurora"] { --fx-grad: var(--fx-grad-aurora); --fx-dur: 4.8s; 
 body[data-colorfx="metallic"] { --fx-grad: var(--fx-grad-metallic); --fx-dur: 3.4s; }
 body[data-colorfx="rainbowwave"] { --fx-grad: var(--fx-grad-rainbowwave); --fx-dur: 4.2s; }
 
-/* 整行时间从左到右错开相位（负延迟让页面一打开就处于连续流动状态），消除单字各自扫光造成的割裂感 */
+/* 描边类形变数字仍按整行位置错开相位，避免所有字同时变色。 */
 .time > :nth-child(1) { --fx-phase: 0; }
 .time > :nth-child(2) { --fx-phase: 0.10; }
 .time > :nth-child(3) { --fx-phase: 0.18; }
@@ -1832,20 +1838,29 @@ body[data-colorfx="rainbowwave"] { --fx-grad: var(--fx-grad-rainbowwave); --fx-d
 .time > :nth-child(9) { --fx-phase: 0.74; }
 .time > :nth-child(10) { --fx-phase: 0.82; }
 
+/* 整行时间共用同一条色带：--fx-span（2×行宽）与 --fx-x（各画字元素相对整行的偏移）
+   由 JS 按实际布局写入；--fx-shift 只在 .time 上走一条时间轴，整行同步流动。
+   渐变本身就是 90deg 双周期，位移整整一个周期后无缝衔接。 */
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time {
+  animation: fxScan var(--fx-dur) linear infinite;
+}
+@keyframes fxScan {
+  from { --fx-shift: 0px; }
+  to   { --fx-shift: calc(var(--fx-span, 1200px) / -2); }
+}
 body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
   .time .fx-text-overlay,
   .time .flip-text,
   .time .plain-colon
 ) {
   background-image: var(--fx-grad);
-  background-size: 200% 100%;
+  background-size: var(--fx-span, 1200px) 100%;
   background-repeat: no-repeat;
+  background-position: calc(var(--fx-x, 0px) + var(--fx-shift, 0px)) 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation: fxBgFlow var(--fx-dur) linear infinite;
-  animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
 }
 body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
   .time .dot-digit i.on,
@@ -1856,10 +1871,9 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   .time .morph-colon i
 ) {
   background-image: var(--fx-grad);
-  background-size: 200% 100%;
+  background-size: var(--fx-span, 1200px) 100%;
   background-repeat: no-repeat;
-  animation: fxBgFlow var(--fx-dur) linear infinite;
-  animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
+  background-position: calc(var(--fx-x, 0px) + var(--fx-shift, 0px)) 0;
 }
 body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time .morph-path {
   animation: fxStrokeFlow var(--fx-dur) linear infinite;
@@ -2421,3 +2435,22 @@ body.is-hidden *::after {
   animation-play-state: paused !important;
   transition: none !important;
 }
+
+/* 壁纸目录未授权：宿主禁止插件自动弹目录框，只给一条可点的引导。 */
+#wp-auth-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: 94vw;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 12%, rgba(12, 12, 16, 0.88));
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+#wp-auth-hint:hover { border-color: var(--accent); }

@@ -623,6 +623,8 @@
       clearInterval(fxTimer);
       fxTimer = null;
     }
+    // 扫光类要重新量一次整行几何：从 static/其它动效切过来时还没有 --fx-span。
+    syncFxGeometry();
     const kind = cfg && cfg.look && cfg.look.colorFx;
     if (kind !== "random") {
       stage.style.removeProperty("--fx-hue");
@@ -637,6 +639,28 @@
     };
     step();
     fxTimer = setInterval(step, 2200);
+  }
+
+  // 扫光类动效必须按「整行时间」一条色带流动，而不是每个小点/每个字各自扫一遍。
+  // CSS 无法让子元素的 background-size 参考父元素，这里把整行宽度与每个画字元素的
+  // 横向偏移写成 CSS 变量：所有元素共用同一条 2×行宽的渐变，公用同一个 --fx-shift 时间轴。
+  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave"];
+  const FX_GLYPH_SEL = [
+    ".fx-text-overlay", ".flip-text", ".plain-colon",
+    ".dot-digit i.on", ".dot-colon i", ".seg-digit i.on", ".seg-colon i",
+    ".flip-colon i", ".morph-colon i",
+  ].join(",");
+  function syncFxGeometry() {
+    const kind = cfg && cfg.look && cfg.look.colorFx;
+    if (!FX_SWEEP_KINDS.includes(kind)) return;
+    const base = timeEl.getBoundingClientRect();
+    if (!base.width) return;
+    timeEl.style.setProperty("--fx-span", Math.round(base.width * 2) + "px");
+    timeEl.querySelectorAll(FX_GLYPH_SEL).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      el.style.setProperty("--fx-x", Math.round(base.left - r.left) + "px");
+    });
   }
 
   // —— iOS 26 液态玻璃光学折射：用圆角矩形 SDF 法线贴图驱动 SVG feDisplacementMap ——
@@ -819,6 +843,7 @@
   let pendingSelectSource = null;
   let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
+  let wallpaperDenied = []; // 宿主拒绝访问的来源（手填路径未授权），只用于提示用户重新选一次
   let folderIndex = 0;
   let rotateTimer = null;
   let rotateSec = 0;
@@ -1291,6 +1316,10 @@
       sources: sources,
       active: get("wallpaperSource"),
       paused: get("autoRotatePaused") === true,
+      // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
+      // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
+      denied: wallpaperDenied.length,
+      deniedNames: wallpaperDenied.map((p) => clipName(p.split(/[\\/]/).pop() || p, 10)),
     };
     const stamp = JSON.stringify(payload);
     if (stamp === lastWallpaperPost) return;
@@ -1358,12 +1387,37 @@
     }
   }
 
+  // 宿主禁止插件自动弹目录框，用户手填的路径又不在「已选目录」里，
+  // 所以只能给一条可点击的提示：由用户主动选一次文件夹完成授权。
+  function syncAuthHint() {
+    let hint = document.getElementById("wp-auth-hint");
+    if (!wallpaperDenied.length) {
+      if (hint) hint.remove();
+      return;
+    }
+    if (!hint) {
+      hint = document.createElement("button");
+      hint.id = "wp-auth-hint";
+      hint.type = "button";
+      hint.addEventListener("click", () => {
+        if (pf && typeof pf.post === "function") {
+          pf.post({ type: "peco-clock:pick-wallpaper-folder" });
+        }
+      });
+      (document.body || document.documentElement).appendChild(hint);
+    }
+    hint.textContent = wallpaperDenied.length > 1
+      ? wallpaperDenied.length + " 个壁纸文件夹未授权，点此选择以启用轮播"
+      : "壁纸文件夹未授权，点此选择一次以启用轮播";
+  }
+
   // 支持多壁纸文件与多文件夹混合（用 ";" 分隔）：逐条解析并递归展开目录，合并进 folderImages。
-  // 只读已授权目录：未授权（例如手填路径、换机器后授权失效）就静默跳过，绝不自动弹系统
-  // 目录选择框——授权只能由用户在右键菜单里主动选图/选文件夹时发生。
+  // 只读已授权目录：未授权（例如手填路径、换机器后授权失效）就跳过该来源，但必须提示用户，
+  // 绝不自动弹系统目录选择框——授权只能由用户在右键菜单里主动选图/选文件夹时发生。
   // 右键可只用其中某一个来源：wallpaperSource>=0 时只展开该条，-1 时展开全部。
   async function loadWallpaperList(raw) {
     folderImages = [];
+    wallpaperDenied = [];
     folderIndex = 0;
     const all = parseWallpaperEntries(raw);
     const active = get("wallpaperSource");
@@ -1379,12 +1433,14 @@
         try {
           await collectWallpaperPictures(entry, out, seenFiles);
         } catch (e) {
-          // 未授权目录静默跳过：多路径里其它可用来源照常轮播。
-          // 需要访问该目录时，请用户在右键菜单里主动选一次图片/文件夹完成授权。
+          // 宿主只允许读用户为这个插件选过的目录：手填路径会被拒。
+          // 多路径里其它可用来源照常轮播，但必须记下被拒来源并提示用户去授权。
+          wallpaperDenied.push(entry);
         }
       }
     }
     folderImages = out;
+    syncAuthHint();
   }
 
   // 轮播定时器：只要解析出的图片数量 >= 2 就生效，参数没变不重置倒计时。
@@ -1426,7 +1482,9 @@
     cfg.wallpaperPicked = false;
     cfg.wallpaperSource = -1;
     folderImages = [];
+    wallpaperDenied = [];
     folderIndex = 0;
+    syncAuthHint();
     wallpaperUrlPath = "";
     wallpaperUrl = "";
     wallpaperAuthPath = "";
@@ -1949,6 +2007,7 @@
 
     updateWallpaperFit();
     renderPunchMask();
+    syncFxGeometry();
   }
 
   // —— 四种数字样式：结构只建一次，之后逐位更新，避免整块重建打断动效 ——
@@ -2304,8 +2363,9 @@
     if (fd) fd.classList.remove("anim");
     const fx = slot.querySelector(".fx-text-overlay");
     if (fx) fx.classList.remove("anim");
-    // 真实字形形变由 JS 的快照扫出驱动，不挂 slot 级 CSS 动画类。
-    if (m === "glyphmorph" && !["morph", "flip", "dot", "segment"].includes(cfg.style)) return;
+    // 笔画形变由 JS 的字形快照 + 置换场驱动，不挂 slot 级 CSS 动画类；
+    // morph（32 点骨骼插值）与 flip（翻页结构动画）自带形变，再叠加会互相盖掉。
+    if (m === "glyphmorph") return;
     // 先回流再挂类，保证同一类连续触发时动画能重播。
     void slot.offsetWidth;
     if (m === "auto" || m === "glyphmorph") {
@@ -2317,8 +2377,9 @@
 
   function setDigit(slot, ch) {
     if (!slot || slot.dataset.value === ch) return;
-    // morph/flip/dot/segment 有独立结构绘制或自身物理动画，glyphmorph 仅对文本字形样式启用。
-    const glyph = (cfg.motion || "auto") === "glyphmorph" && !["morph", "flip", "dot", "segment"].includes(cfg.style);
+    // 点阵/七段也是「笔画」：快照复制整块 slot 的 DOM，位移场同样能扭曲它们的亮起单元。
+    // 只有 morph（骨骼插值）与 flip（翻页）自带形变，不能叠加 glyphmorph。
+    const glyph = (cfg.motion || "auto") === "glyphmorph" && !["morph", "flip"].includes(cfg.style);
     // 改动字形前先存一份「真实字形」HTML；更新完成后再插回做扫出层。
     const glyphHTML = glyph ? captureGlyphHTML(slot) : null;
     if (cfg.style === "dot") {

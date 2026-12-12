@@ -17,6 +17,7 @@ let wallpaperFolder = false;
 let wallpaperSources = [];   // cfg.wallpaper 里每条来源的短名
 let activeSource = -1;       // -1=全部；>=0=第 N 条来源
 let rotatePaused = false;    // 自动轮播是否暂停
+let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝读取）
 
 // 文件夹模式显示「文件夹名 · 当前图片 · 第几张/总数」。
 // 计数由网页层单独传来、单独渲染，不会被长文件名截断。
@@ -53,7 +54,10 @@ const menu = () => {
   const items = [];
   const multi = wallpaperSources.length > 1;
   // 「添加文件夹…」始终可达：先给它和来源项一起预留槽位，控制项放末尾。
-  const addItem = { id: "addWallpaperFolder", title: "＋ 添加壁纸文件夹…" };
+  const addItem = {
+    id: "addWallpaperFolder",
+    title: wallpaperDenied > 0 ? "⚠ 壁纸未授权，点此选择…" : "＋ 添加壁纸文件夹…",
+  };
 
   if (multi) {
     // 多来源：把「全部 + 各来源 + 添加文件夹」平铺，网页层按选中项只加载该来源。
@@ -84,9 +88,11 @@ const menu = () => {
     });
     items.push({
       id: "pickWallpaperFolder",
-      title: wallpaperFolder && wallpaperName
-        ? "更换壁纸文件夹…（当前：" + wallpaperName + "）"
-        : "选择壁纸文件夹…（自动轮播）",
+      title: wallpaperDenied > 0
+        ? "⚠ 壁纸未授权，点此选择一次…"
+        : wallpaperFolder && wallpaperName
+          ? "更换壁纸文件夹…（当前：" + wallpaperName + "）"
+          : "选择壁纸文件夹…（自动轮播）",
     });
     items.push(addItem);
   }
@@ -113,9 +119,10 @@ pf.on("message", (m) => {
     : [];
   const active = Number.isFinite(m.active) ? m.active : -1;
   const paused = m.paused === true;
+  const denied = Number(m.denied) || 0;
   if (name === wallpaperName && current === wallpaperCurrent && index === wallpaperIndex
       && total === wallpaperTotal && folder === wallpaperFolder
-      && paused === rotatePaused && active === activeSource
+      && paused === rotatePaused && active === activeSource && denied === wallpaperDenied
       && sources.join("\u0001") === wallpaperSources.join("\u0001")) return;
   wallpaperName = name;
   wallpaperCurrent = current;
@@ -125,6 +132,7 @@ pf.on("message", (m) => {
   wallpaperSources = sources;
   activeSource = active;
   rotatePaused = paused;
+  wallpaperDenied = denied;
   draw();
 });
 
