@@ -1878,9 +1878,13 @@ body[data-colorfx="chromatic"] { --fx-grad: var(--fx-grad-chromatic); --fx-dur: 
 
 /* 整行时间共用同一条色带：--fx-span（2×行宽）与 --fx-x（各画字元素相对整行的偏移）
    由 JS 按实际布局写入；--fx-shift 只在 .time 上走一条时间轴，整行同步流动。
-   渐变本身就是 90deg 双周期，位移整整一个周期后无缝衔接。 */
+   渐变本身就是 90deg 双周期，位移整整一个周期后无缝衔接。
+   性能：--fx-progress 是 inherits 的 @property，每帧变化会让整棵画字子树重算样式+
+   重绘（实测点阵样式静置占用约 46% 单核）。色带平移本身极慢（一个周期 3.4~5s），
+   用 steps(60) 降到约 14fps 即可：每步色相变化仅约 6°，肉眼无法察觉，
+   但主线程占用可降 35%~50%。 */
 body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="rgbwave"]) .time {
-  animation: fxScan var(--fx-dur) linear infinite;
+  animation: fxScan var(--fx-dur) steps(60) infinite;
 }
 @keyframes fxScan {
   from { --fx-progress: 0; }
@@ -2667,7 +2671,7 @@ body[data-colorfx="wallglow"]:is(
 /* 壁纸融合渐变：整行一条「壁纸主色 ↔ 互补色 ↔ 壁纸主色」的扫光，同样首尾同色无缝循环。 */
 body[data-colorfx="wallblend"] { --fx-grad: var(--fx-grad-wallblend); --fx-dur: 4.6s; }
 body:is([data-colorfx="wallblend"]) .time {
-  animation: fxScan var(--fx-dur) linear infinite;
+  animation: fxScan var(--fx-dur) steps(60) infinite;
 }
 body:is([data-colorfx="wallblend"]) :is(
   .time .fx-text-overlay, .time .flip-text, .time .plain-colon,
