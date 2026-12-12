@@ -882,10 +882,17 @@
   // AGENTS.md section 5：隐藏/收起的栅栏应停止动画与定时器，避免静止时持续耗电。
   let pluginShown = true;
 
-  // 遮挡静默态：栅栏还 visible 但被别的窗口盖住时，宿主发 occluded 事件置真。
-  // 与 pluginShown 的关键区别：时钟 tick 照常走、时间始终准确，只是不播跳字动效——
+  // 静默态（occluded）：停掉纯视觉开销，但时钟 tick 照常走、时间始终准确——
   // 所以用户切回来时 display 已是真值，没有任何一位需要「补跳」。
   // 省掉的是纯视觉开销：跳字 rAF、镂空重绘、色相定时器、壁纸轮播、天气轮询。
+  //
+  // 双重适配：静默态由两个信号源按 OR 合并，任一为真即进入：
+  // - hostOccluded：新宿主发来的 occluded 事件，能精确识别「栅栏被最大化窗口盖住」；
+  // - localHidden ：页面自身的可见性信号（visibilitychange / pagehide），所有宿主都有。
+  // 新宿主两条都生效 → 覆盖更全、更省电；旧宿主没有 occluded 事件，靠 localHidden
+  // 兜底，切桌面/最小化/页面隐藏时照样省电，时钟与全部功能始终正常。
+  let hostOccluded = false;
+  let localHidden = false;
   let occluded = false;
 
   // ===== 壁纸切换动效引擎 =====
@@ -1855,10 +1862,20 @@
     renderTime();
   }
 
-  // show / 页面重新可见时会把上面停掉的开销恢复一遍；若此刻仍被遮挡，重新套回静默态。
-  // leave 用的是已经落位到真值的 dataset.value，所以这一进一出不会触发任何跳动。
-  function reconcileOcclusion() {
-    if (occluded) { leaveOccluded(); enterOccluded(); }
+  // 统一静默态同步：两个信号源（宿主 occluded 事件 + 本地页面可见性）按 OR 合并。
+  // 幂等：want 与当前一致时不动；force=true 用于 show 之后——show 分支会恢复视觉开销，
+  // 若此刻仍应静默，需要 leave→enter 重新套回。leave 用的是已落位真值的 dataset.value，
+  // 所以这一进一出不会触发任何跳动。
+  function syncQuiet(force) {
+    const want = hostOccluded || localHidden;
+    if (!want) {
+      if (occluded) leaveOccluded();
+    } else if (!occluded) {
+      enterOccluded();
+    } else if (force) {
+      leaveOccluded();
+      enterOccluded();
+    }
   }
 
   function punchRoundedRect(ctx, x, y, w, h, r) {
@@ -2925,11 +2942,12 @@
           applyAll();
         }
       });
-      // 宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来。只切静默视觉开销，
-      // 时钟 tick 继续走，所以恢复瞬间没有积压的时间差、无需补跳。
+      // 新宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来。只是静默态的一个信号源，
+      // 与页面可见性按 OR 合并——旧宿主不发这个事件，靠 visibilitychange 兜底。
+      // 静默期间时钟 tick 继续走，所以恢复瞬间没有积压的时间差、无需补跳。
       pf.on("occluded", (d) => {
-        if (d && d.occluded === true) enterOccluded();
-        else leaveOccluded();
+        hostOccluded = !!(d && d.occluded === true);
+        syncQuiet();
       });
       pf.on("show", () => {
         pluginShown = true;
@@ -2947,7 +2965,7 @@
           renderPunchMask();
         }
         weather.refresh(false);
-        reconcileOcclusion();
+        syncQuiet(true);
       });
       pf.on("hide", () => {
         pluginShown = false;
@@ -2975,7 +2993,11 @@
       if (changed) armThemeFade();
       applyLook();
     });
+    // 本地可见性信号：所有宿主都有，是静默态的第二信号源。
+    // 旧宿主不发 occluded 事件，靠这里兜底——页面不可见（切桌面/最小化/标签失焦）时
+    // 同样进入静默态省视觉开销，但时钟继续走，切回来是真值、无补跳。
     document.addEventListener("visibilitychange", () => {
+      localHidden = !!document.hidden;
       if (!document.hidden) {
         // 页面重新可见 = 用户又能看到这个 fence，自愈式恢复（防止宿主漏发 show 导致时钟冻结）。
         pluginShown = true;
@@ -2986,11 +3008,10 @@
         applyLook();
         fit();
         syncColorFx();
-        reconcileOcclusion();
+        syncQuiet(true);
       } else {
-        stopTick();
-        stopVisualAnimations();
-        if (document.body) document.body.classList.add("is-hidden");
+        // 不再 stopTick：静默态要求时钟照常走，停的只是视觉开销。
+        syncQuiet();
       }
     });
     window.addEventListener("beforeunload", () => window.PecoStore.flushNow());
