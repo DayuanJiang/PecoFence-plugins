@@ -319,11 +319,23 @@
       "亮度": "lum", "明度": "lum", "lum": "lum",
       "融合度": "mix", "融合": "mix", "mix": "mix",
     };
+    // 材质取色写在同一个 text 设置里（宿主最多 20 项，不能再加独立设置项）：
+    // auto 有壁纸取壁纸主色否则取主题色 / wallpaper 始终取壁纸 / theme 始终取主题。
+    const toneChoices = {
+      "自动": "auto", "auto": "auto",
+      "壁纸": "wallpaper", "wallpaper": "wallpaper",
+      "主题": "theme", "theme": "theme",
+    };
     for (const pair of raw.split(/[;；,，]/)) {
       const idx = pair.search(/[=＝:：]/);
       if (idx < 0) continue;
       const k = pair.slice(0, idx).trim().toLowerCase();
-      const v = Number(pair.slice(idx + 1).trim());
+      const valText = pair.slice(idx + 1).trim().toLowerCase();
+      if (k === "材质取色" || k === "platetone") {
+        out.plateTone = toneChoices[valText] || "auto";
+        continue;
+      }
+      const v = Number(valText);
       const key = aliases[k];
       if (!key || !Number.isFinite(v)) continue;
       if (key === "hueShift") out.hueShift = Math.max(0, Math.min(180, v));
@@ -578,12 +590,15 @@
   function applyLook() {
     const L = cfg.look;
     const body = document.body;
-    const hasPlate = ["glass", "liquid", "blend", "obsidian", "aurora"].includes(L.background);
+    const hasPlate = ["glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon"].includes(L.background);
     const lv = levels();
     body.dataset.colorfx = L.colorFx || "static";
     applyColors();
     body.dataset.font = L.font;
     body.dataset.bg = L.background;
+    // 材质取色源：auto = 有壁纸时跟壁纸主色，否则跟主题强调色；
+    // 可在「采色微调」里追加 `材质取色=壁纸|主题|自动` 覆盖。
+    body.dataset.platetone = parseToneSpec().plateTone || "auto";
     body.dataset.timesize = String(cfg.timeSize == null ? 100 : cfg.timeSize);
     const platePct = Math.max(0, Math.min(100, Math.round(Number(L.plateAlpha) || 0)));
     const plateK = platePct / 100;
@@ -1797,7 +1812,7 @@
     punchAnimUntil = 0;
     for (const slot of digitSlots) {
       if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
-      if (slot._glyphRAF) { cancelAnimationFrame(slot._glyphRAF); slot._glyphRAF = null; }
+      if (slot._glyphRAF) clearGlyphMorph(slot); // 连 SVG 置换滤镜一起摘掉，别把形变冻结在半路
       if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
     }
     if (fxTimer) { clearInterval(fxTimer); fxTimer = null; }
@@ -2361,7 +2376,7 @@
     slot._glyphRAF = null;
     const snap = slot.querySelector(".glyph-morph-snap");
     if (snap) snap.remove();
-    slot.classList.remove("glyph-morphing");
+    slot.classList.remove("glyph-morphing", "glyph-flow");
     slot.style.removeProperty("--gm-t");
     slot.style.removeProperty("filter");
     if (slot._gmFilter) {
@@ -2370,12 +2385,15 @@
     }
   }
 
-  function glyphMorph(slot) {
-    // 旧字快照已由 setDigit 在字形更新后插入；这里驱动逐像素位移场。
-    if (!slot.querySelector(".glyph-morph-snap")) return;
-    slot.classList.add("glyph-morphing");
+  // 位移场驱动：有旧字快照时做「旧字淡出 / 新字淡入 + 逐点扭曲」；
+  // 没有快照时（flip 翻页、morph 骨骼插值）只把置换场压在样式自带动画上，
+  // 让翻页/骨骼形变本身也像流体一样被逐点扭曲——两种动效叠加，而不是互相顶掉。
+  function glyphMorph(slot, amp) {
+    const hasSnap = !!slot.querySelector(".glyph-morph-snap");
+    slot.classList.add(hasSnap ? "glyph-morphing" : "glyph-flow");
     const f = slot._gmFilter || createGMFilter(slot);
     slot.style.setProperty("filter", "url(#" + f.id + ")");
+    const strength = amp || 30;
     const start = performance.now();
     const dur = 560;
     function frame(now) {
@@ -2383,7 +2401,7 @@
       const e = easeInOut(t);
       slot.style.setProperty("--gm-t", e.toFixed(4));
       // 置换强度走钟形：首尾归零，收尾不留残余扭曲。
-      f.disp.setAttribute("scale", (Math.sin(Math.PI * e) * 30).toFixed(1));
+      f.disp.setAttribute("scale", (Math.sin(Math.PI * e) * strength).toFixed(1));
       // 噪声场随进度平移，形变像流体流过字形，而不是原地抖动。
       f.flow.setAttribute("dx", (-46 * e).toFixed(1));
       f.flow.setAttribute("dy", (18 * e).toFixed(1));
@@ -2422,10 +2440,14 @@
   function setDigit(slot, ch) {
     if (!slot || slot.dataset.value === ch) return;
     // 点阵/七段也是「笔画」：快照复制整块 slot 的 DOM，位移场同样能扭曲它们的亮起单元。
-    // 只有 morph（骨骼插值）与 flip（翻页）自带形变，不能叠加 glyphmorph。
-    const glyph = (cfg.motion || "auto") === "glyphmorph" && !["morph", "flip"].includes(cfg.style);
+    // flip（翻页）与 morph（骨骼形变）自带形变：不再整块排除，改为「不加旧字快照，
+    // 只把逐点置换场压在样式自己的动画上」，让笔画形变和翻页/骨骼形变同时生效。
+    const glyphOn = (cfg.motion || "auto") === "glyphmorph";
+    const glyphSnap = glyphOn && !["morph", "flip"].includes(cfg.style);
+    const glyphFlow = glyphOn && !glyphSnap;
+    if (glyphFlow) clearGlyphMorph(slot);
     // 改动字形前先存一份「真实字形」HTML；更新完成后再插回做扫出层。
-    const glyphHTML = glyph ? captureGlyphHTML(slot) : null;
+    const glyphHTML = glyphSnap ? captureGlyphHTML(slot) : null;
     if (cfg.style === "dot") {
       setDot(slot, ch);
       applySlotMotion(slot);
@@ -2445,9 +2467,12 @@
       if (d) d.textContent = ch;
       applySlotMotion(slot);
     }
-    if (glyph) {
+    if (glyphSnap) {
       insertGlyphSnap(slot, glyphHTML);
-      glyphMorph(slot);
+      glyphMorph(slot, 30);
+    } else if (glyphFlow) {
+      // 样式自身已有形变，置换强度减半，避免盖住翻页/骨骼插值的辨识度。
+      glyphMorph(slot, 15);
     }
     slot.dataset.value = ch;
     schedulePunchAnim(560);
@@ -2634,7 +2659,7 @@
       }
       if (key === "background") {
         if (value === "wallpaper") value = "host";
-        if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "none"].includes(value)) value = "host";
+        if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"].includes(value)) value = "host";
       }
       if (key === "plateAlpha") {
         const n = Number(value);

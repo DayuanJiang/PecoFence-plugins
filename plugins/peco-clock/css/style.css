@@ -2033,105 +2033,194 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   50% { -webkit-text-stroke-color: var(--fx-hi); }
 }
 
-/* ============ 背景材质系统（独立于壁纸开关，可与任意壁纸叠加） ============ */
+/* ============ 背景材质系统（独立于壁纸开关，可与任意壁纸叠加） ============
+   材质色可跟随壁纸主色（--wall-1 / --wall-2，由 JS 对当前壁纸取样）或主题强调色；
+   --plate-base 始终跟随明暗主题，保证文字对比度不被材质色破坏。 */
 body {
   --plate-pct: 45%;
   --plate-alpha: var(--plate-pct); /* 材质浓度（百分比），供 color-mix 用 */
   --wp-opacity: 1; /* 壁纸自身不透明度，壁纸层 opacity 用它 */
   --plate-opacity: 0.45; /* 材质自身不透明度，材质层 opacity 用它 */
   --bg-alpha: 1; /* 整体不透明度，作用于壁纸+材质共同的父层 */
+  --mat-1: var(--accent);
+  --mat-2: var(--accent-2);
+  --mat-ink: var(--plate-base);
+  --mat-tint: color-mix(in srgb, var(--mat-1) 14%, var(--mat-ink));
+  --mat-tint-2: color-mix(in srgb, var(--mat-2) 12%, var(--mat-ink));
 }
-/* 1. 磨砂毛玻璃：随 --plate-k (0~1) 平滑过渡，0 与 1 无任何断层 */
+/* 取色源：自动 / 壁纸 → 有壁纸时用壁纸主色，没壁纸时自然回退到主题强调色。 */
+body[data-platetone="wallpaper"],
+body[data-platetone="auto"] {
+  --mat-1: var(--wall-1, var(--accent));
+  --mat-2: var(--wall-2, var(--accent-2));
+  --mat-tint: color-mix(in srgb, var(--mat-1) 16%, var(--mat-ink));
+  --mat-tint-2: color-mix(in srgb, var(--mat-2) 13%, var(--mat-ink));
+}
+/* 所有材质共用的一层光学细节：高光、反光条都画在这里，不占 DOM。 */
+.plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* 1. 磨砂毛玻璃：斜向双层柔光 + 上缘高光 + 主题色内反光，0/100 浓度无断层 */
 body[data-bg="glass"] .plate {
   display: block;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.42), transparent),
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.34), transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--fg) calc(16% * var(--plate-k, 0.45)), transparent);
+  background: linear-gradient(148deg,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.58), transparent) 0%,
+    color-mix(in srgb, var(--mat-tint-2) calc(var(--plate-alpha) * 0.42), transparent) 48%,
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.66), transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--fg) calc(15% * var(--plate-k, 0.45)), transparent);
   box-shadow:
-    0 8px 26px rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45))),
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.22 * var(--plate-k, 0.45)));
-  backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.35 * var(--plate-k, 0.45)));
-  -webkit-backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.35 * var(--plate-k, 0.45)));
+    0 10px 30px rgba(0, 0, 0, calc(0.20 * var(--plate-k, 0.45))),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(28% * var(--plate-k, 0.45)), transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--mat-1) calc(14% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(16px * var(--plate-k, 0.45))) saturate(calc(1 + 0.45 * var(--plate-k, 0.45))) contrast(calc(1 + 0.06 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(16px * var(--plate-k, 0.45))) saturate(calc(1 + 0.45 * var(--plate-k, 0.45))) contrast(calc(1 + 0.06 * var(--plate-k, 0.45)));
 }
-/* 2. 液态玻璃：对齐宿主无色清透玻璃质感（轻度磨砂保留壁纸细节 + 方向性 1px 玻璃高光边） */
+body[data-bg="glass"] .plate::before {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--fg) calc(9% * var(--plate-k, 0.45)), transparent), transparent 42%);
+}
+/* 2. 液态玻璃：顶部一道弯曲反光 + 亮上缘/暗下缘，保留壁纸细节 */
 body[data-bg="liquid"] .plate {
   display: block;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, calc(0.11 * var(--plate-k, 0.45))) 0%,
-      rgba(255, 255, 255, calc(0.03 * var(--plate-k, 0.45))) 30%,
-      rgba(255, 255, 255, calc(0.01 * var(--plate-k, 0.45))) 100%
-    );
-  border: 1px solid rgba(255, 255, 255, calc(0.24 * var(--plate-k, 0.45)));
-  border-bottom-color: rgba(255, 255, 255, calc(0.12 * var(--plate-k, 0.45)));
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--fg) calc(13% * var(--plate-k, 0.45)), transparent) 0%,
+    color-mix(in srgb, var(--mat-1) calc(7% * var(--plate-k, 0.45)), transparent) 28%,
+    transparent 100%);
+  border: 1px solid color-mix(in srgb, var(--fg) calc(26% * var(--plate-k, 0.45)), transparent);
+  border-bottom-color: color-mix(in srgb, var(--fg) calc(10% * var(--plate-k, 0.45)), transparent);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, calc(0.20 * var(--plate-k, 0.45))),
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.36 * var(--plate-k, 0.45)));
-  backdrop-filter:
-    blur(calc(5px * var(--plate-k, 0.45)))
-    saturate(calc(1 + 0.65 * var(--plate-k, 0.45)))
-    brightness(calc(1 + 0.03 * var(--plate-k, 0.45)));
-  -webkit-backdrop-filter:
-    blur(calc(5px * var(--plate-k, 0.45)))
-    saturate(calc(1 + 0.65 * var(--plate-k, 0.45)))
-    brightness(calc(1 + 0.03 * var(--plate-k, 0.45)));
+    0 10px 28px rgba(0, 0, 0, calc(0.18 * var(--plate-k, 0.45))),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(40% * var(--plate-k, 0.45)), transparent),
+    inset 0 0 18px color-mix(in srgb, var(--mat-2) calc(10% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(6px * var(--plate-k, 0.45))) saturate(calc(1 + 0.70 * var(--plate-k, 0.45))) brightness(calc(1 + 0.04 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(6px * var(--plate-k, 0.45))) saturate(calc(1 + 0.70 * var(--plate-k, 0.45))) brightness(calc(1 + 0.04 * var(--plate-k, 0.45)));
 }
-/* 3. 壁纸融合：中心零模糊、仅边缘柔光渐隐融入壁纸 */
+body[data-bg="liquid"] .plate::before {
+  background: radial-gradient(120% 90% at 12% -10%, color-mix(in srgb, var(--fg) calc(12% * var(--plate-k, 0.45)), transparent), transparent 62%);
+}
+/* 3. 壁纸融合：中心零模糊、边缘带主题色的柔光渐隐 */
 body[data-bg="blend"] .plate {
   display: block;
   border: none;
-  background: radial-gradient(
-    ellipse at 50% 48%,
-    transparent 24%,
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.35), transparent) 68%,
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.72), transparent) 100%
-  );
-  box-shadow: inset 0 0 22px color-mix(in srgb, var(--plate-base) calc(18% * var(--plate-k, 0.45)), transparent);
+  background: radial-gradient(ellipse at 50% 50%,
+    transparent 18%,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.28), transparent) 62%,
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.78), transparent) 100%);
+  box-shadow: inset 0 0 26px color-mix(in srgb, var(--mat-1) calc(16% * var(--plate-k, 0.45)), transparent);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-/* 4. 曜石陶瓷：无壁纸时深邃哑光；有壁纸时自动转为通透烟熏玻璃 */
+/* 4. 曜石陶瓷：深邃哑光 + 顶部柔光；有壁纸时自动转通透烟熏玻璃 */
 body[data-bg="obsidian"] .plate {
   display: block;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.78), transparent),
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.92), transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--fg) calc(14% * var(--plate-k, 0.45)), transparent);
+  background: linear-gradient(158deg,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.86), transparent),
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.96), transparent));
+  border: 1px solid color-mix(in srgb, var(--mat-1) calc(20% * var(--plate-k, 0.45)), transparent);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, calc(0.32 * var(--plate-k, 0.45))),
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.16 * var(--plate-k, 0.45))),
-    inset 0 -1px 0 rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45)));
-  backdrop-filter: blur(calc(10px * var(--plate-k, 0.45)));
-  -webkit-backdrop-filter: blur(calc(10px * var(--plate-k, 0.45)));
+    0 14px 36px rgba(0, 0, 0, calc(0.30 * var(--plate-k, 0.45))),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(20% * var(--plate-k, 0.45)), transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, calc(0.18 * var(--plate-k, 0.45)));
+  backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.20 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.20 * var(--plate-k, 0.45)));
+}
+body[data-bg="obsidian"] .plate::before {
+  background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--mat-1) calc(9% * var(--plate-k, 0.45)), transparent), transparent 70%);
 }
 body[data-bg="obsidian"][data-wallpaper="1"] .plate {
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.42), transparent),
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.56), transparent)
-  );
-  backdrop-filter: blur(calc(4px * var(--plate-k, 0.45))) saturate(calc(1 + 0.15 * var(--plate-k, 0.45)));
-  -webkit-backdrop-filter: blur(calc(4px * var(--plate-k, 0.45))) saturate(calc(1 + 0.15 * var(--plate-k, 0.45)));
+  background: linear-gradient(158deg,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.48), transparent),
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.62), transparent));
+  backdrop-filter: blur(calc(4px * var(--plate-k, 0.45))) saturate(calc(1 + 0.25 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(4px * var(--plate-k, 0.45))) saturate(calc(1 + 0.25 * var(--plate-k, 0.45)));
 }
-/* 5. 极光流彩玻璃：轻透磨砂 + 双色环境光晕 */
+/* 5. 极光流彩玻璃：双色环境光晕 + 玻璃高光边 */
 body[data-bg="aurora"] .plate {
   display: block;
   background:
-    radial-gradient(circle at 18% 22%, color-mix(in srgb, var(--accent) calc(22% * var(--plate-k, 0.45)), transparent), transparent 55%),
-    radial-gradient(circle at 82% 78%, color-mix(in srgb, var(--accent-2) calc(20% * var(--plate-k, 0.45)), transparent), transparent 58%),
-    color-mix(in srgb, var(--plate-base) calc(var(--plate-alpha) * 0.32), transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) calc(26% * var(--plate-k, 0.45)), rgba(255, 255, 255, calc(0.2 * var(--plate-k, 0.45))));
+    radial-gradient(circle at 16% 20%, color-mix(in srgb, var(--mat-1) calc(26% * var(--plate-k, 0.45)), transparent), transparent 58%),
+    radial-gradient(circle at 84% 82%, color-mix(in srgb, var(--mat-2) calc(24% * var(--plate-k, 0.45)), transparent), transparent 60%),
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.38), transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-1) calc(28% * var(--plate-k, 0.45)), transparent);
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45))),
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.28 * var(--plate-k, 0.45)));
-  backdrop-filter: blur(calc(10px * var(--plate-k, 0.45))) saturate(calc(1 + 0.45 * var(--plate-k, 0.45)));
-  -webkit-backdrop-filter: blur(calc(10px * var(--plate-k, 0.45))) saturate(calc(1 + 0.45 * var(--plate-k, 0.45)));
+    0 12px 30px rgba(0, 0, 0, calc(0.20 * var(--plate-k, 0.45))),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(26% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.50 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(12px * var(--plate-k, 0.45))) saturate(calc(1 + 0.50 * var(--plate-k, 0.45)));
+}
+/* 6. 陶瓷釉面：细腻釉光 + 左上柔和高光，不发灰 */
+body[data-bg="porcelain"] .plate {
+  display: block;
+  background: linear-gradient(150deg,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.90), transparent) 0%,
+    color-mix(in srgb, var(--mat-tint-2) calc(var(--plate-alpha) * 0.72), transparent) 55%,
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.86), transparent) 100%);
+  border: 1px solid color-mix(in srgb, var(--fg) calc(22% * var(--plate-k, 0.45)), transparent);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, calc(0.18 * var(--plate-k, 0.45))),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(34% * var(--plate-k, 0.45)), transparent),
+    inset 0 -2px 6px color-mix(in srgb, var(--mat-1) calc(12% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(8px * var(--plate-k, 0.45))) saturate(calc(1 + 0.25 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(8px * var(--plate-k, 0.45))) saturate(calc(1 + 0.25 * var(--plate-k, 0.45)));
+}
+body[data-bg="porcelain"] .plate::before {
+  background: radial-gradient(80% 120% at 18% -20%, color-mix(in srgb, var(--fg) calc(16% * var(--plate-k, 0.45)), transparent), transparent 60%);
+}
+/* 7. 拉丝金属：细密横向拉丝 + 斜向反光带 + 冷暖双缘 */
+body[data-bg="metal"] .plate {
+  display: block;
+  background:
+    repeating-linear-gradient(104deg,
+      color-mix(in srgb, var(--fg) calc(4% * var(--plate-k, 0.45)), transparent) 0 1px,
+      transparent 1px 3px),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--mat-1) calc(12% * var(--plate-k, 0.45)), var(--mat-ink)),
+      color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.80), transparent) 50%,
+      color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.90), transparent));
+  border: 1px solid color-mix(in srgb, var(--fg) calc(20% * var(--plate-k, 0.45)), transparent);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, calc(0.22 * var(--plate-k, 0.45))),
+    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(30% * var(--plate-k, 0.45)), transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, calc(0.20 * var(--plate-k, 0.45)));
+  backdrop-filter: blur(calc(7px * var(--plate-k, 0.45))) saturate(calc(1 + 0.30 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(7px * var(--plate-k, 0.45))) saturate(calc(1 + 0.30 * var(--plate-k, 0.45)));
+}
+body[data-bg="metal"] .plate::before {
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--fg) calc(7% * var(--plate-k, 0.45)), transparent) 46%, transparent 66%);
+}
+/* 8. 织物纹理：细密交织纹 + 哑光内阴影，弱反光不抢字 */
+body[data-bg="fabric"] .plate {
+  display: block;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--fg) calc(3% * var(--plate-k, 0.45)), transparent) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--fg) calc(3% * var(--plate-k, 0.45)), transparent) 0 1px, transparent 1px 4px),
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.72), transparent);
+  border: 1px solid color-mix(in srgb, var(--fg) calc(14% * var(--plate-k, 0.45)), transparent);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, calc(0.18 * var(--plate-k, 0.45))),
+    inset 0 0 18px color-mix(in srgb, var(--mat-1) calc(10% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(5px * var(--plate-k, 0.45))) saturate(calc(1 + 0.20 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(5px * var(--plate-k, 0.45))) saturate(calc(1 + 0.20 * var(--plate-k, 0.45)));
+}
+/* 9. 霓虹玻璃：主题色描边发光 + 内侧双色辉光 */
+body[data-bg="neon"] .plate {
+  display: block;
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.62), transparent),
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.88), transparent));
+  border: 1px solid color-mix(in srgb, var(--mat-1) calc(46% * var(--plate-k, 0.45)), transparent);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--mat-1) calc(22% * var(--plate-k, 0.45)), transparent),
+    0 10px 30px rgba(0, 0, 0, calc(0.26 * var(--plate-k, 0.45))),
+    inset 0 0 16px color-mix(in srgb, var(--mat-2) calc(14% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(10px * var(--plate-k, 0.45))) saturate(calc(1 + 0.60 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(10px * var(--plate-k, 0.45))) saturate(calc(1 + 0.60 * var(--plate-k, 0.45)));
+}
+body[data-bg="neon"] .plate::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mat-1) calc(12% * var(--plate-k, 0.45)), transparent), transparent 40%);
 }
 
 /* ============ 时间透明穿透模式：在 bgLayer（壁纸+材质）上挖出 alpha=0 区域，直接透出系统桌面 ============ */
@@ -2266,6 +2355,11 @@ body[data-texttone="transparent"] :is(.time .face-digit, .time .flip-text, .time
    不是整体缩放/倾斜。字体/描边/纹理/渐变/颜色动效全部原样参与形变。
    数字样式本身是「流体形变 morph」时，morphTo 的骨骼插值不被覆盖，不叠此层。 */
 .glyph-morphing {
+  position: relative;
+}
+/* 翻页钟 / 流体形变叠加笔画形变：只加逐点置换场，不做旧字快照交叉淡入，
+   否则会把样式自带的翻页结构或 32 点骨骼插值盖掉。 */
+.glyph-flow {
   position: relative;
 }
 /* 旧字快照：保留原始布局类型（如点阵 grid / 七段 block），避免 display:flex 破坏内部子元素排列 */

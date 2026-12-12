@@ -25,7 +25,7 @@
     autoRotatePaused: false, // 右键「暂停/继续自动轮播」开关；true=暂停自动轮播（双击/右键下一张仍可用）
     wx: { city: "阜阳" },
     look: {
-      background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | none 纯文字
+      background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | porcelain 陶瓷釉面 | metal 拉丝金属 | fabric 织物纹理 | neon 霓虹玻璃 | none 纯文字
       plateAlpha: 100, // 材质层不透明度 0~100（盖在壁纸上面）
       wallpaperAlpha: 100, // 壁纸层不透明度 0~100
       widgetAlpha: 100, // 背景整体不透明度 0~100（壁纸与材质一起淡出，文字不受影响）
@@ -41,7 +41,7 @@
       font: "sans", // 30 种，见 plugin.json
       shadow: "3", // "0" 无 | "1" 柔和 | "2" 强 | "3" 描边
       textTone: "vivid", // vivid 壁纸醒目主色 | auto 跟随明暗 | transparent 数字透明
-      toneSpec: "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65",
+      toneSpec: "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65; 材质取色=自动",
     },
     places: {}, // 城市名 → { label, latitude, longitude }
     host: {}, // 上次见到的宿主插件设置，用来判断宿主是否改过
