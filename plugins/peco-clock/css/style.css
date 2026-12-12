@@ -2572,6 +2572,15 @@ body.is-hidden *::after {
   transition: none !important;
 }
 
+/* 遮挡静默态：栅栏被别的窗口盖住，tick 与字符更新照常（时间始终准确），
+   只暂停纯视觉关键帧与过渡。与 is-hidden 的区别是 JS 侧的 tick 不停止。 */
+body.is-occluded *,
+body.is-occluded *::before,
+body.is-occluded *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
 /* 壁纸目录未授权：宿主禁止插件自动弹目录框，只给一条可点的引导。
    配色固定：不跟 var(--fg) 走，否则亮壁纸上宿主把字色切成深色会变成黑底黑字。 */
 #wp-auth-hint {
