@@ -510,7 +510,22 @@
       body.style.setProperty("--fx-base", toneFg);
       body.style.setProperty("--fx-hi", hiRgb1);
       body.style.setProperty("--fx-hi-2", hiRgb2);
+    }
+    // 壁纸融合渐变专用：直接取壁纸主色（不受 textTone / hueShift 影响），
+    // 没壁纸或壁纸是灰阶时写入 0 标记，CSS 回退到 --fx-hi，保持可读。
+    if (cfg.wallpaper && wpHsl) {
+      const [wh, ws] = wpHsl;
+      const wall1 = hslToRgb(wh, Math.max(0.5, Math.min(1, ws)), 0.62);
+      const wall2 = hslToRgb((wh + 0.5) % 1, Math.max(0.5, Math.min(1, ws)), 0.62);
+      body.style.setProperty("--wall-h", String(Math.round(wh * 360)));
+      body.style.setProperty("--wall-1", `rgb(${wall1[0]}, ${wall1[1]}, ${wall1[2]})`);
+      body.style.setProperty("--wall-2", `rgb(${wall2[0]}, ${wall2[1]}, ${wall2[2]})`);
     } else {
+      body.style.removeProperty("--wall-h");
+      body.style.removeProperty("--wall-1");
+      body.style.removeProperty("--wall-2");
+    }
+    if (!cfg.wallpaper || !wpHsl || !vivid) {
       body.style.removeProperty("--accent-base");
       body.style.removeProperty("--accent");
       body.style.removeProperty("--fg");
@@ -644,7 +659,7 @@
   // 扫光类动效必须按「整行时间」一条色带流动，而不是每个小点/每个字各自扫一遍。
   // CSS 无法让子元素的 background-size 参考父元素，这里把整行宽度与每个画字元素的
   // 横向偏移写成 CSS 变量：所有元素共用同一条 2×行宽的渐变，公用同一个 --fx-shift 时间轴。
-  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave"];
+  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave", "rgbwave"];
   const FX_GLYPH_SEL = [
     ".fx-text-overlay", ".flip-text", ".plain-colon",
     ".dot-digit i.on", ".dot-colon i", ".seg-digit i.on", ".seg-colon i",
@@ -1402,12 +1417,11 @@
       hint.addEventListener("click", () => void authorizeNextWallpaperFolder());
       (document.body || document.documentElement).appendChild(hint);
     }
-    // 宿主的文件对话框不接受初始目录，只能在提示里写清该选哪个；
-    // 每授权好一个就重新列举，提示会自动指向下一个未授权目录。
-    const next = wallpaperDenied[0] || "";
-    hint.textContent = wallpaperDenied.length > 1
-      ? wallpaperDenied.length + " 个未授权，请先选 " + clipName(next, 26) + "：点此后按 Ctrl+L 粘贴路径"
-      : "未授权：" + clipName(next, 26) + "，点此后按 Ctrl+L 粘贴路径";
+    // 只列出未授权的文件夹名（末段），说明要点几次；宿主按目录授权，一个目录要选一次。
+    const names = wallpaperDenied.map((p) => clipName(p.split(/[\\/]/).pop() || p, 12));
+    hint.textContent = names.length > 2
+      ? names.length + " 个文件夹未授权：" + names.slice(0, 2).join("、") + " 等（点此逐个授权）"
+      : names.join("、") + " 未授权（点此逐个授权）";
   }
 
   // 授权提示专用：选中一个目录完成授权。已配置的来源不改动、不切来源，始终保持「全部来源」，
@@ -2653,7 +2667,7 @@
           if (get("timeSize") !== t) { set("timeSize", t); changed = true; }
         }
       }
-      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic"].includes(value)) value = "static";
+      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"].includes(value)) value = "static";
       if (key === "textTone" && !["vivid", "auto", "transparent"].includes(value)) value = "vivid";
       if (key === "wallpaperOrder" && !["sequence", "random"].includes(value)) value = "sequence";
       if (key === "wallpaperFx") {
