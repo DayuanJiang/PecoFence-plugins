@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "api": 3,
   "layer": "web",
   "name": {
@@ -851,7 +851,7 @@
         "en": "Tone tune (hue0-180 sat/mix0-100 lum15-90; vivid+wallpaper)",
         "zh-CN": "采色微调(色相偏移0~180;饱和度/融合度0~100;亮度15~90；需主色调=壁纸采色且采色成功)"
       },
-      "default": "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65"
+      "default": "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65; 材质取色=自动"
     },
     {
       "key": "background",
@@ -902,6 +902,34 @@
           "label": {
             "zh-CN": "极光流彩玻璃",
             "en": "Aurora glass"
+          }
+        },
+        {
+          "value": "porcelain",
+          "label": {
+            "zh-CN": "陶瓷釉面",
+            "en": "Porcelain glaze"
+          }
+        },
+        {
+          "value": "metal",
+          "label": {
+            "zh-CN": "拉丝金属",
+            "en": "Brushed metal"
+          }
+        },
+        {
+          "value": "fabric",
+          "label": {
+            "zh-CN": "织物纹理",
+            "en": "Woven fabric"
+          }
+        },
+        {
+          "value": "neon",
+          "label": {
+            "zh-CN": "霓虹玻璃",
+            "en": "Neon glass"
           }
         },
         {
