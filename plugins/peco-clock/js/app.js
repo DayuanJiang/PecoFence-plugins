@@ -644,7 +644,7 @@
   // 扫光类动效必须按「整行时间」一条色带流动，而不是每个小点/每个字各自扫一遍。
   // CSS 无法让子元素的 background-size 参考父元素，这里把整行宽度与每个画字元素的
   // 横向偏移写成 CSS 变量：所有元素共用同一条 2×行宽的渐变，公用同一个 --fx-shift 时间轴。
-  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave", "chromatic"];
+  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave"];
   const FX_GLYPH_SEL = [
     ".fx-text-overlay", ".flip-text", ".plain-colon",
     ".dot-digit i.on", ".dot-colon i", ".seg-digit i.on", ".seg-colon i",
@@ -1406,8 +1406,8 @@
     // 每授权好一个就重新列举，提示会自动指向下一个未授权目录。
     const next = wallpaperDenied[0] || "";
     hint.textContent = wallpaperDenied.length > 1
-      ? wallpaperDenied.length + " 个壁纸文件夹未授权，请先选：" + clipName(next, 34) + "（点此）"
-      : "壁纸文件夹未授权：" + clipName(next, 34) + "（点此选择）";
+      ? wallpaperDenied.length + " 个未授权，请先选 " + clipName(next, 26) + "：点此后按 Ctrl+L 粘贴路径"
+      : "未授权：" + clipName(next, 26) + "，点此后按 Ctrl+L 粘贴路径";
   }
 
   // 授权提示专用：选中一个目录完成授权。已配置的来源不改动、不切来源，始终保持「全部来源」，

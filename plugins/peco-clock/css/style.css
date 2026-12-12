@@ -1753,17 +1753,6 @@ body {
     color-mix(in srgb, var(--fx-hi-2) 92%, var(--fx-base)) 75%,
     color-mix(in srgb, #7bed9f 86%, var(--fx-base)) 87.5%,
     var(--fx-base) 100%);
-  /* 色差：高光/次高光两色双周期，整行看是一条橙↔蓝流动的色带，每个点只取自己位置的颜色。 */
-  --fx-grad-chromatic: linear-gradient(90deg,
-    var(--fx-hi) 0%,
-    color-mix(in srgb, var(--fx-hi) 55%, var(--fx-base)) 12.5%,
-    var(--fx-base) 25%,
-    color-mix(in srgb, var(--fx-hi-2) 55%, var(--fx-base)) 37.5%,
-    var(--fx-hi-2) 50%,
-    color-mix(in srgb, var(--fx-hi) 55%, var(--fx-base)) 62.5%,
-    var(--fx-base) 75%,
-    color-mix(in srgb, var(--fx-hi-2) 55%, var(--fx-base)) 87.5%,
-    var(--fx-hi) 100%);
   --fx-grad-metallic: linear-gradient(90deg,
     var(--fx-base) 0%,
     color-mix(in srgb, var(--fx-hi-2) 68%, var(--fx-base)) 12%,
@@ -1831,7 +1820,7 @@ body[data-colorfx]:not([data-colorfx="static"]):is(
   mix-blend-mode: normal;
 }
 
-/* —— 扫光 5 种：双周期连续色带 + 整行同步，整行时间连成一条左→右流光 —— */
+/* —— 扫光 4 种：双周期连续色带 + 整行同步，整行时间连成一条左→右流光 —— */
 body[data-colorfx="flow"] { --fx-grad: var(--fx-grad-flow); --fx-dur: 3.8s; }
 body[data-colorfx="aurora"] { --fx-grad: var(--fx-grad-aurora); --fx-dur: 4.8s; }
 body[data-colorfx="metallic"] { --fx-grad: var(--fx-grad-metallic); --fx-dur: 3.4s; }
@@ -1854,14 +1843,14 @@ body[data-colorfx="chromatic"] { --fx-grad: var(--fx-grad-chromatic); --fx-dur: 
 /* 整行时间共用同一条色带：--fx-span（2×行宽）与 --fx-x（各画字元素相对整行的偏移）
    由 JS 按实际布局写入；--fx-shift 只在 .time 上走一条时间轴，整行同步流动。
    渐变本身就是 90deg 双周期，位移整整一个周期后无缝衔接。 */
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) .time {
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time {
   animation: fxScan var(--fx-dur) linear infinite;
 }
 @keyframes fxScan {
   from { --fx-shift: 0px; }
   to   { --fx-shift: calc(var(--fx-span, 1200px) / -2); }
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) :is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
   .time .fx-text-overlay,
   .time .flip-text,
   .time .plain-colon
@@ -1875,7 +1864,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) :is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
   .time .dot-digit i.on,
   .time .dot-colon i,
   .time .seg-digit i.on,
@@ -1888,7 +1877,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   background-repeat: no-repeat;
   background-position: calc(var(--fx-x, 0px) + var(--fx-shift, 0px)) 0;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]) .time .morph-path {
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time .morph-path {
   animation: fxStrokeFlow var(--fx-dur) linear infinite;
   animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
 }
@@ -1996,7 +1985,7 @@ body:not([data-colorfx="static"]):is(
   color: transparent !important;
   mix-blend-mode: normal !important;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="chromatic"]):is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]):is(
   [data-style="sketch"], [data-style="neon"], [data-style="outline"],
   [data-style="glass"], [data-style="tube"], [data-style="hollow"]
 ) .time .fx-text-overlay {
@@ -2467,3 +2456,44 @@ body.is-hidden *::after {
   cursor: pointer;
 }
 #wp-auth-hint:hover { border-color: var(--accent); }
+
+/* 色差抖动：整行所有笔画在任一时刻共用同一个颜色，随时间在两档高光色之间连续往返。
+   这是「统一变色」，不是从左到右的空间色带；每个点/每个字同一时刻颜色完全相同。 */
+@property --fx-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8b46a;
+}
+body[data-colorfx="chromatic"] .time {
+  animation: fxChromaticTint 2.4s ease-in-out infinite;
+}
+@keyframes fxChromaticTint {
+  0%, 100% { --fx-tint: var(--fx-hi); }
+  50% { --fx-tint: var(--fx-hi-2); }
+}
+body[data-colorfx="chromatic"] :is(
+  .time .dot-digit i.on, .time .dot-colon i,
+  .time .seg-digit i.on, .time .seg-colon i,
+  .time .flip-colon i, .time .morph-colon i
+) {
+  background-image: none !important;
+  background-color: var(--fx-tint);
+}
+body[data-colorfx="chromatic"] :is(.time .fx-text-overlay, .time .flip-text, .time .plain-colon) {
+  background-image: none !important;
+  -webkit-text-fill-color: var(--fx-tint);
+  color: var(--fx-tint);
+  mix-blend-mode: normal !important;
+}
+body[data-colorfx="chromatic"] .time .morph-path {
+  stroke: var(--fx-tint);
+}
+/* 描边/纹理类样式保留透明填充，只让描边跟着变，避免把斜纹/空心填成实心 */
+body[data-colorfx="chromatic"]:is(
+  [data-style="sketch"], [data-style="neon"], [data-style="outline"],
+  [data-style="glass"], [data-style="tube"], [data-style="hollow"]
+) :is(.time .fx-text-overlay, .time .flip-text, .time .plain-colon) {
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-stroke-color: var(--fx-tint);
+}
