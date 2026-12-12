@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "api": 3,
   "layer": "web",
   "name": {
@@ -9,8 +9,8 @@
     "zh-TW": "時光壁紙"
   },
   "description": {
-    "en": "A desktop clock with 30 animated faces, 30 fonts, 12 text-only colour effects, stackable time/date/weather detail, lunar calendar and keyless weather. Supports local image/folder wallpapers with auto slideshow, pause and source switching, plus 200 transition combinations (40 presets x 5 easings).",
-    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、12 种只作用于文字的色彩动效，时间/日期/天气详细度自由叠加，农历节气与免 Key 天气；支持本地图片/文件夹壁纸自动轮播（可暂停、可选来源），40 种切换预设 × 5 种缓动 = 200 种壁纸动效组合。"
+    "en": "A desktop clock with 30 animated faces, 30 fonts, 16 text-only colour effects, stackable time/date/weather detail, lunar calendar and keyless weather. Supports local image/folder wallpapers with auto slideshow, pause and source switching, plus 200 transition combinations (40 presets x 5 easings).",
+    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、16 种只作用于文字的色彩动效，时间/日期/天气详细度自由叠加，农历节气与免 Key 天气；支持本地图片/文件夹壁纸自动轮播（可暂停、可选来源），40 种切换预设 × 5 种缓动 = 200 种壁纸动效组合。"
   },
   "author": "lisiwen",
   "minPecoFence": "0.5.1",
@@ -741,6 +741,34 @@
           "label": {
             "zh-CN": "金属反光",
             "en": "Metal shine"
+          }
+        },
+        {
+          "value": "rgbwave",
+          "label": {
+            "zh-CN": "RGB光谱流",
+            "en": "RGB spectrum"
+          }
+        },
+        {
+          "value": "rgbpulse",
+          "label": {
+            "zh-CN": "RGB三色呼吸",
+            "en": "RGB pulse"
+          }
+        },
+        {
+          "value": "wallglow",
+          "label": {
+            "zh-CN": "壁纸同色呼吸",
+            "en": "Wallpaper glow"
+          }
+        },
+        {
+          "value": "wallblend",
+          "label": {
+            "zh-CN": "壁纸融合渐变",
+            "en": "Wallpaper blend"
           }
         }
       ]
