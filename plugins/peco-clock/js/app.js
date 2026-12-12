@@ -882,6 +882,12 @@
   // AGENTS.md section 5：隐藏/收起的栅栏应停止动画与定时器，避免静止时持续耗电。
   let pluginShown = true;
 
+  // 遮挡静默态：栅栏还 visible 但被别的窗口盖住时，宿主发 occluded 事件置真。
+  // 与 pluginShown 的关键区别：时钟 tick 照常走、时间始终准确，只是不播跳字动效——
+  // 所以用户切回来时 display 已是真值，没有任何一位需要「补跳」。
+  // 省掉的是纯视觉开销：跳字 rAF、镂空重绘、色相定时器、壁纸轮播、天气轮询。
+  let occluded = false;
+
   // ===== 壁纸切换动效引擎 =====
   // 依据 PersonalSlideshow 源码分析：40 种切换归约为 4 类遮罩原语
   // （透明度 / 矩形 / 椭圆 / 网格），差别只在形状、数量、起始尺寸与时序错位。
@@ -1821,6 +1827,40 @@
     themeFadeArmedAt = 0;
   }
 
+  // 进入遮挡静默态：先把正在跳的每一位收尾到「当前真值」，再停掉纯视觉开销。
+  // 注意 tick 不停、时间不停——这与 hide 的整条停掉是两回事。
+  function enterOccluded() {
+    if (occluded) return;
+    occluded = true;
+    for (const slot of digitSlots) settleDigit(slot, slot.dataset.value || "0");
+    stopVisualAnimations();
+    // 壁纸轮播与切换动画、天气轮询也停掉；都是用户在遮挡期间看不到的开销。
+    if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+    // 有正在播放的切换动画时走干净收尾：把切片快进到末态并提交目标图，
+    // 不能只 clearTimeout——否则 pending 图不落地，壁纸会停在半途。
+    finishWallpaperFx();
+    if (weather) weather.stop();
+    if (document.body) document.body.classList.add("is-occluded");
+  }
+
+  // 退出遮挡：display 已是真值，renderTime 比对相同直接 return，不会补跳。
+  // 只把被停掉的视觉开销恢复，下一次整秒该跳的位照常跳。
+  function leaveOccluded() {
+    if (!occluded) return;
+    occluded = false;
+    if (document.body) document.body.classList.remove("is-occluded");
+    syncColorFx();
+    syncRotateTimer();
+    if (weather) weather.start();
+    renderTime();
+  }
+
+  // show / 页面重新可见时会把上面停掉的开销恢复一遍；若此刻仍被遮挡，重新套回静默态。
+  // leave 用的是已经落位到真值的 dataset.value，所以这一进一出不会触发任何跳动。
+  function reconcileOcclusion() {
+    if (occluded) { leaveOccluded(); enterOccluded(); }
+  }
+
   function punchRoundedRect(ctx, x, y, w, h, r) {
     const rad = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -2418,9 +2458,14 @@
   // 内层字形自带的常驻动画（火焰、灯管、彩虹、全息等）照常播放，
   // 用户选的 motion 也不会被样式自己的 animation 覆盖掉。
   function applySlotMotion(slot) {
+    // 遮挡静默态不挂任何跳字动画类：设置变更的 applyAll() 是异步的，可能在进入遮挡
+    // 之后才跑到，若不拦住会把刚收尾干净的 slot 重新挂上动画类。CSS 侧另有 is-occluded
+    // 兜底暂停关键帧，这里从源头保证遮挡期间不产生动画。
+    if (occluded) return;
     const m = cfg.motion || "auto";
-    for (const name of MOTIONS) slot.classList.remove("slot-" + name);
-    slot.classList.remove("slot-auto");
+    for (const cls of Array.from(slot.classList)) {
+      if (cls.indexOf("slot-") === 0) slot.classList.remove(cls);
+    }
     const fd = slot.querySelector(".face-digit");
     if (fd) fd.classList.remove("anim");
     const fx = slot.querySelector(".fx-text-overlay");
@@ -2437,8 +2482,57 @@
     slot.classList.add("slot-" + m);
   }
 
+  // 遮挡静默落位：把字符直接写字形，不启动任何动画。进入遮挡时先对正在跳的位
+  // 调用它做「动画收尾」（cancel rAF/timer、摘掉置换滤镜与旧字快照），遮挡期间
+  // 每秒的时间更新也走它。这样 dataset.value 始终等于真值，恢复时不会补跳。
+  function settleDigit(slot, ch) {
+    if (!slot) return;
+    if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
+    if (slot._glyphRAF) clearGlyphMorph(slot); // 连 SVG 置换滤镜一起摘掉，别把形变冻在半路
+    if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
+    // 翻页动画若停在半路，落位时把四片文本都对齐到终字并摘掉 go 类。
+    if (cfg.style === "flip") {
+      slot.classList.remove("go");
+      for (const sel of [".flip-top .flip-text", ".flip-bottom-new .flip-text",
+                         ".flip-top-old .flip-text", ".flip-bottom .flip-text"]) {
+        const t = slot.querySelector(sel);
+        if (t) t.textContent = ch;
+      }
+    } else if (cfg.style === "morph") {
+      // 骨骼形变若停在插值中途，直接把点集与两条 path 落到目标字形。
+      slot._pts = (MORPH_PTS[ch] || MORPH_PTS["0"]).map((p) => [p[0], p[1]]);
+      const d = morphPath(slot._pts);
+      const path = slot.querySelector(".morph-path:not(.morph-path-ghost)");
+      const ghost = slot.querySelector(".morph-path-ghost");
+      if (path) path.setAttribute("d", d);
+      if (ghost) ghost.setAttribute("d", d);
+    } else if (cfg.style === "dot") {
+      setDot(slot, ch);
+    } else if (cfg.style === "segment") {
+      setSegment(slot, ch);
+    } else {
+      const d = slot.querySelector(".face-digit");
+      const fxText = slot.querySelector(".fx-text-overlay");
+      if (fxText) fxText.textContent = ch;
+      if (d) d.textContent = ch;
+    }
+    // 清掉所有跳字类，避免切回时定格在半途的姿态；字形本身由上面的写入落位。
+    // 不按 MOTIONS 枚举：历史配置可能留下数组之外的 slot-* 值（如旧版 flip/morph）。
+    for (const cls of Array.from(slot.classList)) {
+      if (cls.indexOf("slot-") === 0) slot.classList.remove(cls);
+    }
+    slot.classList.remove("glyph-morphing", "glyph-flow");
+    const fd = slot.querySelector(".face-digit");
+    if (fd) fd.classList.remove("anim");
+    const fx = slot.querySelector(".fx-text-overlay");
+    if (fx) fx.classList.remove("anim");
+    slot.dataset.value = ch;
+  }
+
   function setDigit(slot, ch) {
     if (!slot || slot.dataset.value === ch) return;
+    // 遮挡静默通道：时间照常走，但只落字不播动效。
+    if (occluded) { settleDigit(slot, ch); return; }
     // 点阵/七段也是「笔画」：快照复制整块 slot 的 DOM，位移场同样能扭曲它们的亮起单元。
     // flip（翻页）与 morph（骨骼形变）自带形变：不再整块排除，改为「不加旧字快照，
     // 只把逐点置换场压在样式自己的动画上」，让笔画形变和翻页/骨骼形变同时生效。
@@ -2831,6 +2925,12 @@
           applyAll();
         }
       });
+      // 宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来。只切静默视觉开销，
+      // 时钟 tick 继续走，所以恢复瞬间没有积压的时间差、无需补跳。
+      pf.on("occluded", (d) => {
+        if (d && d.occluded === true) enterOccluded();
+        else leaveOccluded();
+      });
       pf.on("show", () => {
         pluginShown = true;
         // 恢复隐藏期间暂停的 CSS 关键帧，再把秒针调度接回来并立刻补一帧时间。
@@ -2847,6 +2947,7 @@
           renderPunchMask();
         }
         weather.refresh(false);
+        reconcileOcclusion();
       });
       pf.on("hide", () => {
         pluginShown = false;
@@ -2885,6 +2986,7 @@
         applyLook();
         fit();
         syncColorFx();
+        reconcileOcclusion();
       } else {
         stopTick();
         stopVisualAnimations();
