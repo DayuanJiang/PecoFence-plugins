@@ -8,6 +8,9 @@
   const AIR = "https://air-quality-api.open-meteo.com/v1/air-quality";
   const REFRESH_MS = 30 * 60 * 1000;
   const MIN_GAP_MS = 60 * 1000;
+  // 地名解析规则的版本：1=取第一个结果（「阜阳」会错到江苏），2=中文补「市」并按人口择优。
+  // 旧缓存里的坐标没有 rev 或 rev 不是这个值，升级后要重新解析一次。
+  const GEOCODE_REV = 2;
   const CURRENT = ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "is_day", "weather_code"];
 
   async function getJson(url) {
@@ -31,39 +34,46 @@
       const latitude = Number(pair[1]);
       const longitude = Number(pair[2]);
       if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) throw new Error("经纬度超出范围");
-      return { label: q, enLabel: q, latitude, longitude };
+      return { label: q, enLabel: q, latitude, longitude, rev: GEOCODE_REV };
     }
-    let found = null;
-    for (const language of ["zh", "en"]) {
-      const url = `${GEO}?name=${encodeURIComponent(q)}&count=5&language=${language}&format=json`;
-      const j = await getJson(url);
-      const list = j && j.results;
-      if (list && list.length) {
-        const r = list[0];
-        found = {
-          label: [r.name, r.admin1, r.country].filter(Boolean).join(" "),
-          enLabel: "",
-          latitude: r.latitude,
-          longitude: r.longitude,
-        };
-        break;
+    // 中文地名常有同名异地：搜「阜阳」只返回江苏的同名县，而安徽的地级市叫「阜阳市」。
+    // 对中文名再查一次带「市」的写法，并在所有候选中取人口最多者（通常是用户要找的城市）；
+    // 英文地名也从同一批结果里取，不再单独多发一次请求。
+    const queries = /[\u4e00-\u9fff]/.test(q) && !/市$/.test(q) ? [q, q + "市"] : [q];
+    let best = null;
+    let bestEn = null;
+    for (const query of queries) {
+      for (const language of ["zh", "en"]) {
+        let list = null;
+        try {
+          const url = `${GEO}?name=${encodeURIComponent(query)}&count=10&language=${language}&format=json`;
+          const j = await getJson(url);
+          list = j && j.results;
+        } catch (e) {
+          continue; // 某一种写法或语言失败，不影响其余候选
+        }
+        if (!list || !list.length) continue;
+        for (const r of list) {
+          if (typeof r.latitude !== "number" || typeof r.longitude !== "number") continue;
+          const cand = {
+            label: [r.name, r.admin1, r.country].filter(Boolean).join(" "),
+            latitude: r.latitude,
+            longitude: r.longitude,
+            population: Number(r.population) || 0,
+          };
+          if (!best || cand.population > best.population) best = cand;
+          if (language === "en" && (!bestEn || cand.population > bestEn.population)) bestEn = cand;
+        }
       }
     }
-    if (!found) throw new Error("找不到“" + q + "”，可换个写法或填“纬度,经度”");
-    // 再取一次英文地名供英文模式显示（失败不影响中文名与天气数据）。
-    try {
-      const url = `${GEO}?name=${encodeURIComponent(q)}&count=5&language=en&format=json`;
-      const j = await getJson(url);
-      const list = j && j.results;
-      if (list && list.length) {
-        const r = list[0];
-        found.enLabel = [r.name, r.admin1, r.country].filter(Boolean).join(" ");
-      }
-    } catch (e) {
-      /* 英文地名拿不到就退回中文名 */
-    }
-    if (!found.enLabel) found.enLabel = found.label;
-    return found;
+    if (!best) throw new Error("找不到“" + q + "”，可换个写法或填“纬度,经度”");
+    return {
+      label: best.label,
+      enLabel: bestEn ? bestEn.label : best.label,
+      latitude: best.latitude,
+      longitude: best.longitude,
+      rev: GEOCODE_REV,
+    };
   }
 
   async function fetchWeather(place, wantAir) {
@@ -243,7 +253,8 @@
           return null;
         }
         const known = places && places[name];
-        if (known) {
+        // 旧版缓存的坐标可能来自错误的同名城市；解析器规则升级后必须重新解析。
+        if (known && known.rev === GEOCODE_REV) {
           state.place = known;
         } else {
           state.loading = true;
