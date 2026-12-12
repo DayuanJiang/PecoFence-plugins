@@ -37,7 +37,7 @@
       // 壁纸切换动效：动效=随机/关闭/淡入/0-39；曲线=随机/5 种；时长=1000-15000ms（默认 5000）。
       // 40 种预设归约为 4 类遮罩原语，见 app.js 的 WP_FX_PRESETS。
       wallpaperFx: "动效=随机; 曲线=随机; 时长=5000",
-      colorFx: "static", // static | breathe | flow | hue | pulse | flicker | shift | random | chromatic | aurora | rainbowwave | metallic（12 种，见 plugin.json）
+      colorFx: "static", // static | breathe | flow | hue | pulse | flicker | shift | random | chromatic | aurora | rainbowwave | metallic | rgbwave | rgbpulse | wallglow | wallblend（16 种，见 plugin.json）
       font: "sans", // 30 种，见 plugin.json
       shadow: "2", // "0" 无 | "1" 柔和 | "2" 强 | "3" 描边
       textTone: "vivid", // vivid 壁纸醒目主色 | auto 跟随明暗 | transparent 数字透明
@@ -355,7 +355,7 @@
     }
     cfg.timeSize = Number.isFinite(timePct) ? Math.max(20, Math.min(100, Math.round(timePct))) : 100;
     // 色彩动效 12 种全部恢复；非法值回到「不变」。
-    const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic"];
+    const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"];
     if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = "static";
     if (!["vivid", "auto", "transparent"].includes(cfg.look.textTone)) cfg.look.textTone = "vivid";
     // timeSize 已改为 20~100 的百分比，上面已归一；旧的档位校验不再需要。
