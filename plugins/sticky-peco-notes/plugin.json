@@ -1,6 +1,6 @@
 {
 	"id": "sticky-peco-notes",
-	"version": "1.2.1",
+	"version": "1.2.2",
 	"api": 2,
 	"layer": "web",
 	"name": { "en": "Sticky Peco Notes", "zh-TW": "Sticky Peco Notes", "zh-CN": "Sticky Peco Notes" },

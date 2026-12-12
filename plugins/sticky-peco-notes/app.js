@@ -309,6 +309,7 @@ async function scan(wanted = name, force = false, requireNote = false, closing =
 	try {
 		if (! absoluteFolder(folder)) throw new Error(t.pathHint);
 		root = await listDirectory("");
+		if (! wasReady) message = "";
 		folderReady = true;
 	}
 
@@ -432,7 +433,8 @@ async function applyFolder(wanted = name) {
 		opened = [];
 		directories.clear();
 		unlisted.clear();
-		refreshIndex = 0;
+		changedDirs.clear();
+		refreshIndex = expandedIndex = 0;
 		expanded.clear();
 		selectedDir = "";
 		trashTarget = null;
@@ -444,6 +446,7 @@ async function applyFolder(wanted = name) {
 
 	draw();
 	await scan(wanted, true);
+	await refreshTree();
 }
 
 async function pickFolder() {
@@ -1013,36 +1016,23 @@ document.addEventListener("keydown", event => {
 
 });
 
-function watch() {
-	clearInterval(pollTimer);
-	if (! visible || mode !== "project") return;
+function pollProject() {
+	if (! visible || mode !== "project" || jobs) return;
+	if (folderChangePending() && ! drafts.size) return run(() => applyFolder());
 
-	// Check the active note every three seconds. Use the intervening tick for one new folder.
-	let discoveryTurn = false;
-
-	pollTimer = setInterval(() => {
-		discoveryTurn = ! discoveryTurn;
-		if (jobs) return;
-		if (discoveryTurn) {
-			const dir = unlisted.values().next().value;
-
-			if (dir && treeVisible && folderReady) run(() => inspectFolder(dir));
-			return;
-		}
-
-		if (folderChangePending() && ! drafts.size) run(() => applyFolder());
-		else if (folderReady || drafts.size) run(async () => {
-			await scan();
-			if (! folderReady || ! visible || ! treeVisible) return;
-
-			const activeDir = parentDir(name);
-			const dirs = [...directories.keys()].filter(dir => dir && dir !== activeDir);
-
-			if (dirs.length) await inspectFolder(dirs[refreshIndex++ % dirs.length]);
-		});
-	}, 1500);
+	// Retry a previously listed root after a temporary failure, even without an open draft.
+	if (folderReady || drafts.size || directories.has("")) run(async () => {
+		await scan();
+		await refreshTree();
+	});
 }
 
+function watch() {
+	clearInterval(pollTimer);
+	if (visible && mode === "project") pollTimer = setInterval(pollProject, 1500);
+}
+
+window.addEventListener("focus", pollProject);
 pf.on("hide", () => {
 	visible = false;
 	ui.preview.scrollTo({ top: ui.preview.scrollTop, behavior: "instant" });
