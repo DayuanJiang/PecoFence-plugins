@@ -65,6 +65,18 @@
   inherits: true;
   initial-value: 0px;
 }
+/* 动画只插值 0→1 的数字，颜色/位移由 calc、color-mix 实时算出，
+   避免 WebView2 对 var() 颜色关键帧做离散跳变。 */
+@property --fx-progress {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --fx-cycle {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 
 html,
 body {
@@ -1847,8 +1859,8 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   animation: fxScan var(--fx-dur) linear infinite;
 }
 @keyframes fxScan {
-  from { --fx-shift: 0px; }
-  to   { --fx-shift: calc(var(--fx-span, 1200px) / -2); }
+  from { --fx-progress: 0; }
+  to   { --fx-progress: 1; }
 }
 body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) :is(
   .time .fx-text-overlay,
@@ -1858,7 +1870,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   background-image: var(--fx-grad);
   background-size: var(--fx-span, 1200px) 100%;
   background-repeat: no-repeat;
-  background-position: calc(var(--fx-x, 0px) + var(--fx-shift, 0px)) 0;
+  background-position: calc(var(--fx-x, 0px) + var(--fx-progress, 0) * var(--fx-span, 1200px) / -2) 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1875,7 +1887,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   background-image: var(--fx-grad);
   background-size: var(--fx-span, 1200px) 100%;
   background-repeat: no-repeat;
-  background-position: calc(var(--fx-x, 0px) + var(--fx-shift, 0px)) 0;
+  background-position: calc(var(--fx-x, 0px) + var(--fx-progress, 0) * var(--fx-span, 1200px) / -2) 0;
 }
 body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"]) .time .morph-path {
   animation: fxStrokeFlow var(--fx-dur) linear infinite;
@@ -2459,17 +2471,13 @@ body.is-hidden *::after {
 
 /* 色差抖动：整行所有笔画在任一时刻共用同一个颜色，随时间在两档高光色之间连续往返。
    这是「统一变色」，不是从左到右的空间色带；每个点/每个字同一时刻颜色完全相同。 */
-@property --fx-tint {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e8b46a;
-}
 body[data-colorfx="chromatic"] .time {
-  animation: fxChromaticTint 2.4s ease-in-out infinite;
+  animation: fxChromaticCycle 2.4s ease-in-out infinite alternate;
+  --fx-tint: color-mix(in srgb, var(--fx-hi) calc((1 - var(--fx-cycle, 0)) * 100%), var(--fx-hi-2));
 }
-@keyframes fxChromaticTint {
-  0%, 100% { --fx-tint: var(--fx-hi); }
-  50% { --fx-tint: var(--fx-hi-2); }
+@keyframes fxChromaticCycle {
+  from { --fx-cycle: 0; }
+  to   { --fx-cycle: 1; }
 }
 body[data-colorfx="chromatic"] :is(
   .time .dot-digit i.on, .time .dot-colon i,
