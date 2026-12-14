@@ -18,6 +18,7 @@ let wallpaperSources = [];   // cfg.wallpaper 里每条来源的短名
 let activeSource = -1;       // -1=全部；>=0=第 N 条来源
 let rotatePaused = false;    // 自动轮播是否暂停
 let noWallpaper = false;     // 无壁纸模式：壁纸层隐藏，已选路径与轮播索引保留
+let hoverOpaque = false;     // 悬浮时壁纸不透明：指针停在栅栏上时壁纸临时 100%
 let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝读取）
 
 // 文件夹模式显示「文件夹名 · 当前图片 · 第几张/总数」。
@@ -33,6 +34,11 @@ const wallpaperLabel = () => {
 // 末尾固定的控制项：暂停/继续、下一张、清除。多来源时优先保证这三项可达。
 const controlItems = () => {
   const controls = [
+    {
+      id: "toggleHoverOpaque",
+      title: "悬浮时壁纸不透明",
+      checked: hoverOpaque,
+    },
     {
       id: "toggleAutoRotate",
       title: rotatePaused ? "▶ 继续自动轮播" : "⏸ 暂停自动轮播",
@@ -124,10 +130,11 @@ pf.on("message", (m) => {
   const active = Number.isFinite(m.active) ? m.active : -1;
   const paused = m.paused === true;
   const hidden = m.noWallpaper === true;
+  const hoverFull = m.hoverOpaque === true;
   const denied = Number(m.denied) || 0;
   if (name === wallpaperName && current === wallpaperCurrent && index === wallpaperIndex
       && total === wallpaperTotal && folder === wallpaperFolder
-      && paused === rotatePaused && hidden === noWallpaper
+      && paused === rotatePaused && hidden === noWallpaper && hoverFull === hoverOpaque
       && active === activeSource && denied === wallpaperDenied
       && sources.join("\u0001") === wallpaperSources.join("\u0001")) return;
   wallpaperName = name;
@@ -139,6 +146,7 @@ pf.on("message", (m) => {
   activeSource = active;
   rotatePaused = paused;
   noWallpaper = hidden;
+  hoverOpaque = hoverFull;
   wallpaperDenied = denied;
   draw();
 });
@@ -153,6 +161,7 @@ pf.on("command", (e) => {
   else if (e.id === "clearWallpaper") pf.post({ type: "peco-clock:clear-wallpaper" });
   else if (e.id === "toggleAutoRotate") pf.post({ type: "peco-clock:toggle-auto-rotate" });
   else if (e.id === "toggleNoWallpaper") pf.post({ type: "peco-clock:toggle-no-wallpaper" });
+  else if (e.id === "toggleHoverOpaque") pf.post({ type: "peco-clock:toggle-hover-opaque" });
   else if (typeof e.id === "string" && e.id.indexOf("source:") === 0) {
     pf.post({ type: "peco-clock:select-source", index: Number(e.id.slice(7)) });
   }

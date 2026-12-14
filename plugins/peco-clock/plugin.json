@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.9",
+  "version": "1.5.11",
   "api": 3,
   "layer": "web",
   "name": {
@@ -942,31 +942,13 @@
       ]
     },
     {
-      "key": "plateAlpha",
-      "type": "number",
+      "key": "alphaSpec",
+      "type": "text",
       "label": {
-        "en": "Plate opacity (0-100; over wallpaper)",
-        "zh-CN": "材质不透明度（0~100，盖在壁纸上）"
+        "en": "Background opacity (plate;wallpaper;overall;fade ms)",
+        "zh-CN": "背景透明度(材质=100;壁纸=100;整体=100;过渡=180毫秒)"
       },
-      "default": 100
-    },
-    {
-      "key": "wallpaperAlpha",
-      "type": "number",
-      "label": {
-        "en": "Wallpaper opacity (0-100)",
-        "zh-CN": "壁纸不透明度（0~100）"
-      },
-      "default": 100
-    },
-    {
-      "key": "widgetAlpha",
-      "type": "number",
-      "label": {
-        "en": "Overall background opacity (0-100)",
-        "zh-CN": "背景整体不透明度（壁纸+材质，0~100）"
-      },
-      "default": 100
+      "default": "材质=100; 壁纸=100; 整体=100; 过渡=180"
     },
     {
       "key": "wallpaperFit",

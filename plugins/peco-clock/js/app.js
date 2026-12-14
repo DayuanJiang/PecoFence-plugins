@@ -617,6 +617,9 @@
     // --plate-alpha / --plate-pct 仍表示材质浓度（百分比），供各材质的 color-mix 用。
     body.style.setProperty("--plate-pct", platePct + "%");
     body.style.setProperty("--plate-alpha", platePct + "%");
+    // 悬浮过渡时长（毫秒）：0 = 即时。CSS 用它做 .bg-layer / .wallpaper 的 opacity 过渡。
+    const hoverMs = Math.max(0, Math.min(2000, Math.round(Number(cfg.hoverMs) || 0)));
+    body.style.setProperty("--hover-ms", hoverMs + "ms");
     stage.style.setProperty("--plate-pct", platePct + "%");
     body.dataset.plate = platePct === 0 ? "0" : "on";
     // 圆角只作用于插件自绘的底板与壁纸层；默认 8px 对齐宿主默认主题，
@@ -641,6 +644,7 @@
     body.dataset.infolayout = "custom";
     body.classList.toggle("nobg", !hasPlate);
     body.dataset.shadow = String(L.shadow);
+    syncHoverOpaque();
     syncColorFx();
     fit();
   }
@@ -871,6 +875,7 @@
   let pendingNextWallpaper = false;
   let pendingToggleRotate = false; // 右键「暂停轮播」/「选来源」可能早于配置读取完成
   let pendingToggleNoWallpaper = false; // 右键「无壁纸模式」可能早于配置读取完成
+  let pendingToggleHoverOpaque = false; // 右键「悬浮时壁纸不透明」可能早于配置读取完成
   let pendingSelectSource = null;
   let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
@@ -1361,6 +1366,7 @@
       active: get("wallpaperSource"),
       paused: get("autoRotatePaused") === true,
       noWallpaper: !!(cfg && cfg.noWallpaper),
+      hoverOpaque: !!(cfg && cfg.hoverOpaque),
       // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
       // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
       denied: wallpaperDenied.length,
@@ -1593,6 +1599,22 @@
     }
     save();
     await applyWallpaper();
+  }
+
+  // 「悬浮时壁纸不透明」：把开关写到 body.dataset.hoveropaque，具体透明度切换交给 CSS
+  // （body[data-hoveropaque="1"] .stage:hover ...）。不改动任何已保存的透明度设置。
+  function syncHoverOpaque() {
+    document.body.dataset.hoveropaque = cfg && cfg.hoverOpaque === true ? "1" : "0";
+  }
+
+  // 右键「悬浮时壁纸不透明」：开启后指针停在栅栏上时壁纸（连同整层背景）临时 100% 不透明，
+  // 移开恢复「壁纸不透明度 / 背景整体不透明度」；关闭后保持设置值，不响应悬浮。
+  function toggleHoverOpaque() {
+    if (!cfg) return;
+    cfg.hoverOpaque = cfg.hoverOpaque !== true;
+    save();
+    syncHoverOpaque();
+    notifyWallpaper();
   }
 
   // 右键「壁纸来源」：index=-1 用全部来源；>=0 只用 cfg.wallpaper 里的第 N 条。
@@ -2751,9 +2773,7 @@
     // 旧 timeSize 已并入「外观尺寸」(cornerRadius) 里的「时间大小」；旧 timeLevel/dateLevel/wxLevel 早已移除。
     city: "wx.city",
     background: "look.background",
-    plateAlpha: "look.plateAlpha",
-    wallpaperAlpha: "look.wallpaperAlpha",
-    widgetAlpha: "look.widgetAlpha",
+    alphaSpec: "alphaSpec",
     wallpaperFit: "look.wallpaperFit",
     wallpaperInterval: "look.wallpaperInterval",
     wallpaperOrder: "look.wallpaperOrder",
@@ -2801,17 +2821,18 @@
         if (value === "wallpaper") value = "host";
         if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"].includes(value)) value = "host";
       }
-      if (key === "plateAlpha") {
-        const n = Number(value);
-        value = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 45;
-      }
-      if (key === "wallpaperAlpha") {
-        const n = Number(value);
-        value = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 100;
-      }
-      if (key === "widgetAlpha") {
-        const n = Number(value);
-        value = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 100;
+      if (key === "alphaSpec") {
+        // 4 个参数合并成一个输入框：材质/壁纸/整体（0~100）+ 悬浮过渡（毫秒，0=即时）。
+        const store = typeof window !== "undefined" ? window.PecoStore : null;
+        const alpha = store && store.parseAlphaSpec
+          ? store.parseAlphaSpec(value)
+          : { plate: 100, wallpaper: 100, overall: 100, fade: 180 };
+        value = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
+          "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade;
+        if (cfg.look.plateAlpha !== alpha.plate) { cfg.look.plateAlpha = alpha.plate; changed = true; }
+        if (cfg.look.wallpaperAlpha !== alpha.wallpaper) { cfg.look.wallpaperAlpha = alpha.wallpaper; changed = true; }
+        if (cfg.look.widgetAlpha !== alpha.overall) { cfg.look.widgetAlpha = alpha.overall; changed = true; }
+        if (cfg.hoverMs !== alpha.fade) { cfg.hoverMs = alpha.fade; changed = true; }
       }
       if (key === "cornerRadius") {
         // 「外观尺寸」= 圆角=8; 边距=0; 时间大小=100。纯数字写法按旧的「圆角半径」解析。
@@ -2909,6 +2930,9 @@
         } else if (m.type === "peco-clock:toggle-no-wallpaper") {
           if (cfg) toggleNoWallpaper();
           else pendingToggleNoWallpaper = true;
+        } else if (m.type === "peco-clock:toggle-hover-opaque") {
+          if (cfg) toggleHoverOpaque();
+          else pendingToggleHoverOpaque = true;
         } else if (m.type === "peco-clock:select-source") {
           if (cfg) selectWallpaperSource(m.index);
           else pendingSelectSource = m.index;
@@ -2955,6 +2979,10 @@
     if (pendingToggleNoWallpaper) {
       pendingToggleNoWallpaper = false;
       toggleNoWallpaper();
+    }
+    if (pendingToggleHoverOpaque) {
+      pendingToggleHoverOpaque = false;
+      toggleHoverOpaque();
     }
     if (pendingSelectSource !== null) {
       const idx = pendingSelectSource;

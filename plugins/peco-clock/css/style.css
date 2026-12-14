@@ -596,6 +596,21 @@ body[data-bg="none"] .plate {
   transition: opacity 0.85s ease;
 }
 .wallpaper.crossfade::after { opacity: 1; }
+/* 右键「悬浮时壁纸不透明」：指针停在栅栏上时，壁纸与整层背景临时到 100% 不透明；
+   移开恢复「壁纸不透明度 / 背景整体不透明度」设置。开关关闭时这些规则都不生效。
+   只在确实显示壁纸时（data-wallpaper=1）生效：没有壁纸时不让材质层跟着变实。 */
+body[data-hoveropaque="1"] .bg-layer,
+body[data-hoveropaque="1"] .wallpaper {
+  transition: opacity var(--hover-ms, 180ms) ease;
+}
+body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .bg-layer,
+body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .wallpaper {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-hoveropaque="1"] .bg-layer,
+  body[data-hoveropaque="1"] .wallpaper { transition-duration: 1ms; }
+}
 @media (prefers-reduced-motion: reduce) {
   .wallpaper::after { transition-duration: 1ms; }
 }

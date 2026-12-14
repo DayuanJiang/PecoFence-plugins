@@ -16,6 +16,7 @@
     infoLayout: "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0",
     timeSize: 100, // 时间大小：铺满可用空间后的百分比 20~100。旧版 small/medium/large 迁移为 62/80/100。
     displaySpec: "显示秒=1; 时段=2; 年份=1; 月日=1; 星期=1; 农历=1; 节气=1; 天气=1; 温度=1; 高低温=1; 城市=1; 体感=1; 湿度空气=1",
+    alphaSpec: "材质=100; 壁纸=100; 整体=100; 过渡=180", // 背景透明度：材质/壁纸/整体（0~100）+ 悬浮过渡（毫秒）
     mode: "card", // 已固定完整卡片；保留字段只为兼容旧配置，不再有设置项
     hour12: false, // 兼容旧配置的历史字段：已固定 24 小时制，渲染时忽略此项
     wallpaper: "", // 壁纸路径：单个图片文件，或右键选中的图片文件夹
@@ -24,6 +25,8 @@
     wallpaperSource: -1, // 右键选中的壁纸来源索引：-1=全部；>=0=cfg.wallpaper 里的第 N 条（文件夹/图片）
     autoRotatePaused: false, // 右键「暂停/继续自动轮播」开关；true=暂停自动轮播（双击/右键下一张仍可用）
     noWallpaper: false, // 右键「无壁纸模式」快速开关；true=隐藏壁纸显示，已选路径/来源/轮播索引全部保留
+    hoverOpaque: false, // 右键「悬浮时壁纸不透明」开关；true=指针停在栅栏上时壁纸临时 100% 不透明，移开恢复设置
+    hoverMs: 180, // 「悬浮时壁纸不透明」的淡入淡出时长（毫秒，0=即时）
     wx: { city: "阜阳" },
     look: {
       background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | porcelain 陶瓷釉面 | metal 拉丝金属 | fabric 织物纹理 | neon 霓虹玻璃 | none 纯文字
@@ -70,6 +73,28 @@
     else if (WP_FX_EASES.includes(ease)) out.ease = ease;
     const dur = parseInt(pick("时长|duration|dur"), 10);
     if (Number.isFinite(dur) && dur >= 1000 && dur <= 15000) out.duration = dur;
+    return out;
+  }
+
+  // 「背景透明度」设置项：一个输入框 4 个参数：材质=100; 壁纸=100; 整体=100; 过渡=180
+  // 前三个是 0~100 的百分比；过渡是悬浮时壁纸淡入/淡出的毫秒数 0~2000（0=即时）。
+  // 原先这是 3 个独立数字设置 + 悬浮过渡；现在合并成一个输入框，省下的设置名额还给「壁纸切换顺序」。
+  function parseAlphaSpec(raw) {
+    const out = { plate: 100, wallpaper: 100, overall: 100, fade: 180 };
+    const text = String(raw == null ? "" : raw);
+    const pick = (name) => {
+      const m = text.match(new RegExp("(?:" + name + ")\\s*=\\s*([^;；]+)"));
+      return m ? m[1].trim() : "";
+    };
+    const pct = (v, d) => {
+      const n = parseInt(String(v).replace("%", ""), 10);
+      return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : d;
+    };
+    out.plate = pct(pick("材质|plate"), 100);
+    out.wallpaper = pct(pick("壁纸|wallpaper|wp"), 100);
+    out.overall = pct(pick("整体|overall|widget"), 100);
+    const fade = parseInt(String(pick("过渡|hover|fade")).replace(/ms/i, ""), 10);
+    out.fade = Number.isFinite(fade) ? Math.max(0, Math.min(2000, fade)) : 180;
     return out;
   }
 
@@ -355,6 +380,21 @@
       else timePct = cfg.timeSize;
     }
     cfg.timeSize = Number.isFinite(timePct) ? Math.max(20, Math.min(100, Math.round(timePct))) : 100;
+    // 背景透明度与悬浮过渡：宿主设置页唯一入口是 alphaSpec（4 个参数合并成一个输入框）。
+    // 旧配置里是 3 个独立数字设置 + hoverMs：saved 没有 alphaSpec 时从它们迁移一次。
+    let alphaRaw = saved.alphaSpec;
+    if (typeof alphaRaw !== "string" || !alphaRaw.trim()) {
+      const legacyFade = Number(saved.hoverMs);
+      alphaRaw = "材质=" + cfg.look.plateAlpha + "; 壁纸=" + cfg.look.wallpaperAlpha +
+        "; 整体=" + cfg.look.widgetAlpha + "; 过渡=" + (Number.isFinite(legacyFade) ? legacyFade : 180);
+    }
+    const alpha = parseAlphaSpec(alphaRaw);
+    cfg.look.plateAlpha = alpha.plate;
+    cfg.look.wallpaperAlpha = alpha.wallpaper;
+    cfg.look.widgetAlpha = alpha.overall;
+    cfg.hoverMs = alpha.fade;
+    cfg.alphaSpec = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
+      "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade;
     // 色彩动效 16 种全部恢复；非法值回到「不变」。
     const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"];
     if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = "static";
@@ -383,6 +423,8 @@
     cfg.autoRotatePaused = cfg.autoRotatePaused === true;
     // 「无壁纸模式」快速开关：只影响显示，壁纸路径与轮播索引保留。
     cfg.noWallpaper = cfg.noWallpaper === true;
+    // 「悬浮时壁纸不透明」开关：只影响鼠标悬浮时的显示，不动已保存的透明度设置。
+    cfg.hoverOpaque = cfg.hoverOpaque === true;
     // 旧的秒级短档（10/30/60）迁移到新的最小档 5 分钟；非法值回到不自动切换。
     const interval = String(cfg.look.wallpaperInterval == null ? "" : cfg.look.wallpaperInterval);
     cfg.look.wallpaperInterval = ["off", "300", "900", "1800", "3600", "10800", "21600", "43200", "86400"].includes(interval)
@@ -431,7 +473,7 @@
     dataWrite(CACHE_FILE, text);
   }
 
-  const api = { DEFAULTS, load, save, flushNow, readCache, writeCache, merge, parseWallpaperFx, parseLayoutSpec, parseInfoLayout, WP_FX_EASES };
+  const api = { DEFAULTS, load, save, flushNow, readCache, writeCache, merge, parseWallpaperFx, parseAlphaSpec, parseLayoutSpec, parseInfoLayout, WP_FX_EASES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PecoStore = api;
 })(typeof window !== "undefined" ? window : globalThis);
