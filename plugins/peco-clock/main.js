@@ -27,16 +27,6 @@ let orderDir = -1;           // 排序页方向：-1 上移 / +1 下移
 let menuPage = "normal";     // 菜单页：normal 正常 / manage 壁纸文件夹管理 / remove 移除文件夹 / order 排序
 let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝读取）
 
-// 文件夹模式显示「文件夹名 · 当前图片 · 第几张/总数」。
-// 计数由网页层单独传来、单独渲染，不会被长文件名截断。
-const wallpaperLabel = () => {
-  if (!wallpaperFolder) return wallpaperName;
-  let s = wallpaperName;
-  if (wallpaperCurrent) s += (s ? " · " : "") + wallpaperCurrent;
-  if (wallpaperTotal > 0) s += " " + wallpaperIndex + "/" + wallpaperTotal;
-  return s;
-};
-
 // 管理 / 移除 / 排序页的条目：⚠ 未授权 + 序号 + 名称 +（N 张，未知时不显示）。
 const sourceTitle = (i, name) => {
   const warn = wallpaperDeniedIdx.indexOf(i) >= 0 ? "⚠ " : "";
@@ -59,9 +49,9 @@ const controlItems = () => {
       checked: rotatePaused,
     },
     {
-      id: "nextWallpaper",
-      title: wallpaperTotal > 1 && wallpaperName ? "下一张（" + wallpaperLabel() + "）" : "下一张壁纸",
-      disabled: wallpaperTotal < 2,
+      // 「下一张」已移到双击（文件夹模式下双击切图）；这一项改为常驻的顺序切换。
+      id: "orderToggle",
+      title: "轮播顺序：" + (wallpaperOrder === "sequence" ? "顺序（点击切换）" : "随机（点击切换）"),
     },
   ];
   if (wallpaperName || wallpaperTotal > 0) {
@@ -108,7 +98,7 @@ const menu = () => {
       { id: "orderPage", title: "排序…" },
       {
         id: "orderToggle",
-        title: "顺序：" + (wallpaperOrder === "sequence" ? "顺序（点击切换）" : "随机（点击切换）"),
+        title: "轮播顺序：" + (wallpaperOrder === "sequence" ? "顺序（点击切换）" : "随机（点击切换）"),
       },
       { id: "opsBack", title: "返回管理" },
     ];
@@ -249,7 +239,6 @@ pf.on("command", (e) => {
   if (e.id === "pickWallpaperFile") pf.post({ type: "peco-clock:pick-wallpaper" });
   else if (e.id === "pickWallpaperFolder") pf.post({ type: "peco-clock:pick-wallpaper-folder" });
   else if (e.id === "addWallpaperFolder") pf.post({ type: "peco-clock:add-wallpaper-folder" });
-  else if (e.id === "nextWallpaper") pf.post({ type: "peco-clock:next-wallpaper" });
   else if (e.id === "toggleAutoRotate") pf.post({ type: "peco-clock:toggle-auto-rotate" });
   else if (e.id === "toggleNoWallpaper") pf.post({ type: "peco-clock:toggle-no-wallpaper" });
   else if (e.id === "toggleHoverOpaque") pf.post({ type: "peco-clock:toggle-hover-opaque" });
