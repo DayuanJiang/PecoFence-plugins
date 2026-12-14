@@ -21,6 +21,7 @@ let noWallpaper = false;     // 无壁纸模式：壁纸层隐藏，已选路径
 let hoverOpaque = false;     // 悬浮显示开关：指针停在栅栏上时按悬停三值显示
 let wallpaperDeniedIdx = []; // 被宿主拒绝的来源下标（管理页标 ⚠）
 let wallpaperCounts = [];    // 每个来源的图片数（-1=未知）
+let currentSource = -1;      // 当前显示的壁纸来自哪个来源（-1=未知）
 let wallpaperOrder = "random"; // 壁纸切换顺序：random / sequence
 let shadow = "3";            // 文字阴影：0 无 / 1 柔和 / 2 明显 / 3 描边
 let orderDir = -1;           // 排序页方向：-1 上移 / +1 下移
@@ -156,10 +157,12 @@ const menu = () => {
       title: "全部来源（共 " + wallpaperSources.length + " 组）",
       checked: activeSource === -1,
     });
-    // 顶级只留 1 个来源位：优先显示当前选中的来源，没选就显示第一个。
+    // 顶级只留 1 个文件夹位：显示「当前壁纸所在文件夹」（全部来源轮播时随之变化）。
     const slots = Math.max(0, budget - 1);
     const picked = [];
-    if (activeSource >= 0 && activeSource < wallpaperSources.length) picked.push(activeSource);
+    let focus = activeSource >= 0 ? activeSource : (currentSource >= 0 ? currentSource : 0);
+    if (focus < 0 || focus >= wallpaperSources.length) focus = 0;
+    picked.push(focus);
     for (let i = 0; i < wallpaperSources.length && picked.length < slots; i++) {
       if (picked.indexOf(i) < 0) picked.push(i);
     }
@@ -216,10 +219,13 @@ pf.on("message", (m) => {
   const denied = Number(m.denied) || 0;
   const orderNext = m.order === "sequence" ? "sequence" : "random";
   const shadowNext = ["0", "1", "2", "3"].includes(String(m.shadow)) ? String(m.shadow) : "3";
+  const curSrcRaw = Number(m.currentSource);
+  const curSrc = Number.isFinite(curSrcRaw) ? curSrcRaw : -1;
   if (name === wallpaperName && current === wallpaperCurrent && index === wallpaperIndex
       && total === wallpaperTotal && folder === wallpaperFolder
       && paused === rotatePaused && hidden === noWallpaper && hoverFull === hoverOpaque
       && orderNext === wallpaperOrder && shadowNext === shadow
+      && curSrc === currentSource
       && deniedIdx.join(",") === wallpaperDeniedIdx.join(",")
       && counts.join(",") === wallpaperCounts.join(",")
       && active === activeSource && denied === wallpaperDenied
@@ -236,6 +242,7 @@ pf.on("message", (m) => {
   hoverOpaque = hoverFull;
   wallpaperOrder = orderNext;
   shadow = shadowNext;
+  currentSource = curSrc;
   wallpaperDeniedIdx = deniedIdx;
   wallpaperCounts = counts;
   wallpaperDenied = denied;
