@@ -597,20 +597,24 @@ body[data-bg="none"] .plate {
 }
 .wallpaper.crossfade::after { opacity: 1; }
 /* 右键「悬浮显示」：指针停在栅栏上时，用设置页「背景透明度」里的悬停三值
-   （材质2 / 壁纸2 / 整体2）临时替换常态透明度，移开恢复。开关关闭或没有壁纸时不生效。 */
-body[data-hoveropaque="1"] .bg-layer,
-body[data-hoveropaque="1"] .wallpaper,
-body[data-hoveropaque="1"] .plate {
+   （材质2 / 壁纸2 / 整体2）临时替换常态透明度，移开恢复。开关关闭或没有壁纸时不生效。
+   只有悬停值不同于常态的那一层才参与过渡（data-hoverplate/hoverwp/hoverbg）。
+   .plate 带 backdrop-filter，透明度动画需要逐帧重算背景模糊；will-change 让它提前成为
+   合成层，减少长时间闲置后第一次悬浮的首帧卡顿。 */
+body[data-hoveropaque="1"][data-hoverbg="1"] .bg-layer,
+body[data-hoveropaque="1"][data-hoverwp="1"] .wallpaper,
+body[data-hoveropaque="1"][data-hoverplate="1"] .plate {
   transition: opacity var(--hover-ms, 180ms) ease;
+  will-change: opacity;
 }
-body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .wallpaper {
+body[data-hoveropaque="1"][data-hoverbg="1"][data-wallpaper="1"] .stage:hover .bg-layer {
+  opacity: var(--hover-bg-alpha, 1);
+}
+body[data-hoveropaque="1"][data-hoverwp="1"][data-wallpaper="1"] .stage:hover .wallpaper {
   opacity: var(--hover-wp-opacity, 1);
 }
-body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .plate {
+body[data-hoveropaque="1"][data-hoverplate="1"][data-wallpaper="1"] .stage:hover .plate {
   opacity: var(--hover-plate-opacity, 1);
-}
-body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .bg-layer {
-  opacity: var(--hover-bg-alpha, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-hoveropaque="1"] .bg-layer,
@@ -2188,7 +2192,7 @@ body[data-bg="liquid"] .plate-shimmer::before {
   opacity: 0;
 }
 body[data-bg="liquid"] .stage:hover .plate-shimmer::before { animation: pfLiquidShimmer 900ms cubic-bezier(.2, .75, .2, 1) 1; }
-body[data-bg="liquid"] .stage:active .plate { animation: pfLiquidTouch 480ms cubic-bezier(.2, 1.4, .3, 1) 1; }
+body[data-bg="liquid"] .stage.pressed .plate { animation: pfLiquidTouch 480ms cubic-bezier(.2, 1.4, .3, 1) 1; }
 @keyframes pfLiquidShimmer {
   0% { transform: translateX(-160%) skewX(-14deg); opacity: 0; }
   18% { opacity: 1; }

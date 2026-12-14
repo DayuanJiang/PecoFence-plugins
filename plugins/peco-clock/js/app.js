@@ -627,6 +627,10 @@
     body.style.setProperty("--hover-plate-opacity", String(hPlate / 100));
     body.style.setProperty("--hover-wp-opacity", String(hWp / 100));
     body.style.setProperty("--hover-bg-alpha", String(hOverall / 100));
+    // 只有悬停值真的不同于常态的层，才参与悬停过渡（避免无变化的层也被提升为合成层重绘）。
+    body.dataset.hoverplate = hPlate !== platePct ? "1" : "0";
+    body.dataset.hoverwp = hWp !== wpPct ? "1" : "0";
+    body.dataset.hoverbg = hOverall !== bgPct ? "1" : "0";
     stage.style.setProperty("--plate-pct", platePct + "%");
     body.dataset.plate = platePct === 0 ? "0" : "on";
     // 圆角只作用于插件自绘的底板与壁纸层；默认 8px 对齐宿主默认主题，
@@ -2960,9 +2964,24 @@
     return changed;
   }
 
+  // 右键菜单由宿主弹出：Chromium 在右键按下时也可能让 .stage 进入 :active，
+  // 从而误触发液态玻璃的按压动画。改为只认左键按下的 .pressed 类。
+  function bindPressEffect() {
+    stage.addEventListener("pointerdown", (e) => {
+      if (e && e.button !== 0) return;
+      stage.classList.add("pressed");
+    });
+    const release = () => stage.classList.remove("pressed");
+    stage.addEventListener("pointerup", release);
+    stage.addEventListener("pointercancel", release);
+    stage.addEventListener("pointerleave", release);
+    window.addEventListener("blur", release);
+  }
+
   // —— 布局监听（页面内无点击交互，时间固定 24 小时制）——
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
   window.addEventListener("resize", fit);
+  bindPressEffect();
 
   // 多图/文件夹模式下支持双击切换下一张壁纸（单张或无壁纸时不触发）。
   document.addEventListener("dblclick", (e) => {
