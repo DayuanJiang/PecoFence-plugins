@@ -75,7 +75,7 @@ check("a wildcard host needs api 3", with_(2, network=["*.archive.org"]), "need 
 check("a wildcard host needs minPecoFence 0.5.6", with_(3, "0.5.1", network=["*.archive.org"]), "minPecoFence 0.5.6",
       readme="Sends to *.archive.org.")
 check("a wildcard host with 0.5.6", with_(3, "0.5.6", network=["*.archive.org"]), "PASS", readme="Sends to *.archive.org.")
-for bad in ("*.org", "*archive.org", "*.*.org", "a.*.archive.org", "*.nas", "*.foo.local", "*.Archive.org", "*."):
+for bad in ("*.org", "*archive.org", "*.*.org", "a.*.archive.org", "*.nas", "*.foo.local", "*.home.arpa", "*.Archive.org", "*."):
     check(f"{bad} is no wildcard host", with_(3, "0.5.6", network=[bad]), "not a host name", readme=f"Sends to {bad}.")
 check("a wildcard host in links is no host", with_(3, "0.5.6", links=["*.archive.org"]), "not a host name in lower case with a dot")
 check("a script in system needs api 3", with_(2, system=["C:\\Tools\\backup.cmd"]), "need api 3",

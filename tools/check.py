@@ -392,8 +392,9 @@ def local_class(host):
 
 
 def wildcard_host(h):
-    """PecoFence's valid_wildcard_host: `*.` and an internet name of two parts or more."""
-    return h.startswith("*.") and bool(HOST.fullmatch(h[2:])) and not local_class(h[2:])
+    """PecoFence's valid_wildcard_host: `*.` and an internet name of two parts or more. No name under
+    it may be one of the local network: `*.home.arpa`, which PecoFence 0.5.6 itself takes, is refused."""
+    return h.startswith("*.") and bool(HOST.fullmatch(h[2:])) and not local_class("x." + h[2:])
 
 
 def host_is(declared, host):
