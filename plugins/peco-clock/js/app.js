@@ -1353,6 +1353,22 @@
     return v.length > max ? v.slice(0, max - 1) + "…" : v;
   }
   let lastWallpaperPost = "";
+  // 当前壁纸相对所属来源根目录的子目录（多级用 › 连接；直接位于根目录时为空）。
+  // 菜单据此显示「Wallhaven › 风景」：选了父文件夹也能看出图片实际在哪个子文件夹。
+  function subDirOf(all, srcIdx) {
+    if (!Number.isFinite(srcIdx) || srcIdx < 0 || srcIdx >= all.length) return "";
+    const root = all[srcIdx];
+    const img = folderImages[folderIndex] || "";
+    if (!root || !img) return "";
+    // 单图来源没有子目录。
+    if (root.startsWith("data:") || PIC_EXT.test(root)) return "";
+    const nr = normPath(root);
+    const ni = String(img).replace(/\//g, "\\");
+    if (!nr || ni.toLowerCase().indexOf(nr + "\\") !== 0) return "";
+    const parts = ni.slice(nr.length + 1).split("\\");
+    if (parts.length <= 1) return "";
+    return clipName(parts.slice(0, parts.length - 1).join(" › "), 18);
+  }
   function notifyWallpaper() {
     if (!pf || typeof pf.post !== "function") return;
     let name = "", current = "", index = 0, total = 0;
@@ -1360,6 +1376,7 @@
     let deniedIndices = [];
     let counts = [];
     let currentSource = -1;
+    let currentSub = "";
     if (cfg && cfg.wallpaper) {
       const all = parseWallpaperEntries(cfg.wallpaper);
       const active = get("wallpaperSource");
@@ -1384,6 +1401,7 @@
       currentSource = active >= 0 && active < all.length
         ? active
         : (Number.isFinite(imageSourceIdx[folderIndex]) ? imageSourceIdx[folderIndex] : -1);
+      currentSub = subDirOf(all, currentSource);
     }
     const payload = {
       type: "peco-clock:wallpaper",
@@ -1402,6 +1420,7 @@
       deniedIndices: deniedIndices,
       counts: counts,
       currentSource: currentSource,
+      currentSub: currentSub,
       // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
       // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
       denied: wallpaperDenied.length,
