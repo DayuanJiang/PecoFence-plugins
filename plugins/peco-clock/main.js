@@ -22,6 +22,7 @@ let hoverOpaque = false;     // 悬浮显示开关：指针停在栅栏上时按
 let wallpaperDeniedIdx = []; // 被宿主拒绝的来源下标（管理页标 ⚠）
 let wallpaperCounts = [];    // 每个来源的图片数（-1=未知）
 let currentSource = -1;      // 当前显示的壁纸来自哪个来源（-1=未知）
+let currentSub = "";         // 当前图片在来源根目录下的子目录（多级用 › 连接，根目录时为空）
 let wallpaperOrder = "random"; // 壁纸切换顺序：random / sequence
 let shadow = "3";            // 文字阴影：0 无 / 1 柔和 / 2 明显 / 3 描边
 let orderDir = -1;           // 排序页方向：-1 上移 / +1 下移
@@ -29,11 +30,19 @@ let menuPage = "normal";     // 菜单页：normal 正常 / manage 壁纸文件�
 let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝读取）
 
 // 管理 / 移除 / 排序页的条目：⚠ 未授权 + 序号 + 名称 +（N 张，未知时不显示）。
-const sourceTitle = (i, name) => {
+// sub：当前图片所在的子目录（如「风景」），并进标题显示为「来源 › 子目录」。
+const sourceTitle = (i, name, sub) => {
   const warn = wallpaperDeniedIdx.indexOf(i) >= 0 ? "⚠ " : "";
   const c = wallpaperCounts[i];
   const cnt = Number.isFinite(c) && c >= 0 ? "（" + c + " 张）" : "";
-  return warn + (i + 1) + ". " + name + cnt;
+  const tail = sub ? " › " + sub : "";
+  return warn + (i + 1) + ". " + name + tail + cnt;
+};
+
+// 「全部来源」条目：追加合并后的总张数，避免用户把某一来源的计数当成总数。
+const allSourcesTitle = () => {
+  const total = activeSource === -1 && wallpaperTotal > 0 ? " · " + wallpaperTotal + " 张" : "";
+  return "全部来源（" + wallpaperSources.length + " 组" + total + "）";
 };
 
 // 子页第一项：显示当前层级，点一下回顶级菜单。
@@ -84,7 +93,7 @@ const menu = () => {
     const list = wallpaperSources.slice(0, MAX_MENU - 5);
     const items = [pageHeader("壁纸文件夹管理"), {
       id: "source:-1",
-      title: "全部来源（共 " + wallpaperSources.length + " 组）",
+      title: allSourcesTitle(),
       checked: activeSource === -1,
     }];
     for (let i = 0; i < list.length; i++) {
@@ -154,7 +163,7 @@ const menu = () => {
     const budget = MAX_MENU - 1 - controls.length - 1;
     items.push({
       id: "source:-1",
-      title: "全部来源（共 " + wallpaperSources.length + " 组）",
+      title: allSourcesTitle(),
       checked: activeSource === -1,
     });
     // 顶级只留 1 个文件夹位：显示「当前壁纸所在文件夹」（全部来源轮播时随之变化）。
@@ -167,7 +176,9 @@ const menu = () => {
       if (picked.indexOf(i) < 0) picked.push(i);
     }
     for (const i of picked) {
-      items.push({ id: "source:" + i, title: sourceTitle(i, wallpaperSources[i]), checked: activeSource === i });
+      // 只有「当前壁纸所在来源」才带子目录：明确告诉用户这张图实际在哪个子文件夹。
+      const sub = i === currentSource ? currentSub : "";
+      items.push({ id: "source:" + i, title: sourceTitle(i, wallpaperSources[i], sub), checked: activeSource === i });
     }
     // 添加入口放在来源列表末尾（相当于「二级菜单最后一项」）。
     items.push(addItem);
@@ -221,11 +232,12 @@ pf.on("message", (m) => {
   const shadowNext = ["0", "1", "2", "3"].includes(String(m.shadow)) ? String(m.shadow) : "3";
   const curSrcRaw = Number(m.currentSource);
   const curSrc = Number.isFinite(curSrcRaw) ? curSrcRaw : -1;
+  const subNext = typeof m.currentSub === "string" ? m.currentSub : "";
   if (name === wallpaperName && current === wallpaperCurrent && index === wallpaperIndex
       && total === wallpaperTotal && folder === wallpaperFolder
       && paused === rotatePaused && hidden === noWallpaper && hoverFull === hoverOpaque
       && orderNext === wallpaperOrder && shadowNext === shadow
-      && curSrc === currentSource
+      && curSrc === currentSource && subNext === currentSub
       && deniedIdx.join(",") === wallpaperDeniedIdx.join(",")
       && counts.join(",") === wallpaperCounts.join(",")
       && active === activeSource && denied === wallpaperDenied
@@ -243,6 +255,7 @@ pf.on("message", (m) => {
   wallpaperOrder = orderNext;
   shadow = shadowNext;
   currentSource = curSrc;
+  currentSub = subNext;
   wallpaperDeniedIdx = deniedIdx;
   wallpaperCounts = counts;
   wallpaperDenied = denied;
