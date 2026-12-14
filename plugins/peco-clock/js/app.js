@@ -896,6 +896,7 @@
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
   let wallpaperDenied = []; // 宿主拒绝访问的来源（手填路径未授权），只用于提示用户重新选一次
   let sourceCounts = []; // 每个来源枚举到的图片数（-1=未枚举），右键管理页显示用
+  let imageSourceIdx = []; // 每张图来自哪个来源（folderImages 的下标对应），菜单显示当前来源用
   let folderIndex = 0;
   let rotateTimer = null;
   let rotateSec = 0;
@@ -1358,6 +1359,7 @@
     let sources = [];
     let deniedIndices = [];
     let counts = [];
+    let currentSource = -1;
     if (cfg && cfg.wallpaper) {
       const all = parseWallpaperEntries(cfg.wallpaper);
       const active = get("wallpaperSource");
@@ -1378,6 +1380,10 @@
         .map((p, i) => (deniedSet.has(normPath(p)) ? i : -1))
         .filter((i) => i >= 0);
       counts = all.map((p, i) => (Number.isFinite(sourceCounts[i]) ? sourceCounts[i] : -1));
+      // 当前显示的图来自哪个来源：菜单用它显示「当前壁纸所在文件夹」。
+      currentSource = active >= 0 && active < all.length
+        ? active
+        : (Number.isFinite(imageSourceIdx[folderIndex]) ? imageSourceIdx[folderIndex] : -1);
     }
     const payload = {
       type: "peco-clock:wallpaper",
@@ -1395,6 +1401,7 @@
       shadow: cfg && cfg.look ? String(cfg.look.shadow) : "3",
       deniedIndices: deniedIndices,
       counts: counts,
+      currentSource: currentSource,
       // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
       // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
       denied: wallpaperDenied.length,
@@ -1527,6 +1534,7 @@
     folderImages = [];
     wallpaperDenied = [];
     sourceCounts = [];
+    imageSourceIdx = [];
     folderIndex = 0;
     const all = parseWallpaperEntries(raw);
     const active = get("wallpaperSource");
@@ -1537,6 +1545,7 @@
     const seenFiles = new Set();
     for (let ei = 0; ei < entries.length; ei++) {
       const entry = entries[ei];
+      const srcIdx = active >= 0 && active < all.length ? active : ei;
       const before = out.length;
       if (entry.startsWith("data:") || PIC_EXT.test(entry)) {
         addWallpaperPicture(out, seenFiles, entry);
@@ -1549,8 +1558,10 @@
           wallpaperDenied.push(entry);
         }
       }
+      // 记下本轮新增的每张图属于哪个来源，菜单据此显示「当前壁纸所在文件夹」。
+      for (let k = before; k < out.length; k++) imageSourceIdx[k] = srcIdx;
       // 计数挂在「全部来源」里的索引上；只选中单一来源时，其它条目为 -1（未枚举）。
-      sourceCounts[active >= 0 && active < all.length ? active : ei] = out.length - before;
+      sourceCounts[srcIdx] = out.length - before;
     }
     folderImages = out;
     syncAuthHint();
