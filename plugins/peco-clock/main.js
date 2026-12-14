@@ -35,7 +35,10 @@ const sourceTitle = (i, name) => {
   return warn + (i + 1) + ". " + name + cnt;
 };
 
-// 末尾固定的控制项：悬浮显示、暂停/继续、下一张、壁纸文件夹管理。
+// 子页第一项：显示当前层级，点一下回顶级菜单。
+const pageHeader = (label) => ({ id: "menuHome", title: label + "（点此回顶级）" });
+
+// 末尾固定的控制项：悬浮显示、暂停/继续、顺序切换、壁纸文件夹管理。
 const controlItems = () => {
   const controls = [
     {
@@ -55,7 +58,11 @@ const controlItems = () => {
     },
   ];
   if (wallpaperName || wallpaperTotal > 0) {
-    controls.push({ id: "openManage", title: "壁纸文件夹管理…" });
+    // 「显示当前壁纸」：菜单标题里带上当前图片名与序号（长名字会被网页层截断）。
+    const cur = wallpaperCurrent
+      ? "（当前 " + wallpaperCurrent + (wallpaperTotal ? " " + wallpaperIndex + "/" + wallpaperTotal : "") + "）"
+      : "";
+    controls.push({ id: "openManage", title: "壁纸文件夹管理…" + cur });
   }
   return controls;
 };
@@ -64,17 +71,17 @@ const menu = () => {
   // 移除文件夹页：全部清除 + 逐个移除 + 返回管理页。
   if (menuPage === "remove") {
     const list = wallpaperSources.slice(0, MAX_MENU - 2);
-    const items = [{ id: "clearWallpaper", title: "全部清除" }];
+    const items = [pageHeader("移除文件夹"), { id: "clearWallpaper", title: "全部清除" }];
     for (let i = 0; i < list.length; i++) {
       items.push({ id: "removeSource:" + i, title: sourceTitle(i, list[i]) + "（点击移除）" });
     }
     items.push({ id: "manageBack", title: "返回操作" });
-    return items;
+    return items.slice(0, MAX_MENU);
   }
   // 壁纸文件夹管理页：全部/各文件夹（点击切换轮换来源）+ 添加 + 移除 + 排序 + 返回。
   if (menuPage === "manage") {
     const list = wallpaperSources.slice(0, MAX_MENU - 5);
-    const items = [{
+    const items = [pageHeader("壁纸文件夹管理"), {
       id: "source:-1",
       title: "全部来源（共 " + wallpaperSources.length + " 组）",
       checked: activeSource === -1,
@@ -88,12 +95,12 @@ const menu = () => {
     });
     items.push({ id: "opsPage", title: "文件夹操作…" });
     items.push({ id: "shadowPage", title: "阴影…" });
-    items.push({ id: "menuBack", title: "返回" });
-    return items;
+    return items.slice(0, MAX_MENU);
   }
   // 文件夹操作页：移除 / 排序 / 顺序切换。
   if (menuPage === "ops") {
     return [
+      pageHeader("文件夹操作"),
       { id: "removePage", title: "移除文件夹…" },
       { id: "orderPage", title: "排序…" },
       {
@@ -106,16 +113,16 @@ const menu = () => {
   // 阴影页：无 / 柔和 / 明显 / 描边。
   if (menuPage === "shadow") {
     const opts = [["0", "无"], ["1", "柔和"], ["2", "明显"], ["3", "描边"]];
-    const items = opts.map(function (o) {
+    const items = [pageHeader("阴影")].concat(opts.map(function (o) {
       return { id: "shadowPick:" + o[0], title: "阴影：" + o[1], checked: shadow === o[0] };
-    });
+    }));
     items.push({ id: "shadowBack", title: "返回管理" });
     return items;
   }
   // 排序页：切换上移/下移方向，点文件夹移动一位。
   if (menuPage === "order") {
-    const list = wallpaperSources.slice(0, MAX_MENU - 2);
-    const items = [{
+    const list = wallpaperSources.slice(0, MAX_MENU - 3);
+    const items = [pageHeader("排序"), {
       id: "orderDir",
       title: "方向：" + (orderDir < 0 ? "上移（点击切换）" : "下移（点击切换）"),
     }];
@@ -149,13 +156,15 @@ const menu = () => {
       title: "全部来源（共 " + wallpaperSources.length + " 组）",
       checked: activeSource === -1,
     });
-    const show = Math.min(wallpaperSources.length, Math.max(0, budget - 1));
-    for (let i = 0; i < show; i++) {
-      items.push({
-        id: "source:" + i,
-        title: (i + 1) + ". " + wallpaperSources[i],
-        checked: activeSource === i,
-      });
+    // 顶级只留 1 个来源位：优先显示当前选中的来源，没选就显示第一个。
+    const slots = Math.max(0, budget - 1);
+    const picked = [];
+    if (activeSource >= 0 && activeSource < wallpaperSources.length) picked.push(activeSource);
+    for (let i = 0; i < wallpaperSources.length && picked.length < slots; i++) {
+      if (picked.indexOf(i) < 0) picked.push(i);
+    }
+    for (const i of picked) {
+      items.push({ id: "source:" + i, title: sourceTitle(i, wallpaperSources[i]), checked: activeSource === i });
     }
     // 添加入口放在来源列表末尾（相当于「二级菜单最后一项」）。
     items.push(addItem);
@@ -274,6 +283,9 @@ pf.on("command", (e) => {
     draw();
   } else if (e.id === "orderDir") {
     orderDir = -orderDir;
+    draw();
+  } else if (e.id === "menuHome") {
+    menuPage = "normal";
     draw();
   } else if (e.id === "menuBack") {
     menuPage = "normal";
