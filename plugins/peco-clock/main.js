@@ -17,6 +17,7 @@ let wallpaperFolder = false;
 let wallpaperSources = [];   // cfg.wallpaper 里每条来源的短名
 let activeSource = -1;       // -1=全部；>=0=第 N 条来源
 let rotatePaused = false;    // 自动轮播是否暂停
+let noWallpaper = false;     // 无壁纸模式：壁纸层隐藏，已选路径与轮播索引保留
 let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝读取）
 
 // 文件夹模式显示「文件夹名 · 当前图片 · 第几张/总数」。
@@ -51,7 +52,10 @@ const controlItems = () => {
 
 const menu = () => {
   const controls = controlItems();
-  const items = [];
+  // 快速模式开关置顶：一眼可见、随时来回切（勾选 = 无壁纸模式）。
+  const items = [
+    { id: "toggleNoWallpaper", title: "无壁纸模式", checked: noWallpaper },
+  ];
   const multi = wallpaperSources.length > 1;
   // 「添加文件夹…」始终可达：先给它和来源项一起预留槽位，控制项放末尾。
   const addItem = {
@@ -61,8 +65,8 @@ const menu = () => {
 
   if (multi) {
     // 多来源：把「全部 + 各来源 + 添加文件夹」平铺，网页层按选中项只加载该来源。
-    // 预算 = 8 - 控制项数 - 1(添加文件夹)，其中「全部」再占 1，其余给各来源。
-    const budget = MAX_MENU - controls.length - 1;
+    // 预算 = 8 - 模式项(1) - 控制项数 - 1(添加文件夹)，其中「全部」再占 1，其余给各来源。
+    const budget = MAX_MENU - 1 - controls.length - 1;
     items.push({
       id: "source:-1",
       title: "全部来源（共 " + wallpaperSources.length + " 组）",
@@ -119,10 +123,12 @@ pf.on("message", (m) => {
     : [];
   const active = Number.isFinite(m.active) ? m.active : -1;
   const paused = m.paused === true;
+  const hidden = m.noWallpaper === true;
   const denied = Number(m.denied) || 0;
   if (name === wallpaperName && current === wallpaperCurrent && index === wallpaperIndex
       && total === wallpaperTotal && folder === wallpaperFolder
-      && paused === rotatePaused && active === activeSource && denied === wallpaperDenied
+      && paused === rotatePaused && hidden === noWallpaper
+      && active === activeSource && denied === wallpaperDenied
       && sources.join("\u0001") === wallpaperSources.join("\u0001")) return;
   wallpaperName = name;
   wallpaperCurrent = current;
@@ -132,6 +138,7 @@ pf.on("message", (m) => {
   wallpaperSources = sources;
   activeSource = active;
   rotatePaused = paused;
+  noWallpaper = hidden;
   wallpaperDenied = denied;
   draw();
 });
@@ -145,6 +152,7 @@ pf.on("command", (e) => {
   else if (e.id === "nextWallpaper") pf.post({ type: "peco-clock:next-wallpaper" });
   else if (e.id === "clearWallpaper") pf.post({ type: "peco-clock:clear-wallpaper" });
   else if (e.id === "toggleAutoRotate") pf.post({ type: "peco-clock:toggle-auto-rotate" });
+  else if (e.id === "toggleNoWallpaper") pf.post({ type: "peco-clock:toggle-no-wallpaper" });
   else if (typeof e.id === "string" && e.id.indexOf("source:") === 0) {
     pf.post({ type: "peco-clock:select-source", index: Number(e.id.slice(7)) });
   }

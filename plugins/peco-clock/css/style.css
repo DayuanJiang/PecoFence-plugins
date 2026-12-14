@@ -2068,6 +2068,9 @@ body[data-platetone="auto"] {
   border-radius: inherit;
   pointer-events: none;
 }
+/* SVG 滤镜定义容器（index.html）、液态玻璃的扫光层（默认隐藏，只由 liquid 材质启用）。 */
+.pf-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.plate-shimmer { display: none; }
 /* 1. 磨砂毛玻璃：斜向双层柔光 + 上缘高光 + 主题色内反光，0/100 浓度无断层 */
 body[data-bg="glass"] .plate {
   display: block;
@@ -2086,24 +2089,95 @@ body[data-bg="glass"] .plate {
 body[data-bg="glass"] .plate::before {
   background: linear-gradient(160deg, color-mix(in srgb, var(--fg) calc(9% * var(--plate-k, 0.45)), transparent), transparent 42%);
 }
-/* 2. 液态玻璃：顶部一道弯曲反光 + 亮上缘/暗下缘，保留壁纸细节 */
+/* 2. 液态玻璃：对齐 iOS 26 Liquid Glass 四层光学——
+      (a) 高透 + 边缘折射：中心近乎无模糊，只有玻璃倒角附近弯折背景（SVG 滤镜 + 遮罩）；
+      (b) 双层高光描边：1px 渐变内发光，左上强白 / 右下柔白，不对称；
+      (c) 悬浮投影 + 环境色渗透：底部弥散阴影 + 壁纸主色微弱透出，明暗主题自适应；
+      (d) 大曲率胶囊 + 流体微交互：hover 光泽扫过、按压轻微弹性、材质切换平滑过渡。 */
 body[data-bg="liquid"] .plate {
   display: block;
-  background: linear-gradient(180deg,
-    color-mix(in srgb, var(--fg) calc(13% * var(--plate-k, 0.45)), transparent) 0%,
-    color-mix(in srgb, var(--mat-1) calc(7% * var(--plate-k, 0.45)), transparent) 28%,
-    transparent 100%);
-  border: 1px solid color-mix(in srgb, var(--fg) calc(26% * var(--plate-k, 0.45)), transparent);
-  border-bottom-color: color-mix(in srgb, var(--fg) calc(10% * var(--plate-k, 0.45)), transparent);
+  /* 连续超椭圆观感：用户圆角与液态最小曲率取大值，避免小圆角把玻璃感压扁 */
+  border-radius: max(var(--plugin-radius, 8px), 14px);
+  background:
+    radial-gradient(118% 82% at 12% -10%,
+      rgba(255, 255, 255, calc(0.13 * var(--plate-k, 0.45))), transparent 58%),
+    linear-gradient(178deg,
+      rgba(255, 255, 255, calc(0.08 * var(--plate-k, 0.45))) 0%,
+      color-mix(in srgb, var(--mat-1) calc(6% * var(--plate-k, 0.45)), transparent) 34%,
+      color-mix(in srgb, var(--mat-ink) calc(10% * var(--plate-alpha)), transparent) 100%);
+  /* 实线交给 ::before 的渐变描边，避免两层边框叠成粗边 */
+  border: 1px solid transparent;
   box-shadow:
-    0 10px 28px rgba(0, 0, 0, calc(0.18 * var(--plate-k, 0.45))),
-    inset 0 1px 0 color-mix(in srgb, var(--fg) calc(40% * var(--plate-k, 0.45)), transparent),
-    inset 0 0 18px color-mix(in srgb, var(--mat-2) calc(10% * var(--plate-k, 0.45)), transparent);
-  backdrop-filter: blur(calc(6px * var(--plate-k, 0.45))) saturate(calc(1 + 0.70 * var(--plate-k, 0.45))) brightness(calc(1 + 0.04 * var(--plate-k, 0.45)));
-  -webkit-backdrop-filter: blur(calc(6px * var(--plate-k, 0.45))) saturate(calc(1 + 0.70 * var(--plate-k, 0.45))) brightness(calc(1 + 0.04 * var(--plate-k, 0.45)));
+    0 1px 1px rgba(0, 0, 0, calc(0.05 * var(--plate-k, 0.45))),
+    0 10px 26px rgba(0, 0, 0, calc(0.18 * var(--plate-k, 0.45))),
+    0 24px 54px rgba(0, 0, 0, calc(0.10 * var(--plate-k, 0.45))),
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.46 * var(--plate-k, 0.45))),
+    inset 0 -1px 0 color-mix(in srgb, var(--mat-1) calc(20% * var(--plate-k, 0.45)), transparent),
+    inset 0 -8px 18px rgba(0, 0, 0, calc(0.10 * var(--plate-k, 0.45))),
+    inset 0 0 22px color-mix(in srgb, var(--mat-2) calc(12% * var(--plate-k, 0.45)), transparent);
+  backdrop-filter: blur(calc(2px * var(--plate-k, 0.45))) saturate(calc(1 + 0.55 * var(--plate-k, 0.45))) brightness(calc(1 + 0.05 * var(--plate-k, 0.45)));
+  -webkit-backdrop-filter: blur(calc(2px * var(--plate-k, 0.45))) saturate(calc(1 + 0.55 * var(--plate-k, 0.45))) brightness(calc(1 + 0.05 * var(--plate-k, 0.45)));
+  transition: background 420ms ease, box-shadow 420ms ease, border-radius 420ms ease, transform 420ms cubic-bezier(.2, 1.35, .3, 1);
 }
+/* (b) 双层高光描边：1px 渐变内发光，左上强白、右下柔白，明暗主题都成立 */
 body[data-bg="liquid"] .plate::before {
-  background: radial-gradient(120% 90% at 12% -10%, color-mix(in srgb, var(--fg) calc(12% * var(--plate-k, 0.45)), transparent), transparent 62%);
+  inset: 0;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, calc(0.88 * var(--plate-k, 0.45))) 0%,
+    rgba(255, 255, 255, calc(0.06 * var(--plate-k, 0.45))) 34%,
+    rgba(255, 255, 255, calc(0.04 * var(--plate-k, 0.45))) 66%,
+    rgba(255, 255, 255, calc(0.50 * var(--plate-k, 0.45))) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+/* (a) 边缘折射：中心 38% 完全不参与，向边缘平滑增强；不支持 SVG 滤镜时此层透明，基础质感不受影响 */
+body[data-bg="liquid"] .plate::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  backdrop-filter: url(#pf-liquid-refract);
+  -webkit-backdrop-filter: url(#pf-liquid-refract);
+  -webkit-mask: radial-gradient(closest-side at 50% 50%, transparent 38%, rgba(0, 0, 0, .35) 68%, #000 100%);
+  mask: radial-gradient(closest-side at 50% 50%, transparent 38%, rgba(0, 0, 0, .35) 68%, #000 100%);
+}
+/* (d) 流体微交互：光泽扫过 + 轻微弹性。栅栏没有可靠点击，用 hover 触发；静默态由 body.is-occluded 全局暂停。 */
+body[data-bg="liquid"] .plate-shimmer {
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+body[data-bg="liquid"] .plate-shimmer::before {
+  content: "";
+  position: absolute;
+  top: -30%; bottom: -30%; width: 34%;
+  background: linear-gradient(100deg,
+    transparent,
+    rgba(255, 255, 255, calc(0.10 * var(--plate-k, 0.45))) 42%,
+    rgba(255, 255, 255, calc(0.22 * var(--plate-k, 0.45))) 50%,
+    rgba(255, 255, 255, calc(0.10 * var(--plate-k, 0.45))) 58%,
+    transparent);
+  transform: translateX(-160%) skewX(-14deg);
+  opacity: 0;
+}
+body[data-bg="liquid"] .stage:hover .plate-shimmer::before { animation: pfLiquidShimmer 900ms cubic-bezier(.2, .75, .2, 1) 1; }
+body[data-bg="liquid"] .stage:active .plate { animation: pfLiquidTouch 480ms cubic-bezier(.2, 1.4, .3, 1) 1; }
+@keyframes pfLiquidShimmer {
+  0% { transform: translateX(-160%) skewX(-14deg); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateX(360%) skewX(-14deg); opacity: 0; }
+}
+@keyframes pfLiquidTouch {
+  0% { transform: scale(1); }
+  42% { transform: scale(0.988); }
+  100% { transform: scale(1); }
 }
 /* 3. 壁纸融合：中心零模糊、边缘带主题色的柔光渐隐 */
 body[data-bg="blend"] .plate {

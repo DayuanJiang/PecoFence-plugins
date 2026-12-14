@@ -870,6 +870,7 @@
   let pendingAddFolder = false;
   let pendingNextWallpaper = false;
   let pendingToggleRotate = false; // 右键「暂停轮播」/「选来源」可能早于配置读取完成
+  let pendingToggleNoWallpaper = false; // 右键「无壁纸模式」可能早于配置读取完成
   let pendingSelectSource = null;
   let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
@@ -1359,6 +1360,7 @@
       sources: sources,
       active: get("wallpaperSource"),
       paused: get("autoRotatePaused") === true,
+      noWallpaper: !!(cfg && cfg.noWallpaper),
       // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
       // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
       denied: wallpaperDenied.length,
@@ -1518,7 +1520,9 @@
   // 轮播定时器：只要解析出的图片数量 >= 2 就生效，参数没变不重置倒计时。
   // 右键「暂停自动轮播」只停掉自动定时器；双击 / 右键「下一张」仍可手动切换。
   function syncRotateTimer() {
-    const rawSec = cfg && cfg.wallpaper ? cfg.look.wallpaperInterval : "off";
+    // 无壁纸模式：轮播定时器一并停掉，不让后台继续解码看不见的图。
+    const hidden = !!(cfg && cfg.noWallpaper);
+    const rawSec = cfg && cfg.wallpaper && !hidden ? cfg.look.wallpaperInterval : "off";
     const sec = Number(rawSec);
     const paused = get("autoRotatePaused") === true;
     const want = !paused && Number.isFinite(sec) && sec >= 5 && folderImages.length >= 2 ? sec : 0;
@@ -1530,6 +1534,8 @@
 
   async function nextWallpaper(auto) {
     if (!cfg || folderImages.length < 2) return;
+    // 无壁纸模式：图不可见，切换没有意义；索引保持不动，切回壁纸模式后照常轮播。
+    if (cfg.noWallpaper) return;
     if (cfg.look.wallpaperOrder === "random") {
       // 随机模式下尽量不连续抽到同一张；多次抽不中时兜底换成下一张。
       let next = folderIndex;
@@ -1573,6 +1579,22 @@
     notifyWallpaper();
   }
 
+  // 右键「无壁纸模式」：在「壁纸模式 ↔ 无壁纸模式」间快速切换。
+  // 只隐藏壁纸层的显示；已选路径、来源选择与轮播索引全部保留，
+  // 切回壁纸模式时重新解析同一张图并立即恢复，不需要重新选图。
+  async function toggleNoWallpaper() {
+    if (!cfg) return;
+    cfg.noWallpaper = cfg.noWallpaper !== true;
+    if (cfg.noWallpaper) {
+      finishWallpaperFx();
+      // 清掉已解析的 URL：长时间隐藏后宿主可能已回收该地址，切回时重新解析更稳。
+      wallpaperUrlPath = "";
+      wallpaperUrl = "";
+    }
+    save();
+    await applyWallpaper();
+  }
+
   // 右键「壁纸来源」：index=-1 用全部来源；>=0 只用 cfg.wallpaper 里的第 N 条。
   async function selectWallpaperSource(index) {
     if (!cfg) return;
@@ -1595,6 +1617,13 @@
     decodeEpoch++;
     pruneDecodedState();
     syncRotateTimer();
+    // 无壁纸模式：整层隐藏（data-wallpaper=0），不丢已选路径与轮播索引。
+    if (cfg && cfg.noWallpaper) {
+      wallpaperAuthPath = "";
+      setWallpaperUrl("");
+      notifyWallpaper();
+      return;
+    }
     const path = currentWallpaperPath();
     if (!path) {
       wallpaperAuthPath = "";
@@ -2834,6 +2863,7 @@
   // 多图/文件夹模式下支持双击切换下一张壁纸（单张或无壁纸时不触发）。
   document.addEventListener("dblclick", (e) => {
     if (!cfg || !cfg.wallpaper) return;
+    if (cfg.noWallpaper) return; // 无壁纸模式：看不到图，不响应双击切图
     if (!folderImages || folderImages.length < 2) return;
     if (e && typeof e.preventDefault === "function") e.preventDefault();
     nextWallpaper(false);
@@ -2876,6 +2906,9 @@
         } else if (m.type === "peco-clock:toggle-auto-rotate") {
           if (cfg) toggleAutoRotate();
           else pendingToggleRotate = true;
+        } else if (m.type === "peco-clock:toggle-no-wallpaper") {
+          if (cfg) toggleNoWallpaper();
+          else pendingToggleNoWallpaper = true;
         } else if (m.type === "peco-clock:select-source") {
           if (cfg) selectWallpaperSource(m.index);
           else pendingSelectSource = m.index;
@@ -2918,6 +2951,10 @@
     if (pendingToggleRotate) {
       pendingToggleRotate = false;
       toggleAutoRotate();
+    }
+    if (pendingToggleNoWallpaper) {
+      pendingToggleNoWallpaper = false;
+      toggleNoWallpaper();
     }
     if (pendingSelectSource !== null) {
       const idx = pendingSelectSource;
