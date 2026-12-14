@@ -69,6 +69,10 @@ STUB = """
   // rejects as in PecoFence (folder_write.rs): before a pick, a part of the path that starts with
   // a dot (.git, ..) or ends in a dot or a space, a colon or another sign Windows refuses, a device
   // name, a path outside the picked folder, and for write a file that is no data file.
+  // The kinds of files pf.folder.pickFile may ask for: the playlists and what pf.folder.url gives an
+  // address for (PecoFence's web_files.rs, PLAYLISTS and TYPES).
+  const KINDS = ("m3u m3u8 pls wpl txt mp3 mp2 m4a m4b aac wav flac ogg oga opus weba aif aiff au wma mka mp4 m4v mov webm ogv "
+    + "mkv avi wmv asf mpg mpeg m2ts mts 3gp 3g2 jpg jpeg png webp lrc srt vtt").split(" ");
   const SEP = String.fromCharCode(92), PICKED = ["C:", "Users", "me", "Documents", "Picked"].join(SEP);
   const DATA = /.\.(txt|md|json|csv|log|ics|png|jpg|gif|webp)$/i;
   let picked = false;
@@ -160,7 +164,7 @@ STUB = """
     openSystem: (n) => call("openSystem", [n], () => n === "taskmgr" ? "" : `${n} is not a known system window`),
     run: (p, a) => call("run", [p, a], () => (P.system || []).some((s) => s.toLowerCase() === String(p).toLowerCase()) ? "" : `${p} is not in permissions.system`, { code: 0, output: "" }),
     folder: { pick: () => { picked = picked || !needFolders(1)(); return call("folder.pick", [], needFolders(1), PICKED); }, list: (p) => call("folder.list", [p], needFolders(1), { items: [], cut: false }), read: (p) => call("folder.read", [p], needFolders(1), ""),
-              pickFile: (k) => call("folder.pickFile", [k], () => !Array.isArray(k) || !k.length || k.length > 16 || k.some((x) => !/^(m3u8?|pls|wpl|mp3|m4a|flac|ogg|opus|wav|aac|mp4|webm|mkv|jpe?g|png|lrc|srt|vtt|txt)$/i.test(String(x))) ? "pickFile takes 1 to 16 kinds of files a page may have (m3u, mp3, ...)" : needFolders(1)(), null),
+              pickFile: (k) => call("folder.pickFile", [k], () => !Array.isArray(k) || !k.length || k.length > 16 || k.some((x) => typeof x !== "string" || !KINDS.includes(x.toLowerCase())) ? "pickFile takes 1 to 16 kinds of files a page may have (m3u, mp3, ...)" : needFolders(1)(), null),
               url: (p) => call("folder.url", [p], needFolders(1), location.origin + "/_files/1/" + String(p).split(String.fromCharCode(92)).pop().replace(/[^A-Za-z0-9._-]/g, "_")),
               write: (p, t) => call("folder.write", [p, t], inPicked("folder.write", p)), mkdir: (p) => call("folder.mkdir", [p], inPicked("folder.mkdir", p)),
               writeBytes: (p, b) => call("folder.writeBytes", [p, String(b).slice(0, 16)], inPicked("folder.writeBytes", p)),
@@ -307,6 +311,15 @@ def host_is(declared, host):
     if declared.startswith("*."):
         return host.endswith(declared[1:]) and len(host) > len(declared) - 1
     return declared == host
+
+
+def stream_reaches(host):
+    """PecoFence's stream_reaches: a media element of a page with `streams` plays from an internet
+    address; one of this computer or the local network is refused before the browser connects."""
+    try:
+        return ipaddress.ip_address(host).is_global
+    except ValueError:
+        return host != "localhost" and "." in host and not host.endswith((".local", ".lan", ".internal", ".home.arpa"))
 
 
 def page_reaches(host):
@@ -476,6 +489,13 @@ def main():
         browser.close()
 
     print(f"PASS: ran {m['id']} {m.get('version')} for {args.seconds:.0f} s at {origin}/ with PecoFence's CSP")
+    # `streams`: what a media element plays is not held to network, only to the internet.
+    played = [r for r in requests if streams and r[2] == "media"]
+    requests = [r for r in requests if r not in played]
+    for host, n in sorted(collections.Counter(h for _, h, _, _ in played).items()):
+        print(f"INFO: {n} stream(s) from {host} (permissions.streams)")
+        if not stream_reaches(host):
+            failures.append(f"a media element plays from {host}: with streams PecoFence refuses an address of this computer or the local network")
     by_host = collections.Counter(h for _, h, _, _ in requests)
     for host, n in sorted(by_host.items()):
         kinds = sorted({k for _, h, k, _ in requests if h == host})

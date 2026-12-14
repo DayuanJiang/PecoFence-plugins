@@ -61,6 +61,30 @@ run("api 3: several handlers of a tag, unquoted, numeric references", {}, {"inde
 run("api 3: a handler with &nbsp; fails with the references PecoFence decodes",
     {}, {"index.html": "<!doctype html><p onclick=\"a&nbsp;= 1\">x</p>\n"}, "PecoFence decodes only &amp;")
 
+# PecoFence 0.5.6: pf.folder.url, pf.folder.pickFile, pf.mediakeys, streams and wildcard hosts.
+script = "<!doctype html><script src='a.js'></script>\n"
+files = {"index.html": script,
+         "a.js": "pf.folder.url('C:\\\\Music\\\\a.mp3').then((u) => fetch(u)).catch(() => {});\n"
+                 "pf.folder.pickFile(['m3u', 'm4b', 'mov', 'webp']).catch(() => {});\n"}
+run("pf.folder.url and pf.folder.pickFile with folders", {"folders": "read"}, files, "PASS")
+run("pf.folder.url without folders", {}, files, "permissions.folders does not read")
+run("pf.folder.pickFile asks for a program", {"folders": "read"},
+    {"index.html": script, "a.js": "pf.folder.pickFile(['exe']).catch(() => {});\n"}, "pickFile takes 1 to 16 kinds")
+keys = {"index.html": script, "a.js": "pf.mediakeys(true).catch(() => {});\n"}
+run("pf.mediakeys with mediakeys", {"mediakeys": True}, keys, "PASS")
+run("pf.mediakeys without it", {}, keys, "permissions.mediakeys is not true")
+radio = {"index.html": "<!doctype html><audio src='https://radio.example.org:8000/live' autoplay></audio>\n"}
+run("a radio with streams", {"streams": True}, radio, "PASS")
+run("a radio without streams", {}, radio, "Content Security Policy")
+run("a radio of this computer with streams", {"streams": True},
+    {"index.html": "<!doctype html><audio src='http://127.0.0.1:8000/live' autoplay></audio>\n"}, "this computer or the local network")
+run("streams leaves the page's own requests to network", {"streams": True},
+    {"index.html": script, "a.js": "fetch('https://radio.example.org/list').catch(() => {});\n"}, "Content Security Policy")
+under = lambda host: {"index.html": script, "a.js": f"fetch('https://{host}/x').catch(() => {{}});\n"}
+run("a host under a wildcard host", {"network": ["*.archive.org"]}, under("ia800.us.archive.org"), "PASS")
+run("the domain of a wildcard host itself", {"network": ["*.archive.org"]}, under("archive.org"), "Content Security Policy")
+run("a name that only ends like the wildcard's domain", {"network": ["*.archive.org"]}, under("evilarchive.org"), "Content Security Policy")
+
 # The port of page_csp.rs against its own unit case (crates/core/src/page_csp.rs, inline_scripts_and_handlers_are_found).
 import importlib.util
 spec = importlib.util.spec_from_file_location("web_check", TOOLS / "web-check.py")
