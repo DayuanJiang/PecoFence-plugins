@@ -23,6 +23,7 @@
     wallpaperPicked: false, // true = 当前路径来自右键菜单选择，宿主设置里可能有旧值但不要覆盖
     wallpaperSource: -1, // 右键选中的壁纸来源索引：-1=全部；>=0=cfg.wallpaper 里的第 N 条（文件夹/图片）
     autoRotatePaused: false, // 右键「暂停/继续自动轮播」开关；true=暂停自动轮播（双击/右键下一张仍可用）
+    noWallpaper: false, // 右键「无壁纸模式」快速开关；true=隐藏壁纸显示，已选路径/来源/轮播索引全部保留
     wx: { city: "阜阳" },
     look: {
       background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | porcelain 陶瓷釉面 | metal 拉丝金属 | fabric 织物纹理 | neon 霓虹玻璃 | none 纯文字
@@ -380,6 +381,8 @@
       : -1;
     // 暂停自动轮播开关。
     cfg.autoRotatePaused = cfg.autoRotatePaused === true;
+    // 「无壁纸模式」快速开关：只影响显示，壁纸路径与轮播索引保留。
+    cfg.noWallpaper = cfg.noWallpaper === true;
     // 旧的秒级短档（10/30/60）迁移到新的最小档 5 分钟；非法值回到不自动切换。
     const interval = String(cfg.look.wallpaperInterval == null ? "" : cfg.look.wallpaperInterval);
     cfg.look.wallpaperInterval = ["off", "300", "900", "1800", "3600", "10800", "21600", "43200", "86400"].includes(interval)
