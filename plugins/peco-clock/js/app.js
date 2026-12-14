@@ -1390,7 +1390,8 @@
         index = folderIndex + 1;
       }
       // 右键菜单「壁纸来源」用的短名：每条路径的末段（文件夹名/文件名）。
-      sources = all.map((p) => clipName(p.split(/[\\/]/).pop() || p, 12));
+      // 菜单宽度足够，保留 24 个字符，避免「wallpaper - nsfw」这类名字被截成「wallpaper - …」。
+      sources = all.map((p) => clipName(p.split(/[\\/]/).pop() || p, 24));
       // 管理页用的标记：哪些来源被宿主拒绝（⚠）、每个来源有多少张图。
       const deniedSet = new Set(wallpaperDenied.map(normPath));
       deniedIndices = all

@@ -31,12 +31,14 @@ let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝
 
 // 管理 / 移除 / 排序页的条目：⚠ 未授权 + 序号 + 名称 +（N 张，未知时不显示）。
 // sub：当前图片所在的子目录（如「风景」），并进标题显示为「来源 › 子目录」。
-const sourceTitle = (i, name, sub) => {
+// withIndex=false 时不带序号（顶级菜单只看当前来源，序号没有意义）。
+const sourceTitle = (i, name, sub, withIndex) => {
   const warn = wallpaperDeniedIdx.indexOf(i) >= 0 ? "⚠ " : "";
   const c = wallpaperCounts[i];
   const cnt = Number.isFinite(c) && c >= 0 ? "（" + c + " 张）" : "";
   const tail = sub ? " › " + sub : "";
-  return warn + (i + 1) + ". " + name + tail + cnt;
+  const idx = withIndex === false ? "" : (i + 1) + ". ";
+  return warn + idx + name + tail + cnt;
 };
 
 // 「全部来源」条目：追加合并后的总张数，避免用户把某一来源的计数当成总数。
@@ -177,8 +179,9 @@ const menu = () => {
     }
     for (const i of picked) {
       // 只有「当前壁纸所在来源」才带子目录：明确告诉用户这张图实际在哪个子文件夹。
+      // 顶级菜单不显示序号：这里通常只有当前来源一项，序号对用户没有信息量。
       const sub = i === currentSource ? currentSub : "";
-      items.push({ id: "source:" + i, title: sourceTitle(i, wallpaperSources[i], sub), checked: activeSource === i });
+      items.push({ id: "source:" + i, title: sourceTitle(i, wallpaperSources[i], sub, false), checked: activeSource === i });
     }
     // 添加入口放在来源列表末尾（相当于「二级菜单最后一项」）。
     items.push(addItem);
