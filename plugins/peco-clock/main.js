@@ -18,7 +18,13 @@ let wallpaperSources = [];   // cfg.wallpaper 里每条来源的短名
 let activeSource = -1;       // -1=全部；>=0=第 N 条来源
 let rotatePaused = false;    // 自动轮播是否暂停
 let noWallpaper = false;     // 无壁纸模式：壁纸层隐藏，已选路径与轮播索引保留
-let hoverOpaque = false;     // 悬浮时壁纸不透明：指针停在栅栏上时壁纸临时 100%
+let hoverOpaque = false;     // 悬浮显示开关：指针停在栅栏上时按悬停三值显示
+let wallpaperDeniedIdx = []; // 被宿主拒绝的来源下标（管理页标 ⚠）
+let wallpaperCounts = [];    // 每个来源的图片数（-1=未知）
+let wallpaperOrder = "random"; // 壁纸切换顺序：random / sequence
+let shadow = "3";            // 文字阴影：0 无 / 1 柔和 / 2 明显 / 3 描边
+let orderDir = -1;           // 排序页方向：-1 上移 / +1 下移
+let menuPage = "normal";     // 菜单页：normal 正常 / manage 壁纸文件夹管理 / remove 移除文件夹 / order 排序
 let wallpaperDenied = 0;     // 手填的壁纸目录未被授权（宿主拒绝读取）
 
 // 文件夹模式显示「文件夹名 · 当前图片 · 第几张/总数」。
@@ -31,12 +37,20 @@ const wallpaperLabel = () => {
   return s;
 };
 
-// 末尾固定的控制项：暂停/继续、下一张、清除。多来源时优先保证这三项可达。
+// 管理 / 移除 / 排序页的条目：⚠ 未授权 + 序号 + 名称 +（N 张，未知时不显示）。
+const sourceTitle = (i, name) => {
+  const warn = wallpaperDeniedIdx.indexOf(i) >= 0 ? "⚠ " : "";
+  const c = wallpaperCounts[i];
+  const cnt = Number.isFinite(c) && c >= 0 ? "（" + c + " 张）" : "";
+  return warn + (i + 1) + ". " + name + cnt;
+};
+
+// 末尾固定的控制项：悬浮显示、暂停/继续、下一张、壁纸文件夹管理。
 const controlItems = () => {
   const controls = [
     {
       id: "toggleHoverOpaque",
-      title: "悬浮时壁纸不透明",
+      title: hoverOpaque ? "悬浮显示：开" : "悬浮显示：关",
       checked: hoverOpaque,
     },
     {
@@ -51,12 +65,79 @@ const controlItems = () => {
     },
   ];
   if (wallpaperName || wallpaperTotal > 0) {
-    controls.push({ id: "clearWallpaper", title: "清除壁纸" });
+    controls.push({ id: "openManage", title: "壁纸文件夹管理…" });
   }
   return controls;
 };
 
 const menu = () => {
+  // 移除文件夹页：全部清除 + 逐个移除 + 返回管理页。
+  if (menuPage === "remove") {
+    const list = wallpaperSources.slice(0, MAX_MENU - 2);
+    const items = [{ id: "clearWallpaper", title: "全部清除" }];
+    for (let i = 0; i < list.length; i++) {
+      items.push({ id: "removeSource:" + i, title: sourceTitle(i, list[i]) + "（点击移除）" });
+    }
+    items.push({ id: "manageBack", title: "返回操作" });
+    return items;
+  }
+  // 壁纸文件夹管理页：全部/各文件夹（点击切换轮换来源）+ 添加 + 移除 + 排序 + 返回。
+  if (menuPage === "manage") {
+    const list = wallpaperSources.slice(0, MAX_MENU - 5);
+    const items = [{
+      id: "source:-1",
+      title: "全部来源（共 " + wallpaperSources.length + " 组）",
+      checked: activeSource === -1,
+    }];
+    for (let i = 0; i < list.length; i++) {
+      items.push({ id: "source:" + i, title: sourceTitle(i, list[i]), checked: activeSource === i });
+    }
+    items.push({
+      id: "addWallpaperFolder",
+      title: wallpaperDenied > 0 ? "⚠ 壁纸未授权，点此选择…" : "＋ 添加壁纸文件夹…",
+    });
+    items.push({ id: "opsPage", title: "文件夹操作…" });
+    items.push({ id: "shadowPage", title: "阴影…" });
+    items.push({ id: "menuBack", title: "返回" });
+    return items;
+  }
+  // 文件夹操作页：移除 / 排序 / 顺序切换。
+  if (menuPage === "ops") {
+    return [
+      { id: "removePage", title: "移除文件夹…" },
+      { id: "orderPage", title: "排序…" },
+      {
+        id: "orderToggle",
+        title: "顺序：" + (wallpaperOrder === "sequence" ? "顺序（点击切换）" : "随机（点击切换）"),
+      },
+      { id: "opsBack", title: "返回管理" },
+    ];
+  }
+  // 阴影页：无 / 柔和 / 明显 / 描边。
+  if (menuPage === "shadow") {
+    const opts = [["0", "无"], ["1", "柔和"], ["2", "明显"], ["3", "描边"]];
+    const items = opts.map(function (o) {
+      return { id: "shadowPick:" + o[0], title: "阴影：" + o[1], checked: shadow === o[0] };
+    });
+    items.push({ id: "shadowBack", title: "返回管理" });
+    return items;
+  }
+  // 排序页：切换上移/下移方向，点文件夹移动一位。
+  if (menuPage === "order") {
+    const list = wallpaperSources.slice(0, MAX_MENU - 2);
+    const items = [{
+      id: "orderDir",
+      title: "方向：" + (orderDir < 0 ? "上移（点击切换）" : "下移（点击切换）"),
+    }];
+    for (let i = 0; i < list.length; i++) {
+      items.push({
+        id: "moveSource:" + i,
+        title: sourceTitle(i, list[i]) + (orderDir < 0 ? " ↑" : " ↓"),
+      });
+    }
+    items.push({ id: "orderBack", title: "返回操作" });
+    return items;
+  }
   const controls = controlItems();
   // 快速模式开关置顶：一眼可见、随时来回切（勾选 = 无壁纸模式）。
   const items = [
@@ -131,10 +212,17 @@ pf.on("message", (m) => {
   const paused = m.paused === true;
   const hidden = m.noWallpaper === true;
   const hoverFull = m.hoverOpaque === true;
+  const deniedIdx = Array.isArray(m.deniedIndices) ? m.deniedIndices.filter((n) => Number.isFinite(n)) : [];
+  const counts = Array.isArray(m.counts) ? m.counts.map((n) => Number(n)) : [];
   const denied = Number(m.denied) || 0;
+  const orderNext = m.order === "sequence" ? "sequence" : "random";
+  const shadowNext = ["0", "1", "2", "3"].includes(String(m.shadow)) ? String(m.shadow) : "3";
   if (name === wallpaperName && current === wallpaperCurrent && index === wallpaperIndex
       && total === wallpaperTotal && folder === wallpaperFolder
       && paused === rotatePaused && hidden === noWallpaper && hoverFull === hoverOpaque
+      && orderNext === wallpaperOrder && shadowNext === shadow
+      && deniedIdx.join(",") === wallpaperDeniedIdx.join(",")
+      && counts.join(",") === wallpaperCounts.join(",")
       && active === activeSource && denied === wallpaperDenied
       && sources.join("\u0001") === wallpaperSources.join("\u0001")) return;
   wallpaperName = name;
@@ -147,6 +235,10 @@ pf.on("message", (m) => {
   rotatePaused = paused;
   noWallpaper = hidden;
   hoverOpaque = hoverFull;
+  wallpaperOrder = orderNext;
+  shadow = shadowNext;
+  wallpaperDeniedIdx = deniedIdx;
+  wallpaperCounts = counts;
   wallpaperDenied = denied;
   draw();
 });
@@ -158,11 +250,65 @@ pf.on("command", (e) => {
   else if (e.id === "pickWallpaperFolder") pf.post({ type: "peco-clock:pick-wallpaper-folder" });
   else if (e.id === "addWallpaperFolder") pf.post({ type: "peco-clock:add-wallpaper-folder" });
   else if (e.id === "nextWallpaper") pf.post({ type: "peco-clock:next-wallpaper" });
-  else if (e.id === "clearWallpaper") pf.post({ type: "peco-clock:clear-wallpaper" });
   else if (e.id === "toggleAutoRotate") pf.post({ type: "peco-clock:toggle-auto-rotate" });
   else if (e.id === "toggleNoWallpaper") pf.post({ type: "peco-clock:toggle-no-wallpaper" });
   else if (e.id === "toggleHoverOpaque") pf.post({ type: "peco-clock:toggle-hover-opaque" });
-  else if (typeof e.id === "string" && e.id.indexOf("source:") === 0) {
+  else if (e.id === "openManage") {
+    menuPage = "manage";
+    draw();
+  } else if (e.id === "removePage") {
+    menuPage = "remove";
+    draw();
+  } else if (e.id === "orderPage") {
+    menuPage = "order";
+    draw();
+  } else if (e.id === "opsPage") {
+    menuPage = "ops";
+    draw();
+  } else if (e.id === "opsBack") {
+    menuPage = "manage";
+    draw();
+  } else if (e.id === "shadowPage") {
+    menuPage = "shadow";
+    draw();
+  } else if (e.id === "shadowBack") {
+    menuPage = "manage";
+    draw();
+  } else if (e.id === "orderToggle") {
+    pf.post({ type: "peco-clock:set-order", value: wallpaperOrder === "sequence" ? "random" : "sequence" });
+    draw();
+  } else if (typeof e.id === "string" && e.id.indexOf("shadowPick:") === 0) {
+    pf.post({ type: "peco-clock:set-shadow", value: e.id.slice(11) });
+    draw();
+  } else if (e.id === "orderBack") {
+    menuPage = "ops";
+    draw();
+  } else if (e.id === "orderDir") {
+    orderDir = -orderDir;
+    draw();
+  } else if (e.id === "menuBack") {
+    menuPage = "normal";
+    draw();
+  } else if (e.id === "manageBack") {
+    menuPage = "ops";
+    draw();
+  } else if (e.id === "clearWallpaper") {
+    menuPage = "normal";
+    pf.post({ type: "peco-clock:clear-wallpaper" });
+    draw();
+  } else if (typeof e.id === "string" && e.id.indexOf("removeSource:") === 0) {
+    // 移除后留在管理页，方便继续删或改选。
+    menuPage = "manage";
+    pf.post({ type: "peco-clock:remove-source", index: Number(e.id.slice(13)) });
+    draw();
+  } else if (typeof e.id === "string" && e.id.indexOf("moveSource:") === 0) {
+    pf.post({
+      type: "peco-clock:move-source",
+      index: Number(e.id.slice(11)),
+      dir: orderDir < 0 ? "up" : "down",
+    });
+    draw();
+  } else if (typeof e.id === "string" && e.id.indexOf("source:") === 0) {
     pf.post({ type: "peco-clock:select-source", index: Number(e.id.slice(7)) });
   }
 });

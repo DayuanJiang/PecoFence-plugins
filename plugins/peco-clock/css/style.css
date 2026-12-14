@@ -596,20 +596,26 @@ body[data-bg="none"] .plate {
   transition: opacity 0.85s ease;
 }
 .wallpaper.crossfade::after { opacity: 1; }
-/* 右键「悬浮时壁纸不透明」：指针停在栅栏上时，壁纸与整层背景临时到 100% 不透明；
-   移开恢复「壁纸不透明度 / 背景整体不透明度」设置。开关关闭时这些规则都不生效。
-   只在确实显示壁纸时（data-wallpaper=1）生效：没有壁纸时不让材质层跟着变实。 */
+/* 右键「悬浮显示」：指针停在栅栏上时，用设置页「背景透明度」里的悬停三值
+   （材质2 / 壁纸2 / 整体2）临时替换常态透明度，移开恢复。开关关闭或没有壁纸时不生效。 */
 body[data-hoveropaque="1"] .bg-layer,
-body[data-hoveropaque="1"] .wallpaper {
+body[data-hoveropaque="1"] .wallpaper,
+body[data-hoveropaque="1"] .plate {
   transition: opacity var(--hover-ms, 180ms) ease;
 }
-body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .bg-layer,
 body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .wallpaper {
-  opacity: 1;
+  opacity: var(--hover-wp-opacity, 1);
+}
+body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .plate {
+  opacity: var(--hover-plate-opacity, 1);
+}
+body[data-hoveropaque="1"][data-wallpaper="1"] .stage:hover .bg-layer {
+  opacity: var(--hover-bg-alpha, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-hoveropaque="1"] .bg-layer,
-  body[data-hoveropaque="1"] .wallpaper { transition-duration: 1ms; }
+  body[data-hoveropaque="1"] .wallpaper,
+  body[data-hoveropaque="1"] .plate { transition-duration: 1ms; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wallpaper::after { transition-duration: 1ms; }

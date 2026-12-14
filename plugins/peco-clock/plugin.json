@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.11",
+  "version": "1.5.12",
   "api": 3,
   "layer": "web",
   "name": {
@@ -945,10 +945,10 @@
       "key": "alphaSpec",
       "type": "text",
       "label": {
-        "en": "Background opacity (plate;wallpaper;overall;fade ms)",
-        "zh-CN": "背景透明度(材质=100;壁纸=100;整体=100;过渡=180毫秒)"
+        "en": "Opacity: plate;wallpaper;overall;fade;plate2;wp2;overall2",
+        "zh-CN": "背景透明度(材质;壁纸;整体;过渡;材质2;壁纸2;整体2)"
       },
-      "default": "材质=100; 壁纸=100; 整体=100; 过渡=180"
+      "default": "材质=100; 壁纸=100; 整体=100; 过渡=180; 材质2=100; 壁纸2=100; 整体2=100"
     },
     {
       "key": "wallpaperFit",
@@ -1002,16 +1002,6 @@
           }
         }
       ]
-    },
-    {
-      "key": "wallpaperPath",
-      "type": "text",
-      "label": {
-        "en": "Wallpaper paths/folders (separate with ;)",
-        "zh-CN": "壁纸路径/文件夹（多条用 ; 分隔，留空则无壁纸）",
-        "zh-TW": "桌布路徑/資料夾（多條用 ; 分隔）"
-      },
-      "default": ""
     },
     {
       "key": "wallpaperInterval",

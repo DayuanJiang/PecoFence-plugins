@@ -617,9 +617,16 @@
     // --plate-alpha / --plate-pct 仍表示材质浓度（百分比），供各材质的 color-mix 用。
     body.style.setProperty("--plate-pct", platePct + "%");
     body.style.setProperty("--plate-alpha", platePct + "%");
-    // 悬浮过渡时长（毫秒）：0 = 即时。CSS 用它做 .bg-layer / .wallpaper 的 opacity 过渡。
+    // 悬浮过渡时长（毫秒）：0 = 即时。CSS 用它做 .bg-layer / .wallpaper / .plate 的 opacity 过渡。
     const hoverMs = Math.max(0, Math.min(2000, Math.round(Number(cfg.hoverMs) || 0)));
     body.style.setProperty("--hover-ms", hoverMs + "ms");
+    // 悬停时的三组透明度（材质2 / 壁纸2 / 整体2），由设置页「背景透明度」的 7 个参数提供。
+    const hPlate = Math.max(0, Math.min(100, Math.round(Number(cfg.hoverPlate === undefined ? 100 : cfg.hoverPlate) || 0)));
+    const hWp = Math.max(0, Math.min(100, Math.round(Number(cfg.hoverWallpaper === undefined ? 100 : cfg.hoverWallpaper) || 0)));
+    const hOverall = Math.max(0, Math.min(100, Math.round(Number(cfg.hoverOverall === undefined ? 100 : cfg.hoverOverall) || 0)));
+    body.style.setProperty("--hover-plate-opacity", String(hPlate / 100));
+    body.style.setProperty("--hover-wp-opacity", String(hWp / 100));
+    body.style.setProperty("--hover-bg-alpha", String(hOverall / 100));
     stage.style.setProperty("--plate-pct", platePct + "%");
     body.dataset.plate = platePct === 0 ? "0" : "on";
     // 圆角只作用于插件自绘的底板与壁纸层；默认 8px 对齐宿主默认主题，
@@ -876,10 +883,15 @@
   let pendingToggleRotate = false; // 右键「暂停轮播」/「选来源」可能早于配置读取完成
   let pendingToggleNoWallpaper = false; // 右键「无壁纸模式」可能早于配置读取完成
   let pendingToggleHoverOpaque = false; // 右键「悬浮时壁纸不透明」可能早于配置读取完成
+  let pendingRemoveSource = null; // 右键「来源管理」移除来源可能早于配置读取完成
+  let pendingMoveSource = null; // 右键「排序」可能早于配置读取完成
+  let pendingSetOrder = null; // 右键「顺序切换」可能早于配置读取完成
+  let pendingSetShadow = null; // 右键「阴影」选择可能早于配置读取完成
   let pendingSelectSource = null;
   let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
   let wallpaperDenied = []; // 宿主拒绝访问的来源（手填路径未授权），只用于提示用户重新选一次
+  let sourceCounts = []; // 每个来源枚举到的图片数（-1=未枚举），右键管理页显示用
   let folderIndex = 0;
   let rotateTimer = null;
   let rotateSec = 0;
@@ -1340,6 +1352,8 @@
     if (!pf || typeof pf.post !== "function") return;
     let name = "", current = "", index = 0, total = 0;
     let sources = [];
+    let deniedIndices = [];
+    let counts = [];
     if (cfg && cfg.wallpaper) {
       const all = parseWallpaperEntries(cfg.wallpaper);
       const active = get("wallpaperSource");
@@ -1354,6 +1368,12 @@
       }
       // 右键菜单「壁纸来源」用的短名：每条路径的末段（文件夹名/文件名）。
       sources = all.map((p) => clipName(p.split(/[\\/]/).pop() || p, 12));
+      // 管理页用的标记：哪些来源被宿主拒绝（⚠）、每个来源有多少张图。
+      const deniedSet = new Set(wallpaperDenied.map(normPath));
+      deniedIndices = all
+        .map((p, i) => (deniedSet.has(normPath(p)) ? i : -1))
+        .filter((i) => i >= 0);
+      counts = all.map((p, i) => (Number.isFinite(sourceCounts[i]) ? sourceCounts[i] : -1));
     }
     const payload = {
       type: "peco-clock:wallpaper",
@@ -1367,6 +1387,10 @@
       paused: get("autoRotatePaused") === true,
       noWallpaper: !!(cfg && cfg.noWallpaper),
       hoverOpaque: !!(cfg && cfg.hoverOpaque),
+      order: cfg && cfg.look ? cfg.look.wallpaperOrder : "random",
+      shadow: cfg && cfg.look ? String(cfg.look.shadow) : "3",
+      deniedIndices: deniedIndices,
+      counts: counts,
       // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
       // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
       denied: wallpaperDenied.length,
@@ -1498,6 +1522,7 @@
   async function loadWallpaperList(raw) {
     folderImages = [];
     wallpaperDenied = [];
+    sourceCounts = [];
     folderIndex = 0;
     const all = parseWallpaperEntries(raw);
     const active = get("wallpaperSource");
@@ -1506,7 +1531,9 @@
     if (!entries.length) return;
     const out = [];
     const seenFiles = new Set();
-    for (const entry of entries) {
+    for (let ei = 0; ei < entries.length; ei++) {
+      const entry = entries[ei];
+      const before = out.length;
       if (entry.startsWith("data:") || PIC_EXT.test(entry)) {
         addWallpaperPicture(out, seenFiles, entry);
       } else if (pf && pf.folder && typeof pf.folder.list === "function") {
@@ -1518,6 +1545,8 @@
           wallpaperDenied.push(entry);
         }
       }
+      // 计数挂在「全部来源」里的索引上；只选中单一来源时，其它条目为 -1（未枚举）。
+      sourceCounts[active >= 0 && active < all.length ? active : ei] = out.length - before;
     }
     folderImages = out;
     syncAuthHint();
@@ -1557,6 +1586,79 @@
     wallpaperRatio = 0;
     await applyWallpaper();
     void auto;
+  }
+
+  // 右键「来源管理› 移除」：从壁纸来源列表里删掉第 N 条，其余保留；
+  // 删的是当前选中的来源时回到「全部」，删除项之后的索引左移一位。
+  async function removeWallpaperSource(index) {
+    if (!cfg) return;
+    const n = Number(index);
+    const entries = parseWallpaperEntries(cfg.wallpaper);
+    if (!Number.isFinite(n) || n < 0 || n >= entries.length) return;
+    entries.splice(n, 1);
+    if (!entries.length) {
+      // 最后一条被移除：等价于「清除壁纸」。
+      await clearWallpaper();
+      return;
+    }
+    cfg.wallpaper = entries.join(";");
+    const active = get("wallpaperSource");
+    cfg.wallpaperSource = active === n ? -1 : (active > n ? active - 1 : active);
+    cfg.wallpaperPicked = true;
+    wallpaperUrlPath = "";
+    wallpaperUrl = "";
+    wallpaperRatio = 0;
+    wallpaperAuthPath = "";
+    folderIndex = 0;
+    save();
+    await loadWallpaperList(cfg.wallpaper);
+    await applyWallpaper();
+    notifyWallpaper();
+  }
+
+  // 右键「排序」：把第 N 条来源上移或下移一位，当前选中的来源跟着走。
+  async function moveWallpaperSource(index, dir) {
+    if (!cfg) return;
+    const n = Number(index);
+    const step = dir === "down" ? 1 : -1;
+    const entries = parseWallpaperEntries(cfg.wallpaper);
+    const j = n + step;
+    if (!Number.isFinite(n) || n < 0 || n >= entries.length || j < 0 || j >= entries.length) return;
+    const tmp = entries[n];
+    entries[n] = entries[j];
+    entries[j] = tmp;
+    cfg.wallpaper = entries.join(";");
+    const active = get("wallpaperSource");
+    if (active === n) cfg.wallpaperSource = j;
+    else if (active === j) cfg.wallpaperSource = n;
+    cfg.wallpaperPicked = true;
+    wallpaperUrlPath = "";
+    wallpaperUrl = "";
+    wallpaperRatio = 0;
+    wallpaperAuthPath = "";
+    folderIndex = 0;
+    save();
+    await loadWallpaperList(cfg.wallpaper);
+    await applyWallpaper();
+    notifyWallpaper();
+  }
+
+  // 右键「文件夹操作 › 顺序切换」：随机 ↔ 顺序。
+  function setWallpaperOrder(value) {
+    if (!cfg) return;
+    cfg.look.wallpaperOrder = value === "sequence" ? "sequence" : "random";
+    save();
+    notifyWallpaper();
+  }
+
+  // 右键「阴影」页：无 / 柔和 / 明显 / 描边（只改文字阴影，不动其它外观）。
+  function setShadow(value) {
+    if (!cfg) return;
+    const v = ["0", "1", "2", "3"].includes(String(value)) ? String(value) : "3";
+    cfg.look.shadow = v;
+    save();
+    document.body.dataset.shadow = v;
+    notifyWallpaper();
   }
 
   async function clearWallpaper() {
@@ -1601,14 +1703,14 @@
     await applyWallpaper();
   }
 
-  // 「悬浮时壁纸不透明」：把开关写到 body.dataset.hoveropaque，具体透明度切换交给 CSS
-  // （body[data-hoveropaque="1"] .stage:hover ...）。不改动任何已保存的透明度设置。
+  // 「悬浮显示」：把开关写到 body.dataset.hoveropaque，悬停时的三组透明度由 CSS 变量
+  // （--hover-plate-opacity / --hover-wp-opacity / --hover-bg-alpha）决定，不改动常态设置。
   function syncHoverOpaque() {
-    document.body.dataset.hoveropaque = cfg && cfg.hoverOpaque === true ? "1" : "0";
+    const on = cfg && cfg.hoverOpaque === true;
+    document.body.dataset.hoveropaque = on ? "1" : "0";
   }
 
-  // 右键「悬浮时壁纸不透明」：开启后指针停在栅栏上时壁纸（连同整层背景）临时 100% 不透明，
-  // 移开恢复「壁纸不透明度 / 背景整体不透明度」；关闭后保持设置值，不响应悬浮。
+  // 右键「悬浮显示」：开启后指针停在栅栏上时按悬停三值显示，移开恢复常态三值。
   function toggleHoverOpaque() {
     if (!cfg) return;
     cfg.hoverOpaque = cfg.hoverOpaque !== true;
@@ -2784,7 +2886,6 @@
     shadow: "look.shadow",
     textTone: "look.textTone",
     toneSpec: "look.toneSpec",
-    wallpaperPath: "wallpaper",
   };
 
   function applyHostSettings(settings) {
@@ -2795,44 +2896,26 @@
     for (const key of Object.keys(HOST_MAP)) {
       let value = settings[key];
       if (value === undefined || value === null) continue;
-      // 右键菜单选过图后，宿主设置页里的旧值（含空值）不能再覆盖它；
-      // 只有当用户在设置页填了一个新值时才改回按路径加载。
-      if (key === "wallpaperPath") {
-        // 右键菜单选过图/文件夹后，宿主设置页里的空值不覆盖它（除非用户先前在输入框填过路径又清空）。
-        if (get("wallpaperPicked") && (!value || value === seen[key])) {
-          seen[key] = value;
-          continue;
-        }
-        if (value === seen[key]) continue;
-        seen[key] = value;
-        wallpaperAuthPath = "";
-        set("wallpaperKind", "file");
-        set("wallpaperPicked", false);
-        set("wallpaperSource", -1); // 设置页改了路径，旧的来源选择作废
-        folderImages = [];
-        folderIndex = 0;
-        wallpaperUrlPath = "";
-        wallpaperUrl = "";
-        set("wallpaper", String(value || "").trim());
-        changed = true;
-        continue;
-      }
       if (key === "background") {
         if (value === "wallpaper") value = "host";
         if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"].includes(value)) value = "host";
       }
       if (key === "alphaSpec") {
-        // 4 个参数合并成一个输入框：材质/壁纸/整体（0~100）+ 悬浮过渡（毫秒，0=即时）。
+        // 一个输入框 7 个参数：常态材质/壁纸/整体（0~100）、过渡（毫秒）、悬停材质2/壁纸2/整体2。
         const store = typeof window !== "undefined" ? window.PecoStore : null;
         const alpha = store && store.parseAlphaSpec
           ? store.parseAlphaSpec(value)
-          : { plate: 100, wallpaper: 100, overall: 100, fade: 180 };
+          : { plate: 100, wallpaper: 100, overall: 100, fade: 180, plate2: 100, wallpaper2: 100, overall2: 100 };
         value = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
-          "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade;
+          "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade +
+          "; 材质2=" + alpha.plate2 + "; 壁纸2=" + alpha.wallpaper2 + "; 整体2=" + alpha.overall2;
         if (cfg.look.plateAlpha !== alpha.plate) { cfg.look.plateAlpha = alpha.plate; changed = true; }
         if (cfg.look.wallpaperAlpha !== alpha.wallpaper) { cfg.look.wallpaperAlpha = alpha.wallpaper; changed = true; }
         if (cfg.look.widgetAlpha !== alpha.overall) { cfg.look.widgetAlpha = alpha.overall; changed = true; }
         if (cfg.hoverMs !== alpha.fade) { cfg.hoverMs = alpha.fade; changed = true; }
+        if (cfg.hoverPlate !== alpha.plate2) { cfg.hoverPlate = alpha.plate2; changed = true; }
+        if (cfg.hoverWallpaper !== alpha.wallpaper2) { cfg.hoverWallpaper = alpha.wallpaper2; changed = true; }
+        if (cfg.hoverOverall !== alpha.overall2) { cfg.hoverOverall = alpha.overall2; changed = true; }
       }
       if (key === "cornerRadius") {
         // 「外观尺寸」= 圆角=8; 边距=0; 时间大小=100。纯数字写法按旧的「圆角半径」解析。
@@ -2924,6 +3007,18 @@
           else pendingNextWallpaper = true;
         } else if (m.type === "peco-clock:clear-wallpaper") {
           if (cfg) clearWallpaper();
+        } else if (m.type === "peco-clock:remove-source") {
+          if (cfg) removeWallpaperSource(m.index);
+          else pendingRemoveSource = m.index;
+        } else if (m.type === "peco-clock:move-source") {
+          if (cfg) moveWallpaperSource(m.index, m.dir);
+          else pendingMoveSource = { index: m.index, dir: m.dir };
+        } else if (m.type === "peco-clock:set-order") {
+          if (cfg) setWallpaperOrder(m.value);
+          else pendingSetOrder = m.value;
+        } else if (m.type === "peco-clock:set-shadow") {
+          if (cfg) setShadow(m.value);
+          else pendingSetShadow = m.value;
         } else if (m.type === "peco-clock:toggle-auto-rotate") {
           if (cfg) toggleAutoRotate();
           else pendingToggleRotate = true;
@@ -2983,6 +3078,26 @@
     if (pendingToggleHoverOpaque) {
       pendingToggleHoverOpaque = false;
       toggleHoverOpaque();
+    }
+    if (pendingRemoveSource !== null) {
+      const idx = pendingRemoveSource;
+      pendingRemoveSource = null;
+      removeWallpaperSource(idx);
+    }
+    if (pendingMoveSource !== null) {
+      const mv = pendingMoveSource;
+      pendingMoveSource = null;
+      moveWallpaperSource(mv.index, mv.dir);
+    }
+    if (pendingSetOrder !== null) {
+      const v = pendingSetOrder;
+      pendingSetOrder = null;
+      setWallpaperOrder(v);
+    }
+    if (pendingSetShadow !== null) {
+      const v = pendingSetShadow;
+      pendingSetShadow = null;
+      setShadow(v);
     }
     if (pendingSelectSource !== null) {
       const idx = pendingSelectSource;

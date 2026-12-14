@@ -16,7 +16,7 @@
     infoLayout: "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0",
     timeSize: 100, // 时间大小：铺满可用空间后的百分比 20~100。旧版 small/medium/large 迁移为 62/80/100。
     displaySpec: "显示秒=1; 时段=2; 年份=1; 月日=1; 星期=1; 农历=1; 节气=1; 天气=1; 温度=1; 高低温=1; 城市=1; 体感=1; 湿度空气=1",
-    alphaSpec: "材质=100; 壁纸=100; 整体=100; 过渡=180", // 背景透明度：材质/壁纸/整体（0~100）+ 悬浮过渡（毫秒）
+    alphaSpec: "材质=100; 壁纸=100; 整体=100; 过渡=180; 材质2=100; 壁纸2=100; 整体2=100", // 背景透明度：常态 3 值 + 过渡 + 悬停 3 值
     mode: "card", // 已固定完整卡片；保留字段只为兼容旧配置，不再有设置项
     hour12: false, // 兼容旧配置的历史字段：已固定 24 小时制，渲染时忽略此项
     wallpaper: "", // 壁纸路径：单个图片文件，或右键选中的图片文件夹
@@ -26,7 +26,10 @@
     autoRotatePaused: false, // 右键「暂停/继续自动轮播」开关；true=暂停自动轮播（双击/右键下一张仍可用）
     noWallpaper: false, // 右键「无壁纸模式」快速开关；true=隐藏壁纸显示，已选路径/来源/轮播索引全部保留
     hoverOpaque: false, // 右键「悬浮时壁纸不透明」开关；true=指针停在栅栏上时壁纸临时 100% 不透明，移开恢复设置
-    hoverMs: 180, // 「悬浮时壁纸不透明」的淡入淡出时长（毫秒，0=即时）
+    hoverMs: 180, // 「悬浮显示」的淡入淡出时长（毫秒，0=即时）
+    hoverPlate: 100, // 悬停时材质不透明度（0~100）
+    hoverWallpaper: 100, // 悬停时壁纸不透明度（0~100）
+    hoverOverall: 100, // 悬停时整体背景不透明度（0~100）
     wx: { city: "阜阳" },
     look: {
       background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | porcelain 陶瓷釉面 | metal 拉丝金属 | fabric 织物纹理 | neon 霓虹玻璃 | none 纯文字
@@ -80,7 +83,7 @@
   // 前三个是 0~100 的百分比；过渡是悬浮时壁纸淡入/淡出的毫秒数 0~2000（0=即时）。
   // 原先这是 3 个独立数字设置 + 悬浮过渡；现在合并成一个输入框，省下的设置名额还给「壁纸切换顺序」。
   function parseAlphaSpec(raw) {
-    const out = { plate: 100, wallpaper: 100, overall: 100, fade: 180 };
+    const out = { plate: 100, wallpaper: 100, overall: 100, fade: 180, plate2: 100, wallpaper2: 100, overall2: 100 };
     const text = String(raw == null ? "" : raw);
     const pick = (name) => {
       const m = text.match(new RegExp("(?:" + name + ")\\s*=\\s*([^;；]+)"));
@@ -95,6 +98,23 @@
     out.overall = pct(pick("整体|overall|widget"), 100);
     const fade = parseInt(String(pick("过渡|hover|fade")).replace(/ms/i, ""), 10);
     out.fade = Number.isFinite(fade) ? Math.max(0, Math.min(2000, fade)) : 180;
+    const p2 = pick("材质2|plate2");
+    const w2 = pick("壁纸2|wallpaper2|wp2");
+    const o2 = pick("整体2|overall2");
+    out.plate2 = pct(p2, 100);
+    out.wallpaper2 = pct(w2, 100);
+    out.overall2 = pct(o2, 100);
+    // 旧配置的「模式=0/1/2」迁移成悬停三值：只有在没有任何「2」参数时才迁移。
+    if (p2 === "" && w2 === "" && o2 === "") {
+      const modeText = pick("模式|mode");
+      if (modeText !== "") {
+        const modeRaw = parseInt(modeText, 10);
+        const mode = Number.isFinite(modeRaw) ? Math.max(0, Math.min(2, modeRaw)) : 0;
+        if (mode === 0) { out.plate2 = out.plate; out.wallpaper2 = 100; out.overall2 = out.overall; }
+        else if (mode === 1) { out.plate2 = 0; out.wallpaper2 = 100; out.overall2 = out.overall; }
+        else { out.plate2 = 0; out.wallpaper2 = 100; out.overall2 = 100; }
+      }
+    }
     return out;
   }
 
@@ -393,8 +413,12 @@
     cfg.look.wallpaperAlpha = alpha.wallpaper;
     cfg.look.widgetAlpha = alpha.overall;
     cfg.hoverMs = alpha.fade;
+    cfg.hoverPlate = alpha.plate2;
+    cfg.hoverWallpaper = alpha.wallpaper2;
+    cfg.hoverOverall = alpha.overall2;
     cfg.alphaSpec = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
-      "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade;
+      "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade +
+      "; 材质2=" + alpha.plate2 + "; 壁纸2=" + alpha.wallpaper2 + "; 整体2=" + alpha.overall2;
     // 色彩动效 16 种全部恢复；非法值回到「不变」。
     const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"];
     if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = "static";
