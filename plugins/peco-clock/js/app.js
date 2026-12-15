@@ -2048,6 +2048,9 @@
   function leaveOccluded() {
     if (!occluded) return;
     occluded = false;
+    // 遮挡期间 WebView 可能一直不出帧，theme-transition 会停在旧色上。趁 transition
+    // 还被 is-occluded 全局禁用时先摘掉卡住的过渡类，再恢复动画，避免第一帧闪回旧色。
+    disarmThemeFadeIfStuck();
     if (document.body) document.body.classList.remove("is-occluded");
     syncColorFx();
     syncRotateTimer();
@@ -3188,6 +3191,7 @@
         pluginShown = true;
         // 恢复隐藏期间暂停的 CSS 关键帧，再把秒针调度接回来并立刻补一帧时间。
         if (document.body) document.body.classList.remove("is-hidden");
+        disarmThemeFadeIfStuck();
         armTick();
         renderTime();
         const changed = syncHostTheme();
@@ -3232,10 +3236,16 @@
       else if (mq.addListener) mq.addListener(onScheme);
     }
     window.addEventListener("focus", () => {
+      // 长时间没有帧时，theme-transition 可能还挂在旧颜色上；先把卡住的过渡摘掉，
+      // 再按当前 host 判定落位，避免鼠标/焦点回来那一帧闪一下再补播颜色过渡。
+      reconcileLook();
       const changed = syncHostTheme();
       if (changed) armThemeFade();
       applyLook();
     });
+    // 栅栏是 WS_EX_NOACTIVATE，鼠标移进去不会给页面 focus；这是“久置后第一次悬浮”
+    // 唯一可靠的进入信号。reconcileLook() 会摘掉卡住的过渡类并校正旧颜色，平时无开销。
+    stage.addEventListener("pointerenter", () => reconcileLook());
     // 本地可见性信号：所有宿主都有，是静默态的第二信号源。
     // 旧宿主不发 occluded 事件，靠这里兜底——页面不可见（切桌面/最小化/标签失焦）时
     // 同样进入静默态省视觉开销，但时钟继续走，切回来是真值、无补跳。
@@ -3245,6 +3255,7 @@
         // 页面重新可见 = 用户又能看到这个 fence，自愈式恢复（防止宿主漏发 show 导致时钟冻结）。
         pluginShown = true;
         if (document.body) document.body.classList.remove("is-hidden");
+        disarmThemeFadeIfStuck();
         armTick();
         const changed = syncHostTheme();
         if (changed) armThemeFade();
