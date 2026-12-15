@@ -3189,6 +3189,8 @@
         if (changed) armThemeFade();
         applyLook();
         fit();
+        // hide 时停掉了轮播，这里按当前间隔重新起算。
+        syncRotateTimer();
         // hide 时停掉了「随机换色」定时器与镂空动画，这里恢复。
         syncColorFx();
         if (cfg && cfg.look && cfg.look.textTone === "transparent" && document.body.clientWidth > 4) {
@@ -3201,6 +3203,12 @@
         pluginShown = false;
         stopTick();
         stopVisualAnimations();
+        // 收起期间不轮播：后台换图既浪费解码，也会让展开后的第一帧仍是旧图（视觉上闪一下）。
+        // 展开时 show 分支会按当前间隔重新起算，不会漏掉轮播。
+        if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+        // 隐藏会让正在播放的切换动画停在中途（切片停在半截、主背景还是旧图），
+        // 直接快进并固化到目标图，保证展开时第一帧就是最终图。
+        finishWallpaperFx();
         if (document.body) document.body.classList.add("is-hidden");
       });
     }
