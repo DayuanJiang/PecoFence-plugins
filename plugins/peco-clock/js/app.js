@@ -565,6 +565,8 @@
     const body = document.body;
     // 先处理「过渡类卡住」：摘类后颜色会直接落位，不需要重写任何变量。
     const unstuck = disarmThemeFadeIfStuck();
+    // 同时收尾早已到时却没 painted 的壁纸切换，避免下一次出帧时先露出旧图切片。
+    const wallpaperUnstuck = finishStaleWallpaperFx();
     const themeChanged = syncHostTheme();
     const eff = effectiveTheme();
     const stale =
@@ -572,7 +574,7 @@
       body.dataset.host !== eff ||
       body.dataset.fg !== (eff === "dark" ? "light" : "dark") ||
       body.dataset.lum !== (luminanceOfHex(targetFg()) > 0.55 ? "light" : "dark");
-    if (!themeChanged && !stale) return unstuck;
+    if (!themeChanged && !stale) return unstuck || wallpaperUnstuck;
     if (themeChanged) {
       armThemeFade();
     } else {
@@ -642,6 +644,9 @@
     const padPx = Math.max(0, Math.min(400, Math.round(Number(L.pad) || 0)));
     stage.style.setProperty("--pad-x", padPx + "px");
     stage.style.setProperty("--pad-y", padPx + "px");
+    // 悬浮/主题事件会重入 applyLook。若上一轮切换早已到时却因不出帧仍留着切片，
+    // 先固化到目标图，避免在这一帧看到旧图切片、再闪到新图。
+    finishStaleWallpaperFx();
     applyWallpaper();
     // 填充方式立即生效：auto 由 updateWallpaperFit() 按图片/窗口比例算，其余直接采用。
     body.dataset.wpfit = L.wallpaperFit && L.wallpaperFit !== "auto" ? L.wallpaperFit : "cover";
@@ -1111,6 +1116,9 @@
     });
   }
   let wpFxTimer = null;
+  // 切换按墙钟时间应结束的时刻。WebView 长时间不出帧时 setTimeout 也会被节流，
+  // 单靠定时器清不掉残留的动画切片；用户重新悬浮/聚焦/可见时按这个时刻兜底收尾。
+  let wpFxDueAt = 0;
   let wpFxWrap = null;
   let wpFxPendingSrc = "";
   // 正在播放的切换最终要落到哪张图。setWallpaperUrl 必须认得这个目标：
@@ -1128,6 +1136,7 @@
   }
   function finishWallpaperFx() {
     if (wpFxTimer) { clearTimeout(wpFxTimer); wpFxTimer = null; }
+    wpFxDueAt = 0;
     if (wpFxWrap) {
       // 连击时不能把动画层直接丢掉再硬切 pending 图——那会让画面从中间态瞬间跳到整张图，
       // 看起来就是「闪到下一张」。先把每格动画快进到末态（切片已铺满/已收拢），
@@ -1150,6 +1159,16 @@
     pruneDecodedState();
     return src;
   }
+
+  // 只有在切换早已到时、却因页面不出帧而仍留着动画切片时才收尾。
+  // 正常播放中的切换不动，避免把刚开播的过渡硬切掉。
+  function finishStaleWallpaperFx() {
+    if (!wpFxWrap || !wpFxDueAt) return false;
+    if (performance.now() < wpFxDueAt) return false;
+    finishWallpaperFx();
+    return true;
+  }
+
   function playWallpaperFx(oldSrc, newSrc, spec) {
     let preset;
     if (spec.fx === "fade") preset = WP_FX_PRESETS[16];
@@ -1162,6 +1181,7 @@
     }
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const total = reduce ? 1 : spec.duration;
+    wpFxDueAt = performance.now() + total + 80;
     // 1=fadeOut 旧图收拢（切片用旧图），0=fadeIn 新图展开（切片用新图）。
     // 切片用哪张图，就必须保证那张图此刻已经 decode 完成；否则长时间空闲后
     // 解码缓存被回收，切片会空白到图重新加载完，视觉上等同于没有动效。
@@ -1211,6 +1231,7 @@
     if (wpFxTimer) clearTimeout(wpFxTimer);
     wpFxTimer = setTimeout(() => {
       wpFxTimer = null;
+      wpFxDueAt = 0;
       if (wpFxWrap === wrap) { wpFxWrap = null; wrap.remove(); }
       wpFxPendingSrc = "";
       wpFxTargetSrc = "";
@@ -2051,6 +2072,7 @@
     // 遮挡期间 WebView 可能一直不出帧，theme-transition 会停在旧色上。趁 transition
     // 还被 is-occluded 全局禁用时先摘掉卡住的过渡类，再恢复动画，避免第一帧闪回旧色。
     disarmThemeFadeIfStuck();
+    finishStaleWallpaperFx();
     if (document.body) document.body.classList.remove("is-occluded");
     syncColorFx();
     syncRotateTimer();
