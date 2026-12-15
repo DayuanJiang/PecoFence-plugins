@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.19",
+  "version": "1.5.20",
   "api": 3,
   "layer": "web",
   "name": {
@@ -9,8 +9,8 @@
     "zh-TW": "時光壁紙"
   },
   "description": {
-    "en": "A desktop clock with 30 animated faces, 30 fonts, 16 colour effects and 11 background styles. Lunar calendar, keyless weather, local image/folder wallpapers with auto slideshow and 200 transitions. Fixed wallpaper-blend colours and liquid-glass refraction; effects pause when hidden or covered.",
-    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、16 种文字色彩动效、11 种背景材质，农历节气与免 Key 天气；本地图片/文件夹壁纸自动轮播与 200 种切换动效；修复壁纸融合渐变与液态玻璃折射；隐藏或遮挡时暂停动效，时间照常走。"
+    "en": "A desktop clock with 30 animated faces, 30 fonts, 16 colour effects and 11 background styles. Lunar calendar, keyless weather, local image/folder wallpapers with auto slideshow and 200 transitions. No flash on first hover after idle; wallpaper-blend and liquid-glass effects fixed.",
+    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、16 种文字色彩动效、11 种背景材质，农历节气与免 Key 天气；本地图片/文件夹壁纸自动轮播与 200 种切换动效；久置后首次悬浮不闪动，修复壁纸融合渐变与液态玻璃折射；隐藏或遮挡时暂停动效。"
   },
   "author": "lisiwen",
   "minPecoFence": "0.5.1",
