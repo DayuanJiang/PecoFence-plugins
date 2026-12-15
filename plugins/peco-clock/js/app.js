@@ -614,6 +614,8 @@
     body.style.setProperty("--wp-opacity", String(wpPct / 100));
     body.style.setProperty("--plate-opacity", String(plateK));
     body.style.setProperty("--plate-k", String(plateK));
+    // 液态玻璃的边缘折射强度跟随材质浓度：0 = 完全不折射，也无需创建滤镜。
+    if (L.background === "liquid") syncLiquidRefract(plateK);
     // --plate-alpha / --plate-pct 仍表示材质浓度（百分比），供各材质的 color-mix 用。
     body.style.setProperty("--plate-pct", platePct + "%");
     body.style.setProperty("--plate-alpha", platePct + "%");
@@ -689,10 +691,11 @@
   // 扫光类动效必须按「整行时间」一条色带流动，而不是每个小点/每个字各自扫一遍。
   // CSS 无法让子元素的 background-size 参考父元素，这里把整行宽度与每个画字元素的
   // 横向偏移写成 CSS 变量：所有元素共用同一条 2×行宽的渐变，公用同一个 --fx-shift 时间轴。
-  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave", "rgbwave"];
+  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave", "rgbwave", "wallblend"];
   const FX_GLYPH_SEL = [
     ".fx-text-overlay", ".flip-text", ".plain-colon",
-    ".dot-digit i.on", ".dot-colon i", ".seg-digit i.on", ".seg-colon i",
+    // 给所有点/段都写偏移，而不只是当前亮起的：数字变化后新亮起的单元不必等下一次几何同步。
+    ".dot-digit i", ".dot-colon i", ".seg-digit i", ".seg-colon i",
     ".flip-colon i", ".morph-colon i",
   ].join(",");
   function syncFxGeometry() {
@@ -803,6 +806,8 @@
     svg.appendChild(defs);
     document.body.appendChild(svg);
     lgDispNode = disp;
+    // CSS 默认指向 index.html 里的静态滤镜作为兜底；动态 SDF 滤镜就绪后改用它。
+    stage.style.setProperty("--liquid-filter", "url(#peco-liquid-refract)");
     return lgDispNode;
   }
 

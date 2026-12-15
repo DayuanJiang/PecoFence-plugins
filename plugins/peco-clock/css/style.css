@@ -1942,7 +1942,7 @@ body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"
   background-repeat: no-repeat;
   background-position: calc(var(--fx-x, 0px) + var(--fx-progress, 0) * var(--fx-span, 1200px) / -2) 0;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="rgbwave"]) .time .morph-path {
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="rgbwave"], [data-colorfx="wallblend"]) .time .morph-path {
   animation: fxStrokeFlow var(--fx-dur) linear infinite;
   animation-delay: calc(var(--fx-dur) * var(--fx-phase, 0) * -1);
 }
@@ -2050,7 +2050,7 @@ body:not([data-colorfx="static"]):is(
   color: transparent !important;
   mix-blend-mode: normal !important;
 }
-body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="rgbwave"]):is(
+body:is([data-colorfx="flow"], [data-colorfx="aurora"], [data-colorfx="metallic"], [data-colorfx="rainbowwave"], [data-colorfx="rgbwave"], [data-colorfx="wallblend"]):is(
   [data-style="sketch"], [data-style="neon"], [data-style="outline"],
   [data-style="glass"], [data-style="tube"], [data-style="hollow"]
 ) .time .fx-text-overlay {
@@ -2076,6 +2076,8 @@ body {
   --mat-ink: var(--plate-base);
   --mat-tint: color-mix(in srgb, var(--mat-1) 14%, var(--mat-ink));
   --mat-tint-2: color-mix(in srgb, var(--mat-2) 12%, var(--mat-ink));
+  /* 液态玻璃折射：默认用 index.html 的静态滤镜兜底，JS 生成 SDF 法线滤镜后改用动态滤镜。 */
+  --liquid-filter: url(#pf-liquid-refract);
 }
 /* 取色源：自动 / 壁纸 → 有壁纸时用壁纸主色，没壁纸时自然回退到主题强调色。 */
 body[data-platetone="wallpaper"],
@@ -2164,8 +2166,8 @@ body[data-bg="liquid"] .plate::after {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  backdrop-filter: url(#pf-liquid-refract);
-  -webkit-backdrop-filter: url(#pf-liquid-refract);
+  backdrop-filter: var(--liquid-filter);
+  -webkit-backdrop-filter: var(--liquid-filter);
   -webkit-mask: radial-gradient(closest-side at 50% 50%, transparent 38%, rgba(0, 0, 0, .35) 68%, #000 100%);
   mask: radial-gradient(closest-side at 50% 50%, transparent 38%, rgba(0, 0, 0, .35) 68%, #000 100%);
 }
