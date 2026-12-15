@@ -178,6 +178,10 @@
   let cache = null;
   let weather = null;
   let hostTheme = "dark";
+  // 鼠标停在栅栏内时，悬浮透明度变化会让宿主重算明暗并补发 theme 事件。
+  // 这类瞬时翻转不该和悬浮过渡抢第一帧（颜色会从默认亮色起步，看起来像闪一下），
+  // 先只记下值，等指针离开再按真实 theme 落位。
+  let pointerInsideStage = false;
   let themeFadeTimer = null;
   let themeFadeArmedAt = 0;
   // 壁纸取色探针：同一张图只发一次探针，避免 applyLook()/复核反复重入时堆积 Image 对象。
@@ -3063,6 +3067,9 @@
         const next = t === "dark" ? "dark" : "light";
         if (next === hostTheme) return;
         hostTheme = next;
+        // 悬浮期间宿主因底板透明度变化补发的 theme 是过渡中间态，忽略画面更新；
+        // pointerleave 时会按那时的真实 pf.theme 统一校正，避免第一帧闪一下。
+        if (pointerInsideStage) return;
         if (cfg) {
           armThemeFade();
           applyLook();
@@ -3267,7 +3274,15 @@
     });
     // 栅栏是 WS_EX_NOACTIVATE，鼠标移进去不会给页面 focus；这是“久置后第一次悬浮”
     // 唯一可靠的进入信号。reconcileLook() 会摘掉卡住的过渡类并校正旧颜色，平时无开销。
-    stage.addEventListener("pointerenter", () => reconcileLook());
+    stage.addEventListener("pointerenter", () => {
+      pointerInsideStage = true;
+      reconcileLook();
+    });
+    stage.addEventListener("pointerleave", () => {
+      pointerInsideStage = false;
+      // 悬浮中间态已结束；按当前权威宿主主题校正一次，颜色变化不与透明度变化抢帧。
+      reconcileLook();
+    });
     // 本地可见性信号：所有宿主都有，是静默态的第二信号源。
     // 旧宿主不发 occluded 事件，靠这里兜底——页面不可见（切桌面/最小化/标签失焦）时
     // 同样进入静默态省视觉开销，但时钟继续走，切回来是真值、无补跳。
