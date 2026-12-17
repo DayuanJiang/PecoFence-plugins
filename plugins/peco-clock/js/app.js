@@ -407,16 +407,17 @@
   }
 
   function effectiveTheme() {
-    if (!cfg || !cfg.wallpaper || wpLuminance === null) return hostTheme;
+    if (!cfg || !cfg.wallpaper || cfg.noWallpaper || wpLuminance === null) return hostTheme;
     const L = cfg.look || {};
     const overallPct = Math.max(0, Math.min(100, Math.round(Number(L.widgetAlpha === undefined ? 100 : L.widgetAlpha) || 0)));
     const wallpaperPct = Math.max(0, Math.min(100, Math.round(Number(L.wallpaperAlpha === undefined ? 100 : L.wallpaperAlpha) || 0)));
-    // 壁纸对最终观感的贡献 = 整体不透明度 × 壁纸自身不透明度；材质单独盖在上面，
-    // 它自己的浓度不参与这里（材质不透明度只改变叠加色，不改变底层亮度占比）。
     const wpAlpha = (overallPct / 100) * (wallpaperPct / 100);
-    const hostLum = hostTheme === "dark" ? 0.14 : 0.86;
-    const combinedLum = wpLuminance * wpAlpha + hostLum * (1 - wpAlpha);
-    return combinedLum > 0.58 ? "light" : "dark";
+    // 插件壁纸可见时，明暗只由插件自己的壁纸决定。宿主在动态壁纸下会把「静止透明」
+    // 的栅栏当成桌面图标来采样，用它采样到的桌面亮度翻转插件主题；但这里实际画的是
+    // 插件自己的壁纸与 blend 底板，跟着宿主翻就会出现亮底暗字的白雾，悬浮又翻回去。
+    // 壁纸完全不可见时才回退到宿主主题（无壁纸模式 / 壁纸透明度 0）。
+    if (wpAlpha <= 0.02) return hostTheme;
+    return wpLuminance > 0.58 ? "light" : "dark";
   }
 
   function targetFg() {
@@ -3075,6 +3076,7 @@
       pf.on("theme", (t) => {
         const next = t === "dark" ? "dark" : "light";
         if (next === hostTheme) return;
+        const prevEff = cfg ? effectiveTheme() : null;
         hostTheme = next;
         if (pendingThemeVisual) clearTimeout(pendingThemeVisual);
         // 宿主通常是「鼠标进入 → 重绘 → set_theme」，但 WebView 的事件顺序并不保证。
@@ -3083,6 +3085,9 @@
           pendingThemeVisual = null;
           if (pointerInsideStage || stage.matches(":hover")) return;
           if (cfg) {
+            // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook：
+            // 动态壁纸频繁翻转宿主主题时，重跑会让壁纸反复 decode、可能再引入闪帧。
+            if (effectiveTheme() === prevEff) return;
             armThemeFade();
             applyLook();
             fit();
