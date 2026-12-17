@@ -182,6 +182,9 @@
   // 这类瞬时翻转不该和悬浮过渡抢第一帧（颜色会从默认亮色起步，看起来像闪一下），
   // 先只记下值，等指针离开再按真实 theme 落位。
   let pointerInsideStage = false;
+  // 宿主可能在 pointerenter 之前先投递 theme；延后一帧再决定是否淡入淡出，
+  // 让 pointerenter/:hover 有机会表明这是悬浮中间态，而不是一次真实主题切换。
+  let pendingThemeVisual = null;
   let themeFadeTimer = null;
   let themeFadeArmedAt = 0;
   // 壁纸取色探针：同一张图只发一次探针，避免 applyLook()/复核反复重入时堆积 Image 对象。
@@ -571,6 +574,12 @@
     const unstuck = disarmThemeFadeIfStuck();
     // 同时收尾早已到时却没 painted 的壁纸切换，避免下一次出帧时先露出旧图切片。
     const wallpaperUnstuck = finishStaleWallpaperFx();
+    // 悬浮期间宿主因底板透明度变化补发的 theme 是中间态：只更新权威值，不改画面。
+    // 否则 pointerenter 时这里会把亮色底板直接写进去，悬浮第一帧就是一片白。
+    if (pointerInsideStage || stage.matches(":hover")) {
+      syncHostTheme();
+      return unstuck || wallpaperUnstuck;
+    }
     const themeChanged = syncHostTheme();
     const eff = effectiveTheme();
     const stale =
@@ -3067,14 +3076,18 @@
         const next = t === "dark" ? "dark" : "light";
         if (next === hostTheme) return;
         hostTheme = next;
-        // 悬浮期间宿主因底板透明度变化补发的 theme 是过渡中间态，忽略画面更新；
-        // pointerleave 时会按那时的真实 pf.theme 统一校正，避免第一帧闪一下。
-        if (pointerInsideStage) return;
-        if (cfg) {
-          armThemeFade();
-          applyLook();
-          fit();
-        }
+        if (pendingThemeVisual) clearTimeout(pendingThemeVisual);
+        // 宿主通常是「鼠标进入 → 重绘 → set_theme」，但 WebView 的事件顺序并不保证。
+        // 延后一帧，让 pointerenter / :hover 先有机会落地；悬浮中间态不播颜色过渡。
+        pendingThemeVisual = setTimeout(() => {
+          pendingThemeVisual = null;
+          if (pointerInsideStage || stage.matches(":hover")) return;
+          if (cfg) {
+            armThemeFade();
+            applyLook();
+            fit();
+          }
+        }, 60);
       });
     }
     if (pf && typeof pf.on === "function") {
