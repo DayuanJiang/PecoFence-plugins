@@ -17,7 +17,13 @@ var I18N = {
     clear: "清空",
     undo: "撤销",
     cleared: "已清空：",
-    removeRow: "删除此行"
+    removeRow: "删除此行",
+    upper: "大写",
+    upperTip: "点击复制合计大写金额",
+    cnBtnTip: "复制大写",
+    copyCnDone: "已复制大写",
+    tooLarge: "超出大写范围",
+    resHint: "点击复制数字 · 右键或「大写」复制大写"
   },
   "en": {
     placeholder: "Type an expression, Enter for a new line…",
@@ -28,7 +34,13 @@ var I18N = {
     clear: "Clear",
     undo: "Undo",
     cleared: "Cleared:",
-    removeRow: "Remove this line"
+    removeRow: "Remove this line",
+    upper: "Words",
+    upperTip: "Copy the total in words",
+    cnBtnTip: "Copy words",
+    copyCnDone: "Copied words",
+    tooLarge: "Out of range",
+    resHint: "Click: number · Right-click / 大写: words"
   }
 };
 
@@ -149,17 +161,76 @@ function fmtDisplay(v) {
 
 function fmtPlain(v) { return String(cleaned(v)); }
 
+/* ---------- Chinese uppercase amount (人民币大写) ---------- */
+
+var CN_D = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+var CN_U = ["", "拾", "佰", "仟"];
+var CN_SECT = ["", "万", "亿", "万亿"];
+
+/* One group of up to 4 digits, "0023" -> 贰拾叁. Leading 壹 kept at 拾. */
+function cnSection(g) {
+  var out = "";
+  var zeroGap = false;
+  for (var i = 0; i < g.length; i++) {
+    var d = +g.charAt(i);
+    var unit = CN_U[g.length - 1 - i];
+    if (d === 0) { zeroGap = true; continue; }
+    if (zeroGap && out) out += "零";
+    out += CN_D[d] + unit;
+    zeroGap = false;
+  }
+  return out; /* "" when every digit is zero */
+}
+
+/* The amount in finance words, rounded to 分: 15 -> 壹拾伍元整,
+   35.04 -> 叁拾伍元零肆分, 0.05 -> 伍分. null when too large (>= 1e16). */
+function toCNUpper(v) {
+  if (v < 0) return "负" + toCNUpper(-v);
+  if (v >= 1e16) return null;
+  var r = Math.round(v * 100);
+  if (r === 0) return "零元整";
+  var intPart = Math.floor(r / 100);
+  var jiao = Math.floor((r % 100) / 10);
+  var fen = r % 10;
+
+  var out = "";
+  if (intPart > 0) {
+    var s = String(intPart);
+    var groups = [];
+    while (s.length > 4) { groups.unshift(s.slice(s.length - 4)); s = s.slice(0, s.length - 4); }
+    groups.unshift(s);
+    var started = false, pendingZero = false;
+    for (var gi = 0; gi < groups.length; gi++) {
+      var g = groups[gi];
+      if (/^0+$/.test(g)) { if (started) pendingZero = true; continue; }
+      if (started && (pendingZero || g.charAt(0) === "0")) out += "零";
+      out += cnSection(g) + CN_SECT[groups.length - 1 - gi];
+      started = true; pendingZero = false;
+    }
+    out += "元";
+  }
+  if (jiao === 0 && fen === 0) out += "整";
+  else {
+    if (jiao > 0) out += CN_D[jiao] + "角";
+    else if (intPart > 0) out += "零";
+    if (fen > 0) out += CN_D[fen] + "分";
+  }
+  return out;
+}
+
+function cnApprox(v) { return Math.abs(v * 100 - Math.round(v * 100)) > 1e-9; }
+
 /* ---------- clipboard (write only, on a click) ---------- */
 
-function copyText(text, el) {
+function copyText(text, el, restore, flashText) {
   var done = function () {
     if (!el) return;
     el.classList.add("copied");
-    var old = el.textContent;
-    el.textContent = T.copyDone;
+    el.textContent = flashText || T.copyDone;
     window.setTimeout(function () {
       el.classList.remove("copied");
-      renderTotal();   /* puts the number back, whatever it was */
+      if (restore) restore();
+      else renderTotal();
     }, 700);
   };
   if (typeof pf !== "undefined" && pf && pf.clipboard && pf.clipboard.setText) {
@@ -177,6 +248,7 @@ var undoTimer = 0;
 
 var rowsEl = document.getElementById("rows");
 var totalEl = document.getElementById("total");
+var upperEl = document.getElementById("upper");
 var undoWrap = document.getElementById("undowrap");
 var undoneEl = document.getElementById("undone");
 var undoEl = document.getElementById("undo");
@@ -190,7 +262,7 @@ function storageKey() {
 function loadState() {
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(storageKey()) || "null"); } catch (e) { saved = null; }
-  if (saved && saved.v === 1 && Object.prototype.toString.call(saved.rows) === "[object Array]" && saved.rows.length) {
+  if (saved && (saved.v === 1 || saved.v === 2 || saved.v === 3) && Object.prototype.toString.call(saved.rows) === "[object Array]" && saved.rows.length) {
     rows = saved.rows.map(function (r) { return { text: r ? String(r.text || "") : "" }; });
   }
   if (!rows) rows = [{ text: "" }];
@@ -201,17 +273,31 @@ function saveState() {
   var toSave = rows.slice();
   while (toSave.length > 1 && toSave[toSave.length - 1].text === "" &&
          toSave[toSave.length - 2].text === "") toSave.pop();
-  try { localStorage.setItem(storageKey(), JSON.stringify({ v: 1, rows: toSave })); } catch (e) {}
+  try { localStorage.setItem(storageKey(), JSON.stringify({ v: 3, rows: toSave })); } catch (e) {}
 }
 
 /* ---------- rows ---------- */
 
-function updateResult(resEl, row) {
+/* Results always show the number; the uppercase amount rides along in
+   the tooltip and as a copy option (right-click or the 「大写」 chip). */
+function updateResult(resEl, row, cnEl) {
   var r = evalLine(row.text);
+  var cn = r.ok ? toCNUpper(r.value) : null;
   resEl.className = "res" + (r.ok ? " ok" : (r.empty ? "" : " bad"));
   resEl.textContent = r.ok ? fmtDisplay(r.value) : (r.empty ? "" : "✗");
   resEl.dataset.copyPlain = r.ok ? fmtPlain(r.value) : "";
-  resEl.title = r.ok ? T.copyTip : "";
+  resEl.dataset.copyCn = cn || "";
+  if (r.ok && cn) {
+    resEl.title = fmtDisplay(r.value) + "\n" + (cnApprox(r.value) ? "≈" : "") + cn + "\n" + T.resHint;
+  } else if (r.ok) {
+    resEl.title = fmtDisplay(r.value) + "\n" + T.tooLarge;
+  } else {
+    resEl.title = "";
+  }
+  if (cnEl) {
+    cnEl.style.display = cn ? "" : "none";
+    cnEl.title = T.cnBtnTip + (cn ? " " + cn : "");
+  }
   return r;
 }
 
@@ -234,6 +320,10 @@ function makeRow(idx, row) {
   var res = document.createElement("span");
   res.className = "res";
 
+  var cnb = document.createElement("span");
+  cnb.className = "cnb";
+  cnb.textContent = "大写";
+
   var del = document.createElement("span");
   del.className = "del";
   del.textContent = "✕";
@@ -241,7 +331,7 @@ function makeRow(idx, row) {
 
   input.addEventListener("input", function () {
     row.text = input.value;
-    updateResult(res, row);
+    updateResult(res, row, cnb);
     updateTotal();
     saveState();
   });
@@ -264,9 +354,22 @@ function makeRow(idx, row) {
     }
   });
 
+  function copyCnAmount() {
+    if (res.dataset.copyCn) {
+      copyText(res.dataset.copyCn, res, function () { updateResult(res, row, cnb); }, T.copyCnDone);
+    }
+  }
+
   res.addEventListener("click", function () {
-    if (res.dataset.copyPlain) copyText(res.dataset.copyPlain, res);
+    if (res.dataset.copyPlain) copyText(res.dataset.copyPlain, res, function () { updateResult(res, row, cnb); });
   });
+
+  res.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+    copyCnAmount();
+  });
+
+  cnb.addEventListener("click", copyCnAmount);
 
   del.addEventListener("click", function () {
     var pos = rowIndex(line);
@@ -280,9 +383,10 @@ function makeRow(idx, row) {
   line.appendChild(no);
   line.appendChild(input);
   line.appendChild(res);
+  line.appendChild(cnb);
   line.appendChild(del);
 
-  updateResult(res, row);
+  updateResult(res, row, cnb);
   return line;
 }
 
@@ -315,16 +419,30 @@ function updateTotal() {
     var r = evalLine(rows[i].text);
     if (r.ok) { count++; sum += r.value; }
   }
+  var cn = count ? toCNUpper(sum) : null;
+  totalEl.className = "";
   totalEl.dataset.copyPlain = count ? fmtPlain(sum) : "";
+  totalEl.dataset.copyCn = cn || "";
   totalEl.textContent = T.total + " " + count + " " + T.items + " = " + fmtDisplay(sum);
-  totalEl.title = count ? T.copyTip : "";
+  if (count && cn) totalEl.title = fmtDisplay(sum) + "\n" + (cnApprox(sum) ? "≈" : "") + cn + "\n" + T.resHint;
+  else if (count) totalEl.title = fmtDisplay(sum) + "\n" + T.tooLarge;
+  else totalEl.title = "";
+  upperEl.style.display = cn ? "" : "none";
 }
 
 totalEl.addEventListener("click", function () {
   if (totalEl.dataset.copyPlain) copyText(totalEl.dataset.copyPlain, totalEl);
 });
 
-/* ---------- clear / undo ---------- */
+/* ---------- clear / undo ----------
+
+   The 大写 button copies the total's uppercase amount (a copy action, not
+   a display mode: numbers stay numbers). */
+
+upperEl.addEventListener("click", function () {
+  var cn = totalEl.dataset.copyCn;
+  if (cn) copyText(cn, upperEl, function () { upperEl.textContent = T.upper; }, T.copyDone);
+});
 
 function showUndo(k) {
   undoneEl.textContent = T.cleared + " " + k;
@@ -367,6 +485,8 @@ function applyLang() {
   T = pickTexts();
   clearEl.textContent = T.clear;
   undoEl.textContent = T.undo;
+  upperEl.textContent = T.upper;
+  upperEl.title = T.upperTip;
   render();
 }
 
@@ -385,6 +505,8 @@ if (typeof pf !== "undefined" && pf && typeof pf.on === "function") {
 applyTheme();
 clearEl.textContent = T.clear;
 undoEl.textContent = T.undo;
+upperEl.textContent = T.upper;
+upperEl.title = T.upperTip;
 loadState();
 render();
 focusRow(rows.length - 1);
