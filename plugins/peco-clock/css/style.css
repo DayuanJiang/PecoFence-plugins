@@ -2218,6 +2218,18 @@ body[data-bg="blend"] .plate {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+/* 亮底暗字时不要铺一层白雾：桌面壁纸换图会让宿主把 plugin 主题翻成亮底，
+   blend 若继续用 --plate-base(#f5f7fa) 做高浓度渐变，材质 75% 时边缘接近 58% 白。
+   这里改用低浓度的中性冷灰，只保留柔和边缘，文字对比交给已有的反色描边。 */
+body[data-bg="blend"][data-lum="dark"] .plate {
+  --mat-ink: #5b6878;
+  --mat-tint: color-mix(in srgb, var(--mat-1) 12%, var(--mat-ink));
+  --mat-tint-2: color-mix(in srgb, var(--mat-2) 10%, var(--mat-ink));
+  background: radial-gradient(ellipse at 50% 50%,
+    transparent 18%,
+    color-mix(in srgb, var(--mat-tint) calc(var(--plate-alpha) * 0.10), transparent) 62%,
+    color-mix(in srgb, var(--mat-ink) calc(var(--plate-alpha) * 0.24), transparent) 100%);
+}
 /* 4. 曜石陶瓷：深邃哑光 + 顶部柔光；有壁纸时自动转通透烟熏玻璃 */
 body[data-bg="obsidian"] .plate {
   display: block;
