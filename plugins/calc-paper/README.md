@@ -22,6 +22,16 @@ while you type, with a running total and click-to-copy. Fully offline.
 - The bottom bar adds up every valid line; click it (or any result) to copy
   the number, without thousand separators.
   底部自动合计所有有效行；点击合计或任何结果即可复制数值（不含逗号）。
+- Uppercase amounts on demand, the display stays numeric: hover a result (or
+  the total) to preview the Chinese uppercase amount (`人民币大写`:
+  壹拾伍元整, 叁拾伍元零肆分) in the tooltip, click to copy the number,
+  right-click (or the `大写` chip that appears on hover) to copy the words —
+  ready for an expense form. The `大写` button copies the total's words.
+  Values rounded to 分 show `≈`; 10^16 and up have no words.
+  大写按需取用，显示始终是数字：悬停结果或合计可在提示中预览人民币大写；
+  点击复制数字，右键或悬停出现的「大写」复制大写，可直接贴进报销单；
+  点「大写」按钮复制合计的大写。四舍五入到分的标 `≈`；
+  10^16 及以上无大写。
 - `Clear` empties the paper, `Undo` (shown for a few seconds) brings it back.
   Trailing blank lines are folded to one when the paper is saved.
   「清空」可一键清稿，随后几秒内可「撤销」。保存时尾部空行自动收敛为一行。
@@ -39,3 +49,22 @@ while you type, with a running total and click-to-copy. Fully offline.
   locally for a fast start.
   完全离线，不联网，隐藏时不运行。每行内容保存在页面自己的本地存储里，
   按栅栏分开；PecoFence 可能缓存上一次的画面以加快启动。
+
+## Changelog 更新记录
+
+- **1.2.1** — Uppercase amounts on demand: hover a result or the total to
+  preview the Chinese uppercase amount; click copies the number, right-click
+  (or the `大写` chip at the row's end) copies the words; the `大写` button
+  copies the total's words. The display stays numeric. Values rounded to 分
+  show `≈`; 10^16 and up have no words.
+  按需取用人民币大写：悬停结果或合计预览大写；点击复制数字，
+  右键或行尾「大写」复制该行大写，底部「大写」按钮复制合计大写；
+  显示保持数字，四舍五入到分的标 `≈`，10^16 及以上无大写。
+- **1.0.1** — Backspace stays inside its line instead of deleting the row
+  above; trailing blank lines fold to one when the paper is saved.
+  退格只影响本行，不再递归删除；保存时尾部空行自动收敛为一行。
+- **1.0.0** — First release: line-by-line live results while you type, a
+  running total, click-to-copy, full-width symbols and thousand separators,
+  offline per-fence storage.
+  首版：逐行实时计算、底部自动合计、点击复制、全角符号与千分位支持、
+  按栅栏离线保存。

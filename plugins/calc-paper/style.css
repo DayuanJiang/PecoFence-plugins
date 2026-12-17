@@ -138,6 +138,36 @@ body {
 #total:empty { cursor: default; }
 #total.copied { font-weight: 400; }
 
+/* the 「大写」 chip: copy this row's uppercase amount, on hover */
+
+.cnb {
+  flex: none;
+  color: var(--accent);
+  font-size: 10px;
+  cursor: pointer;
+  opacity: 0;
+  user-select: none;
+}
+
+.row:hover .cnb { opacity: 0.9; }
+.cnb:hover { color: var(--ink); }
+
+#upper {
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+#upper:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+
 #undowrap {
   color: var(--dim);
   font-size: 11px;
