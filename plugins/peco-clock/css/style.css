@@ -578,7 +578,8 @@ body[data-bg="none"] .plate {
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
-  opacity: var(--wp-opacity, 1);
+  /* --wp-show 由无壁纸/清空壁纸的淡入淡出控制（0~1），与壁纸自身透明度相乘。 */
+  opacity: calc(var(--wp-opacity, 1) * var(--wp-show, 1));
 }
 /* 交叉淡入层：换图时新图铺在这一层淡入，淡完由 JS 固化为主背景。
    两层共用填充方式与透明度，切换过程不会跳比例、不会露出黑底。 */
@@ -600,10 +601,11 @@ body[data-bg="none"] .plate {
    （材质2 / 壁纸2 / 整体2）临时替换常态透明度，移开恢复。开关关闭或没有壁纸时不生效。
    只有悬停值不同于常态的那一层才参与过渡（data-hoverplate/hoverwp/hoverbg）。
    .plate 带 backdrop-filter，透明度动画需要逐帧重算背景模糊；will-change 让它提前成为
-   合成层，减少长时间闲置后第一次悬浮的首帧卡顿。 */
-body[data-hoveropaque="1"][data-hoverbg="1"] .bg-layer,
-body[data-hoveropaque="1"][data-hoverwp="1"] .wallpaper,
-body[data-hoveropaque="1"][data-hoverplate="1"] .plate {
+   合成层，减少长时间闲置后第一次悬浮的首帧卡顿。
+   data-hoverfade 在关闭悬浮显示后多保留一小段，让关闭时也能平滑回到常态透明度。 */
+body[data-hoverfade="1"][data-hoverbg="1"] .bg-layer,
+body[data-hoverfade="1"][data-hoverwp="1"] .wallpaper,
+body[data-hoverfade="1"][data-hoverplate="1"] .plate {
   transition: opacity var(--hover-ms, 180ms) ease;
   will-change: opacity;
 }
@@ -611,15 +613,22 @@ body[data-hoveropaque="1"][data-hoverbg="1"][data-wallpaper="1"] .stage:hover .b
   opacity: var(--hover-bg-alpha, 1);
 }
 body[data-hoveropaque="1"][data-hoverwp="1"][data-wallpaper="1"] .stage:hover .wallpaper {
-  opacity: var(--hover-wp-opacity, 1);
+  opacity: calc(var(--hover-wp-opacity, 1) * var(--wp-show, 1));
 }
 body[data-hoveropaque="1"][data-hoverplate="1"][data-wallpaper="1"] .stage:hover .plate {
   opacity: var(--hover-plate-opacity, 1);
 }
+/* 无壁纸模式 / 清空壁纸的显示开关：显示层淡入淡出（约 420ms），避免壁纸瞬间消失或出现。
+   选择器排除隐藏/遮挡态，让全局的 transition:none 继续生效。 */
+body:not(.is-hidden):not(.is-occluded).wp-toggling .wallpaper {
+  transition: opacity var(--wp-toggle-ms, 420ms) ease !important;
+  will-change: opacity;
+}
 @media (prefers-reduced-motion: reduce) {
-  body[data-hoveropaque="1"] .bg-layer,
-  body[data-hoveropaque="1"] .wallpaper,
-  body[data-hoveropaque="1"] .plate { transition-duration: 1ms; }
+  body[data-hoverfade="1"] .bg-layer,
+  body[data-hoverfade="1"] .wallpaper,
+  body[data-hoverfade="1"] .plate { transition-duration: 1ms; }
+  body.wp-toggling .wallpaper { transition-duration: 1ms !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .wallpaper::after { transition-duration: 1ms; }
@@ -2714,6 +2723,56 @@ body.is-occluded *::after {
   cursor: pointer;
 }
 #wp-auth-hint:hover { background: rgba(36, 40, 50, 0.96); border-color: rgba(255, 255, 255, 0.55); }
+
+/* 鼠标中键快捷反馈：操作结果 / 长按进度。固定深色胶囊，不随壁纸明暗变色，保证任何底色上都清晰。 */
+.mkey-toast {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 92vw;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(18, 20, 26, 0.92);
+  color: #f5f6f8;
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -6px) scale(0.96);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.mkey-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+.mkey-toast .mkey-text {
+  position: relative;
+  z-index: 1;
+}
+.mkey-toast .mkey-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #8ed6ff, #ffffff);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+.mkey-toast.is-hold .mkey-progress { opacity: 0.95; }
+@media (prefers-reduced-motion: reduce) {
+  .mkey-toast { transition-duration: 1ms; }
+}
 
 /* 色差抖动：整行所有笔画在任一时刻共用同一个颜色，随时间在两档高光色之间连续往返。
    这是「统一变色」，不是从左到右的空间色带；每个点/每个字同一时刻颜色完全相同。 */

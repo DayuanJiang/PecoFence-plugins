@@ -1146,6 +1146,116 @@
   // 视觉上就是完全没有过渡。约一半的切换会撞上这个分支。
   let wpFxTargetSrc = "";
   let wallpaperCurSrc = "";
+  // 壁纸层显示/隐藏（无壁纸模式、清空壁纸）的淡入淡出：
+  // 以前直接 data-wallpaper 0/1 切 display:none/block，观感是「壁纸瞬间消失/出现」。
+  // 现在先通过 --wp-show 过渡 opacity，等淡出结束再真正清 URL 并隐藏。
+  const WP_TOGGLE_MS = 420;
+  let wpWasHidden = false;
+  let wpToggleTimer = null;
+  let wpCleanupTimer = null;
+  let wpShowSeq = 0;
+
+  function cancelWpTimers() {
+    wpShowSeq++;
+    if (wpToggleTimer) {
+      clearTimeout(wpToggleTimer);
+      wpToggleTimer = null;
+    }
+    if (wpCleanupTimer) {
+      clearTimeout(wpCleanupTimer);
+      wpCleanupTimer = null;
+    }
+  }
+
+  function finishWpCleanup(seq) {
+    if (seq !== wpShowSeq) return;
+    const body = document.body;
+    body.classList.remove("wp-toggling");
+    body.style.removeProperty("--wp-show");
+  }
+
+  // 从显示状态淡出：先保留 URL 与 display，等 opacity 到 0 后再收尾清空。
+  function hideWallpaperLayer(clearUrl) {
+    const body = document.body;
+    if (wpToggleTimer) return; // 淡出已在进行，不重置计时
+    if (wallpaperFadeTimer) {
+      clearTimeout(wallpaperFadeTimer);
+      wallpaperFadeTimer = null;
+    }
+    finishWallpaperFx();
+    wpWasHidden = true;
+    const displayed = body.dataset.wallpaper === "1";
+    const showVal = body.style.getPropertyValue("--wp-show").trim();
+    if (!displayed || showVal === "0") {
+      cancelWpTimers();
+      stage.style.removeProperty("--wallpaper-url");
+      stage.style.removeProperty("--wallpaper-next-url");
+      wallpaper.classList.remove("crossfade");
+      wallpaperCurSrc = "";
+      body.dataset.wallpaper = "0";
+      body.classList.remove("wp-toggling");
+      body.style.removeProperty("--wp-show");
+      if (clearUrl && cfg && cfg.noWallpaper) {
+        wallpaperUrlPath = "";
+        wallpaperUrl = "";
+      }
+      return;
+    }
+    cancelWpTimers();
+    const seq = wpShowSeq;
+    body.classList.add("wp-toggling");
+    body.style.setProperty("--wp-show", "1");
+    void wallpaper.offsetWidth;
+    body.style.setProperty("--wp-show", "0");
+    wpToggleTimer = setTimeout(() => {
+      wpToggleTimer = null;
+      if (seq !== wpShowSeq) return;
+      stage.style.removeProperty("--wallpaper-url");
+      stage.style.removeProperty("--wallpaper-next-url");
+      wallpaper.classList.remove("crossfade");
+      wallpaperCurSrc = "";
+      body.dataset.wallpaper = "0";
+      body.classList.remove("wp-toggling");
+      body.style.removeProperty("--wp-show");
+      if (clearUrl && cfg && cfg.noWallpaper) {
+        wallpaperUrlPath = "";
+        wallpaperUrl = "";
+      }
+    }, WP_TOGGLE_MS + 60);
+  }
+
+  // 从隐藏/淡出状态切回显示：恢复层显示并淡入。
+  // 注意：显示中重复调用（applyLook 重入等）不能打断正在进行的淡入。
+  function showWallpaperLayer() {
+    const body = document.body;
+    const withFade = wpWasHidden;
+    wpWasHidden = false;
+    if (!withFade) {
+      body.dataset.wallpaper = "1";
+      return;
+    }
+    const fadingOut = wpToggleTimer !== null;
+    cancelWpTimers();
+    const seq = wpShowSeq;
+    body.dataset.wallpaper = "1";
+    if (fadingOut) {
+      // 淡出中途切回：保留当前中间值直接反向淡入。
+      body.classList.add("wp-toggling");
+      body.style.setProperty("--wp-show", "1");
+    } else {
+      // 已完全隐藏：先以 0 显示并强制一次样式落地，再开启过渡走到 1。
+      body.classList.remove("wp-toggling");
+      body.style.setProperty("--wp-show", "0");
+      void wallpaper.offsetWidth;
+      body.classList.add("wp-toggling");
+      body.style.setProperty("--wp-show", "1");
+    }
+    wpCleanupTimer = setTimeout(() => {
+      wpCleanupTimer = null;
+      finishWpCleanup(seq);
+    }, WP_TOGGLE_MS + 80);
+  }
+
   function fxCurrentSpec() {
     const store = typeof window !== "undefined" ? window.PecoStore : null;
     const raw = cfg && cfg.look ? cfg.look.wallpaperFx : "";
@@ -1284,12 +1394,8 @@
         clearTimeout(wallpaperFadeTimer);
         wallpaperFadeTimer = null;
       }
-      finishWallpaperFx();
-      wallpaperCurSrc = "";
-      stage.style.removeProperty("--wallpaper-url");
-      stage.style.removeProperty("--wallpaper-next-url");
-      wallpaper.classList.remove("crossfade");
-      body.dataset.wallpaper = "0";
+      // 先淡出，过渡结束后再清 URL 与 data-wallpaper。
+      hideWallpaperLayer(true);
       return;
     }
     const next = `url("${src}")`;
@@ -1321,7 +1427,7 @@
         playWallpaperFx(wallpaperCurSrc, src, fxCurrentSpec());
       }
     }
-    body.dataset.wallpaper = "1";
+    showWallpaperLayer();
     // 取色探针：onload / onerror / 超时三路必须落到同一个收尾函数上。
     // 旧版只有 onload —— 图片加载失败（或 WebView 既不 load 也不 error）时
     // wpLuminance / wpHsl 永远停在上一张图的旧值，effectiveTheme() 再也不会重新评估，
@@ -1757,13 +1863,99 @@
     await applyWallpaper();
   }
 
+  // —— 中键/右键快捷操作的屏幕提示（toast）——
+  // 插件没有窗口外的系统通知，操作后给一条 1.5 秒的胶囊提示，让状态切换可见。
+  let mkeyToastEl = null;
+  let mkeyToastText = null;
+  let mkeyToastBar = null;
+  let mkeyToastTimer = null;
+  let mkeyHoldShowTimer = null;
+
+  function ensureMkeyToast() {
+    if (mkeyToastEl) return;
+    const el = document.createElement("div");
+    el.id = "mkey-toast";
+    el.className = "mkey-toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    const bar = document.createElement("i");
+    bar.className = "mkey-progress";
+    bar.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "mkey-text";
+    el.appendChild(bar);
+    el.appendChild(text);
+    (document.body || document.documentElement).appendChild(el);
+    mkeyToastEl = el;
+    mkeyToastText = text;
+    mkeyToastBar = bar;
+  }
+
+  function showMkeyToastMessage(text, hold) {
+    ensureMkeyToast();
+    if (mkeyToastTimer) {
+      clearTimeout(mkeyToastTimer);
+      mkeyToastTimer = null;
+    }
+    if (mkeyHoldShowTimer) {
+      clearTimeout(mkeyHoldShowTimer);
+      mkeyHoldShowTimer = null;
+    }
+    mkeyToastEl.classList.remove("show", "is-hold");
+    mkeyToastBar.style.transition = "none";
+    mkeyToastBar.style.transform = "scaleX(0)";
+    mkeyToastText.textContent = text;
+    // 强制一次样式计算，让重复提示也能重新播放入场动画。
+    void mkeyToastEl.offsetWidth;
+    mkeyToastEl.classList.add("show");
+    if (hold) {
+      mkeyToastEl.classList.add("is-hold");
+      mkeyToastBar.style.transition = "transform " + Math.max(80, MIDDLE_HOLD_MS - 160) + "ms linear";
+      mkeyToastBar.style.transform = "scaleX(1)";
+      return;
+    }
+    mkeyToastTimer = setTimeout(() => {
+      mkeyToastTimer = null;
+      mkeyToastEl.classList.remove("show");
+    }, 1600);
+  }
+
+  function hideMkeyHold() {
+    if (mkeyHoldShowTimer) {
+      clearTimeout(mkeyHoldShowTimer);
+      mkeyHoldShowTimer = null;
+    }
+    if (!mkeyToastEl || !mkeyToastEl.classList.contains("is-hold")) return;
+    mkeyToastEl.classList.remove("show", "is-hold");
+    mkeyToastBar.style.transition = "none";
+    mkeyToastBar.style.transform = "scaleX(0)";
+  }
+
+  function showShortcutResult(kind, on) {
+    const zh = activeLang() === "zh";
+    let text;
+    if (kind === "noWallpaper") {
+      text = zh ? (on ? "无壁纸模式 · 已开启" : "无壁纸模式 · 已关闭")
+        : (on ? "Wallpaper · Hidden" : "Wallpaper · Shown");
+    } else if (kind === "hover") {
+      text = zh ? (on ? "悬浮显示 · 已开启" : "悬浮显示 · 已关闭")
+        : (on ? "Hover display · On" : "Hover display · Off");
+    } else {
+      text = zh ? (on ? "自动轮播 · 已继续" : "自动轮播 · 已暂停")
+        : (on ? "Slideshow · Resumed" : "Slideshow · Paused");
+    }
+    showMkeyToastMessage(text, false);
+  }
+
   // 右键「暂停 / 继续自动轮播」：只翻转标志并重排定时器，不动壁纸本身。
   function toggleAutoRotate() {
     if (!cfg) return;
-    set("autoRotatePaused", get("autoRotatePaused") !== true);
+    const paused = get("autoRotatePaused") !== true;
+    set("autoRotatePaused", paused);
     save();
     syncRotateTimer();
     notifyWallpaper();
+    showShortcutResult("rotate", !paused);
   }
 
   // 右键「无壁纸模式」：在「壁纸模式 ↔ 无壁纸模式」间快速切换。
@@ -1772,21 +1964,38 @@
   async function toggleNoWallpaper() {
     if (!cfg) return;
     cfg.noWallpaper = cfg.noWallpaper !== true;
-    if (cfg.noWallpaper) {
-      finishWallpaperFx();
-      // 清掉已解析的 URL：长时间隐藏后宿主可能已回收该地址，切回时重新解析更稳。
-      wallpaperUrlPath = "";
-      wallpaperUrl = "";
-    }
+    // 已经解析好的 URL / 路径先保留：淡出用当前 DOM 图完成，淡出结束后再按 noWallpaper 状态释放；
+    // 淡出途中切回也能立即复用，不必重新向宿主解析。
+    if (cfg.noWallpaper) finishWallpaperFx();
     save();
+    showShortcutResult("noWallpaper", cfg.noWallpaper);
     await applyWallpaper();
   }
 
   // 「悬浮显示」：把开关写到 body.dataset.hoveropaque，悬停时的三组透明度由 CSS 变量
   // （--hover-plate-opacity / --hover-wp-opacity / --hover-bg-alpha）决定，不改动常态设置。
+  let hoverFadeTimer = null;
   function syncHoverOpaque() {
+    const body = document.body;
     const on = cfg && cfg.hoverOpaque === true;
-    document.body.dataset.hoveropaque = on ? "1" : "0";
+    body.dataset.hoveropaque = on ? "1" : "0";
+    if (on) {
+      if (hoverFadeTimer) {
+        clearTimeout(hoverFadeTimer);
+        hoverFadeTimer = null;
+      }
+      // 开启（以及悬停期间）保持过渡能力。
+      body.dataset.hoverfade = "1";
+      return;
+    }
+    if (body.dataset.hoverfade !== "1" || hoverFadeTimer) return;
+    // 关闭后延迟移除过渡能力：让悬停透明度平滑回到常态，再撤掉 will-change 合成层。
+    const ms = Math.max(0, Math.min(2000, Math.round(Number(cfg && cfg.hoverMs) || 0)));
+    hoverFadeTimer = setTimeout(() => {
+      hoverFadeTimer = null;
+      if (cfg && cfg.hoverOpaque === true) return;
+      document.body.dataset.hoverfade = "0";
+    }, ms + 100);
   }
 
   // 右键「悬浮显示」：开启后指针停在栅栏上时按悬停三值显示，移开恢复常态三值。
@@ -1796,6 +2005,7 @@
     save();
     syncHoverOpaque();
     notifyWallpaper();
+    showShortcutResult("hover", cfg.hoverOpaque);
   }
 
   // 右键「壁纸来源」：index=-1 用全部来源；>=0 只用 cfg.wallpaper 里的第 N 条。
@@ -3061,6 +3271,7 @@
   // 单击动作延迟 320ms 再执行：窗口内再次按下并抬起则改判为双击，避免先切一次无壁纸。
   // 宿主会把 WM_MBUTTONDOWN/UP 转给网页层并捕获鼠标，因此在 window 上收 pointerup；
   // 同时阻止中键默认的自动滚动（auxclick / mousedown）。
+  // 反馈：按住 160ms 后显示长按进度条（短按不闪），每次操作执行后显示结果胶囊提示。
   function bindMiddleShortcuts() {
     let pointerId = null;
     let downAt = 0;
@@ -3072,9 +3283,17 @@
       if (singleTimer) clearTimeout(singleTimer);
       singleTimer = null;
     };
+    const clearHoldShow = () => {
+      if (mkeyHoldShowTimer) {
+        clearTimeout(mkeyHoldShowTimer);
+        mkeyHoldShowTimer = null;
+      }
+    };
     const cancel = () => {
       if (timer) clearTimeout(timer);
       timer = null;
+      clearHoldShow();
+      hideMkeyHold();
       pointerId = null;
       downAt = 0;
       longFired = false;
@@ -3084,13 +3303,22 @@
       if (e.cancelable) e.preventDefault();
       if (pointerId !== null) cancel();
       // 上一次短按的单击动作还没执行：这次若是短按就是双击。
+      // 第二次按下立即清除待执行的单击计时器，避免按住超过 320ms 时误触发「切无壁纸」。
       doubleCandidate = singleTimer !== null;
+      if (doubleCandidate) clearSingle();
       pointerId = e.pointerId;
       downAt = performance.now();
       longFired = false;
+      clearHoldShow();
+      mkeyHoldShowTimer = setTimeout(() => {
+        mkeyHoldShowTimer = null;
+        if (pointerId === null || longFired) return;
+        showMkeyToastMessage(activeLang() === "zh" ? "长按 · 悬浮显示" : "Hold · Hover display", true);
+      }, 160);
       timer = setTimeout(() => {
         timer = null;
         if (pointerId === null) return;
+        clearHoldShow();
         longFired = true;
         doubleCandidate = false;
         toggleHoverOpaque();
@@ -3105,8 +3333,7 @@
       cancel();
       doubleCandidate = false;
       if (wasLong || held >= MIDDLE_HOLD_MS) return;
-      if (dbl && singleTimer) {
-        clearSingle();
+      if (dbl) {
         toggleAutoRotate();
         return;
       }
