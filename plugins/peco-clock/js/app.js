@@ -46,6 +46,10 @@
   // 翻页钟（flipTo）与流体形变（morphTo）自带结构级跳字动画，
   // 「跟随样式」时不再叠加外层 slot-auto；其余样式统一由 slot-auto 驱动，避免覆盖内层色彩动效。
   const STYLE_OWN_ANIM = ["flip", "morph"];
+  // 鼠标中键：单击切无壁纸模式，长按切悬浮显示，双击切暂停/继续自动轮播。
+  // 长按阈值 600ms，避免误触；双击窗口 320ms，单击延迟这么久再执行以区分双击。
+  const MIDDLE_HOLD_MS = 600;
+  const MIDDLE_DOUBLE_MS = 320;
   const pad2 = (n) => (n < 10 ? "0" + n : String(n));
   const pf = window.pf;
 
@@ -3053,13 +3057,91 @@
     window.addEventListener("blur", release);
   }
 
+  // 中键快捷：单击（<600ms）切无壁纸模式，长按（≥600ms）切悬浮显示，双击切暂停/继续轮播。
+  // 单击动作延迟 320ms 再执行：窗口内再次按下并抬起则改判为双击，避免先切一次无壁纸。
+  // 宿主会把 WM_MBUTTONDOWN/UP 转给网页层并捕获鼠标，因此在 window 上收 pointerup；
+  // 同时阻止中键默认的自动滚动（auxclick / mousedown）。
+  function bindMiddleShortcuts() {
+    let pointerId = null;
+    let downAt = 0;
+    let timer = null;
+    let longFired = false;
+    let singleTimer = null;
+    let doubleCandidate = false;
+    const clearSingle = () => {
+      if (singleTimer) clearTimeout(singleTimer);
+      singleTimer = null;
+    };
+    const cancel = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      pointerId = null;
+      downAt = 0;
+      longFired = false;
+    };
+    stage.addEventListener("pointerdown", (e) => {
+      if (!e || e.button !== 1) return;
+      if (e.cancelable) e.preventDefault();
+      if (pointerId !== null) cancel();
+      // 上一次短按的单击动作还没执行：这次若是短按就是双击。
+      doubleCandidate = singleTimer !== null;
+      pointerId = e.pointerId;
+      downAt = performance.now();
+      longFired = false;
+      timer = setTimeout(() => {
+        timer = null;
+        if (pointerId === null) return;
+        longFired = true;
+        doubleCandidate = false;
+        toggleHoverOpaque();
+      }, MIDDLE_HOLD_MS);
+    });
+    const finish = (e) => {
+      if (!e || e.button !== 1 || e.pointerId !== pointerId) return;
+      if (e.cancelable) e.preventDefault();
+      const held = performance.now() - downAt;
+      const wasLong = longFired;
+      const dbl = doubleCandidate;
+      cancel();
+      doubleCandidate = false;
+      if (wasLong || held >= MIDDLE_HOLD_MS) return;
+      if (dbl && singleTimer) {
+        clearSingle();
+        toggleAutoRotate();
+        return;
+      }
+      if (singleTimer) clearSingle();
+      singleTimer = setTimeout(() => {
+        singleTimer = null;
+        doubleCandidate = false;
+        toggleNoWallpaper();
+      }, MIDDLE_DOUBLE_MS);
+    };
+    window.addEventListener("pointerup", finish, true);
+    window.addEventListener("pointercancel", (e) => {
+      if (e && e.pointerId === pointerId) {
+        cancel();
+        doubleCandidate = false;
+      }
+    }, true);
+    window.addEventListener("blur", cancel);
+    stage.addEventListener("mousedown", (e) => {
+      if (e && e.button === 1 && e.cancelable) e.preventDefault();
+    });
+    stage.addEventListener("auxclick", (e) => {
+      if (e && e.button === 1 && e.cancelable) e.preventDefault();
+    });
+  }
+
   // —— 布局监听（页面内无点击交互，时间固定 24 小时制）——
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
   window.addEventListener("resize", fit);
   bindPressEffect();
+  bindMiddleShortcuts();
 
   // 多图/文件夹模式下支持双击切换下一张壁纸（单张或无壁纸时不触发）。
   document.addEventListener("dblclick", (e) => {
+    if (e && e.button !== 0) return; // 中键双击走暂停轮播，不切壁纸
     if (!cfg || !cfg.wallpaper) return;
     if (cfg.noWallpaper) return; // 无壁纸模式：看不到图，不响应双击切图
     if (!folderImages || folderImages.length < 2) return;
