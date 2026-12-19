@@ -241,7 +241,9 @@
         var src = ctxAudio.createMediaStreamSource(stream);
         var analyser = ctxAudio.createAnalyser();
         analyser.fftSize = 2048;
-        analyser.smoothingTimeConstant = 0.55;
+        analyser.minDecibels = -80;
+        analyser.maxDecibels = -10;
+        analyser.smoothingTimeConstant = 0.62;
         src.connect(analyser);
 
         webAudioCtx = ctxAudio;
@@ -292,12 +294,15 @@
       }
       var avg = cnt > 0 ? sum / cnt : 0;
       if (avg > peakVal) peakVal = avg;
-      webAudioBandOut[b] = avg;
+      // Convert Web Audio dB-scaled 0..255 into balanced linear-like 0..255 matching the WASAPI bridge
+      var normDb = avg / 255;
+      var shaped = Math.pow(normDb, 1.85) * 190;
+      webAudioBandOut[b] = Math.min(255, shaped);
     }
 
-    var active = peakVal > 4;
+    var active = peakVal > 8;
     setBridgeState(active ? "live" : "idle");
-    ingestSpectrum(webAudioBandOut, active);
+    ingestSpectrum(webAudioBandOut, active, true);
     return true;
   }
 
@@ -577,7 +582,7 @@
     }
   }
 
-  function ingestSpectrum(values, active) {
+  function ingestSpectrum(values, active, fromWebAudio) {
     var len = values.length;
     var frameMax = 0;
     var raw = new Float32Array(BANDS);
@@ -585,7 +590,10 @@
     for (var i = 0; i < BANDS; i++) {
       var srcIdx = Math.min(len - 1, Math.floor((i * len) / BANDS));
       var norm = Math.max(0, Math.min(1, values[srcIdx] / 255));
-      var eq = 0.88 + 0.92 * (i / (BANDS - 1));
+      // Web Audio AnalyserNode already has strong dB compression; use gentler tilt to prevent clipping
+      var eq = fromWebAudio
+        ? (0.72 + 0.36 * (i / (BANDS - 1)))
+        : (0.88 + 0.92 * (i / (BANDS - 1)));
       var v = Math.min(1, norm * eq);
       raw[i] = v;
       if (v > frameMax) frameMax = v;
@@ -593,17 +601,21 @@
 
     if (state.sensitivity === "auto") {
       if (active && frameMax > 0.02) {
-        var desired = 0.96 / Math.max(0.14, frameMax);
-        desired = Math.max(0.85, Math.min(3.6, desired));
+        var ceiling = fromWebAudio ? 0.84 : 0.96;
+        var minFloor = fromWebAudio ? 0.28 : 0.14;
+        var maxG = fromWebAudio ? 1.65 : 3.6;
+        var desired = ceiling / Math.max(minFloor, frameMax);
+        desired = Math.max(0.55, Math.min(maxG, desired));
         autoGain = autoGain * 0.88 + desired * 0.12;
       } else {
-        autoGain = autoGain * 0.98 + 1.8 * 0.02;
+        autoGain = autoGain * 0.98 + (fromWebAudio ? 0.95 : 1.8) * 0.02;
       }
     }
 
+    var manualScale = fromWebAudio ? 0.65 : 1.0;
     var gain = state.sensitivity === "auto"
       ? autoGain
-      : (GAIN_MULTIPLIERS[state.sensitivity] || 1.7);
+      : ((GAIN_MULTIPLIERS[state.sensitivity] || 1.7) * manualScale);
 
     for (var b = 0; b < BANDS; b++) {
       var l = b > 0 ? raw[b - 1] : raw[b];
