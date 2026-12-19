@@ -28,13 +28,17 @@ STORE_OWNER = "DayuanJiang"
 PICTURES = ("screenshot.png", "screenshot.zh.png")
 # The first PecoFence that knows interface 3 (API3_RELEASE in PecoFence's plugins.rs).
 API3_RELEASE = "0.5.1"
+# The first PecoFence that has pf.folder.url and the `streams` and `mediakeys` permissions (a web
+# page plays the files of a picked folder and internet radios, and takes the media keys); the
+# interface stays 3.
+MEDIA_RELEASE = "0.5.6"
 LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"}
 TOP_KEYS = {"id", "version", "api", "layer", "name", "description", "author", "minPecoFence",
             "permissions", "settings"}
 # Interface 2: a manifest using any of these says api 2 (PecoFence's API2_FIELDS).
 API2 = ["commands", "drop", "launch", "media", "apps", "local"]
 # Interface 3: true or false each (PecoFence's API3_FIELDS).
-API3 = ["screen", "pointer", "focus", "camera", "microphone", "location", "webrtc"]
+API3 = ["screen", "pointer", "focus", "camera", "microphone", "location", "webrtc", "streams", "mediakeys"]
 PERM_KEYS = {"network", "links", "clipboard", "background", "system", "folders", "notify", *API2, *API3}
 MEDIA = ["none", "read", "control"]
 DROPS = {"files", "text", "links"}
@@ -144,7 +148,10 @@ USES = [
     ("webrtc", r"\b(webkit)?RTC(PeerConnection|DataChannel)\b", "WebRTC"),
     ("notify", r"\bnew\s+Notification\s*\(|\bNotification\.requestPermission\b", "the web page's Notification"),
     ("folderany", r"\bpf\.folder\.writeBytes\s*\(", "pf.folder.writeBytes"),
+    ("mediakeys", r"\bpf\.mediakeys\s*\(|\bpf\.on\(\s*['\"`]mediakey['\"`]", "pf.mediakeys or the mediakey event"),
 ]
+# What only PecoFence MEDIA_RELEASE and later has: the plugin then says that version in minPecoFence.
+NEWER_CALLS = [(r"\bpf\.folder\.(url|pickFile)\s*\(", "pf.folder.url or pf.folder.pickFile"), (r"\bpf\.mediakeys\s*\(", "pf.mediakeys")]
 URL = re.compile(r"(?i)\b(?:https?|wss?)://([^\s/\"'`<>()\\?#]+)")
 BUILT_URL = re.compile(r"(?i)['\"`](?:https?|wss?)://['\"`]?\s*\+|`(?:https?|wss?)://\$\{")
 
@@ -152,6 +159,8 @@ failures = 0
 # What the plugin uses that only interface 3 has: it then says api 3 and minPecoFence 0.5.1 or
 # later (checked at the end, in main).
 needs3 = []
+# The wildcard hosts of network (*.archive.org): PecoFence MEDIA_RELEASE and later (checked in main).
+wildcards = []
 
 
 def libraries():
@@ -382,6 +391,18 @@ def local_class(host):
     return "lan" if "." not in host or host.endswith((".local", ".lan", ".internal", ".home.arpa")) else None
 
 
+def wildcard_host(h):
+    """PecoFence's valid_wildcard_host: `*.` and an internet name of two parts or more."""
+    return h.startswith("*.") and bool(HOST.fullmatch(h[2:])) and not local_class(h[2:])
+
+
+def host_is(declared, host):
+    """PecoFence's network_host_is: the declared name or address is `host`, or `*.domain` has it under its domain."""
+    if declared.startswith("*."):
+        return host.endswith(declared[1:]) and len(host) > len(declared) - 1
+    return declared == host
+
+
 def check_hosts(hosts, field):
     if not isinstance(hosts, list) or not all(isinstance(h, str) for h in hosts):
         fail(f"permissions.{field} is a list of host names")
@@ -389,11 +410,14 @@ def check_hosts(hosts, field):
     for h in hosts:
         if HOST.fullmatch(h):
             continue
-        if field == "network" and (canonical_ip(h) or DOTLESS.fullmatch(h)):
+        if field == "network" and wildcard_host(h):
+            needs3.append(f"the wildcard host {h}")
+            wildcards.append(h)
+        elif field == "network" and (canonical_ip(h) or DOTLESS.fullmatch(h)):
             needs3.append(f"the host {h} (an IP address or a name without a dot)")
         elif field == "network":
             fail(f"permissions.network: '{h}' is not a host name in lower case, an IP address as PecoFence writes it "
-                 "(192.168.1.20, [fd00::1]) or a name without a dot")
+                 "(192.168.1.20, [fd00::1]), a name without a dot or a name under a domain (*.example.com)")
         else:
             fail(f"permissions.{field}: '{h}' is not a host name in lower case with a dot")
     if len(hosts) > 20 or len(set(hosts)) != len(hosts):
@@ -645,7 +669,7 @@ def check_code(files, p, layer):
             "launch": p.get("launch") is True, "media": p.get("media") in ("read", "control"),
             "control": p.get("media") == "control", "apps": bool(p.get("apps")), "drop": bool(p.get("drop")),
             "dropfiles": "files" in (p.get("drop") or []),
-            **{k: p.get(k) is True for k in ("pointer", "focus", "screen", "location", "webrtc")},
+            **{k: p.get(k) is True for k in ("pointer", "focus", "screen", "location", "webrtc", "mediakeys")},
             "media_devices": p.get("camera") is True or p.get("microphone") is True, "folderany": folders(p) == 3}
     used, seen, known = set(), set(), libraries()
     for rel, data in files.items():
@@ -713,7 +737,7 @@ def check_code(files, p, layer):
                     fail(f"{rel}:{line} names port {port} of this computer ({host}), which permissions.local.loopback does not declare")
                 continue
             seen.add(host)
-            if host not in network | links:
+            if not any(host_is(d, host) for d in network) and host not in links:
                 line = text.count("\n", 0, mt.start()) + 1
                 lan = re.fullmatch(r"[\d.]+|.+\.local", host) and "; a device of the local network is the address the user types in a device setting"
                 fail(f"{rel}:{line} names the host {host}, which neither permissions.network nor permissions.links declares{lan or ''}")
@@ -724,7 +748,7 @@ def check_code(files, p, layer):
         if have[need] and need not in used and not (need == "write" and clip == "readwrite"):
             if not (need == "network" and layer == "web"):
                 warn(f"plugin.json declares {label}, but the code never uses it: leave it out")
-    for h in sorted((network | links) - seen):
+    for h in sorted(h for h in network | links if not any(host_is(h, s) for s in seen if isinstance(s, str))):
         warn(f"permissions declare {h}, but no address in the code names it")
     for c, port in sorted(ports - seen):
         if c == "loopback":
@@ -810,6 +834,19 @@ def main():
     check_code(files, p, layer)
     if failures == before:
         print("PASS: code rules")
+    # pf.folder.url and `streams` (a web page): PecoFence 0.5.6 or later.
+    newer = [what for pattern, what in NEWER_CALLS
+             if any(re.search(pattern, d.decode("utf-8-sig", errors="replace")) for r, d in files.items()
+                    if pathlib.PurePosixPath(r).suffix.lower() in CODE_EXT)]
+    if wildcards:
+        newer.append("the wildcard host " + ", ".join(wildcards))
+    for field in ("streams", "mediakeys"):
+        if p.get(field) is True:
+            newer.append(f"permissions.{field}")
+            if layer != "web":
+                fail(f"permissions.{field} is for a web page, not for a light plugin's main.js")
+    if newer and version_ok(m.get("minPecoFence")) and version(m["minPecoFence"]) < version(MEDIA_RELEASE):
+        fail(f"{', '.join(newer)} need minPecoFence {MEDIA_RELEASE} or later (the first PecoFence that has it)")
     # Interface 3: what PecoFence 0.5.0 drops or blocks needs api 3 and minPecoFence 0.5.1 or later.
     if needs3 and m.get("api") != 3:
         fail(f"{'; '.join(dict.fromkeys(needs3))}: need api 3")

@@ -70,6 +70,14 @@ check("screen with api 3", with_(3, "0.5.1", screen=True), "PASS")
 check("a new field is true or false", with_(3, "0.5.1", pointer="yes"), "permissions.pointer is true or false")
 check("an IP host needs api 3", with_(2, network=["192.168.1.20"]), "need api 3", readme="Sends to 192.168.1.20.")
 check("a dotless host with api 3", with_(3, "0.5.1", network=["nas"]), "PASS", readme="Sends to nas.")
+# Interface 3, PecoFence 0.5.6: a wildcard host (every name under a domain).
+check("a wildcard host needs api 3", with_(2, network=["*.archive.org"]), "need api 3", readme="Sends to *.archive.org.")
+check("a wildcard host needs minPecoFence 0.5.6", with_(3, "0.5.1", network=["*.archive.org"]), "minPecoFence 0.5.6",
+      readme="Sends to *.archive.org.")
+check("a wildcard host with 0.5.6", with_(3, "0.5.6", network=["*.archive.org"]), "PASS", readme="Sends to *.archive.org.")
+for bad in ("*.org", "*archive.org", "*.*.org", "a.*.archive.org", "*.nas", "*.foo.local", "*.Archive.org", "*."):
+    check(f"{bad} is no wildcard host", with_(3, "0.5.6", network=[bad]), "not a host name", readme=f"Sends to {bad}.")
+check("a wildcard host in links is no host", with_(3, "0.5.6", links=["*.archive.org"]), "not a host name in lower case with a dot")
 check("a script in system needs api 3", with_(2, system=["C:\\Tools\\backup.cmd"]), "need api 3",
       readme="Starts C:\\Tools\\backup.cmd.")
 check("folders any needs api 3", with_(2, folders="any"), "need api 3")
@@ -89,6 +97,30 @@ check("WebRTC with webrtc", with_(3, "0.5.1", layer="web", webrtc=True), "PASS",
       {"index.html": "<!doctype html><script src='a.js'></script>\n", "a.js": "const c = new RTCPeerConnection();\n"})
 check("WebRTC without it", with_(3, "0.5.1", layer="web"), "WebRTC",
       {"index.html": "<!doctype html><script src='a.js'></script>\n", "a.js": "const c = new RTCPeerConnection();\n"})
+
+# Interface 3, PecoFence 0.5.6: pf.folder.url and `streams` (a web page plays a picked folder and radios).
+page_url = {"index.html": "<!doctype html><script src='a.js'></script>\n",
+            "a.js": "pf.folder.url('C:\\\\Music\\\\a.mp3').then((u) => { document.title = u; }).catch(() => {});\n"}
+check("pf.folder.url needs folders", with_(3, "0.5.6", layer="web"), "pf.folder", page_url)
+check("pf.folder.url needs minPecoFence 0.5.6", with_(3, "0.5.1", layer="web", folders="read"), "minPecoFence 0.5.6", page_url)
+page_pick = {"index.html": "<!doctype html><script src='a.js'></script>\n",
+             "a.js": "pf.folder.pickFile(['m3u', 'pls']).then((p) => { document.title = String(p); }).catch(() => {});\n"}
+check("pf.folder.pickFile needs folders", with_(3, "0.5.6", layer="web"), "pf.folder", page_pick)
+check("pf.folder.pickFile needs minPecoFence 0.5.6", with_(3, "0.5.1", layer="web", folders="read"), "minPecoFence 0.5.6", page_pick)
+check("pf.folder.pickFile with 0.5.6", with_(3, "0.5.6", layer="web", folders="read"), "PASS", page_pick)
+check("pf.folder.url with 0.5.6", with_(3, "0.5.6", layer="web", folders="read"), "PASS", page_url)
+check("streams needs api 3", with_(2, "0.5.6", layer="web", streams=True), "need api 3")
+check("streams needs minPecoFence 0.5.6", with_(3, "0.5.1", layer="web", streams=True), "minPecoFence 0.5.6")
+check("streams is for a web page", with_(3, "0.5.6", streams=True), "for a web page")
+check("streams with a web page", with_(3, "0.5.6", layer="web", streams=True), "PASS", page)
+page_keys = {"index.html": "<!doctype html><script src='a.js'></script>\n",
+             "a.js": "pf.mediakeys(true).catch(() => {}); pf.on('mediakey', (key) => { document.title = key; });\n"}
+check("pf.mediakeys needs the permission", with_(3, "0.5.6", layer="web"), "pf.mediakeys or the mediakey event", page_keys)
+check("pf.mediakeys needs minPecoFence 0.5.6", with_(3, "0.5.1", layer="web", mediakeys=True), "minPecoFence 0.5.6", page_keys)
+check("mediakeys with a web page", with_(3, "0.5.6", layer="web", mediakeys=True), "PASS", page_keys)
+check("mediakeys needs api 3", with_(2, "0.5.6", layer="web", mediakeys=True), "need api 3")
+check("mediakeys is for a web page", with_(3, "0.5.6", mediakeys=True), "for a web page")
+check("streams is true or false", with_(3, "0.5.6", layer="web", streams="yes"), "permissions.streams is true or false", page)
 
 # Parity with PecoFence (review 2026-11-22).
 check("folders any passes the write checks", with_(3, "0.5.1", folders="any"), "PASS",

@@ -24,7 +24,8 @@ How to review:
    `WebSocket` or `EventSource` in a web page, find the entry in `plugin.json` `permissions` that
    allows it. Interface 3 too: `pf.pointer` (`pointer`), `pf.focus` and `pf.caret` (`focus`),
    `getDisplayMedia` (`screen`), `getUserMedia` (`camera`, `microphone`), `geolocation`
-   (`location`), `RTCPeerConnection` (`webrtc`), a page's `Notification` (`notify`),
+   (`location`), `RTCPeerConnection` (`webrtc`), a media element with an address of a server
+   (`streams`), a page's `Notification` (`notify`), `pf.folder.url` (`folders`),
    `pf.folder.writeBytes` (`folders` `any`), a command's `key`. For the screen, the camera, the
    microphone, the position and what the pointer or the focus show, check that the plugin sends
    them nowhere its visible purpose does not need (rule 5.4). Addresses built at run time count: say where they can go. Check that `README.md`
