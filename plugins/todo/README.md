@@ -2,7 +2,8 @@
 
 A to-do list in a fence. Click the top line, type a task and press Enter. Click a task to tick it;
 tasks that are done turn grey and go under the others. Right-click a task and choose *Edit* to
-change its text: the task turns into a text line, click it, type and press Enter. Right-click a
+change its text: the task turns into a text line with the caret in it (PecoFence 0.5.7; on an
+older PecoFence click the line first), type and press Enter. Right-click a
 task to delete it; the fence menu deletes every task that is done. In the fence menu, Plugin settings, you can hide the tasks
 that are done.
 
@@ -29,7 +30,7 @@ corner card and sound).
 ---
 
 栅栏里的待办清单。点最上面一行，输入一件事，按 Enter 添加；点一件事就打勾，做完的变灰、排到后面。
-右键一件事选「编辑」可以改它的文字：这一行变成输入行，点一下，改好后按 Enter。
+右键一件事选「编辑」可以改它的文字：这一行变成输入行，光标已经在里面（PecoFence 0.5.7；更早的版本要先点一下这一行），改好后按 Enter。
 右键一件事也可以删除它，栅栏菜单里可以删除所有已完成的事项；在「插件设置」里可以隐藏已完成的事项。
 
 ## 定时提醒

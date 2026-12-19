@@ -1,6 +1,6 @@
 // To-do: a list of tasks in this fence. The top row takes a new task (Enter adds it); a click on a
 // task ticks it or takes the tick away; tasks that are done go under the others, grey. A task's
-// right-click menu edits its text (the row turns into a text line: click it, type, Enter), sets a
+// right-click menu edits its text (the row turns into a text line with the caret in it: type, Enter), sets a
 // repeating reminder (daily, weekly, monthly or one date, at a time of day) or deletes it; the
 // fence menu deletes every task that is done. The list is this fence's own data file
 // (<fence id>-todo.json), so it goes with the fence and stays on this PC.
@@ -265,7 +265,7 @@ function draw() {
     const tip = lbl ? fill(t.remindTip, lbl) : undefined;
     const menu = [{ id: "edit", title: t.edit }, { id: "remind", title: t.remind }, { id: "delete", title: t.del }];
     return i.n === editing
-      ? { input: { type: "line", id: "e:" + i.n, value: i.text, placeholder: t.editHint } }
+      ? { input: { type: "line", id: "e:" + i.n, value: i.text, placeholder: t.editHint, autofocus: true } }
       : { id: "i:" + i.n, text, tip, todo: i.done, color: i.done ? "gray" : undefined, menu };
   };
   for (const i of open) rows.push(row(i));
@@ -454,7 +454,7 @@ pf.on("change", (e) => {
 pf.on("command", (c) => {
   const item = find(c.row);
   if (c.id === "edit" && item) {
-    // The row becomes a text line with the task's text; a click on it opens the box.
+    // The row becomes a text line with the task's text, which opens at once (autofocus).
     scheduling = 0;
     editing = item.n;
     draw();
