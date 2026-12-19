@@ -221,11 +221,19 @@
 
     var nextCover = (state.media && state.media.cover) ? String(state.media.cover) : "";
     if (!nextCover) {
-      fetchCoverByName("latest");
+      if (!coverReady && !coverFetching) fetchCoverByName("latest");
       return;
     }
     if (nextCover === coverNameLoaded && coverReady) return;
     fetchCoverByName(nextCover);
+  }
+
+  function refreshMedia() {
+    if (typeof window.pf === "undefined" || !window.pf.media || !window.pf.media.current) return;
+    window.pf.media.current().then(
+      function (m) { updateMedia(m); },
+      function () {}
+    );
   }
 
   function loadLocalPrefs() {
@@ -373,7 +381,7 @@
             if (payload.c && payload.c !== coverNameLoaded && !coverFetching) {
               fetchCoverByName(payload.c);
             }
-            schedulePoll(28);
+            schedulePoll(active ? 50 : 250);
             return;
           }
         } catch (e) {}
@@ -904,16 +912,9 @@
     ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
     ctx.fill();
 
-    if (Date.now() - lastCoverRetryMs > 1500) {
+    if (Date.now() - lastCoverRetryMs > 2500) {
       lastCoverRetryMs = Date.now();
-      if (typeof window.pf !== "undefined" && window.pf.media && window.pf.media.current) {
-        window.pf.media.current().then(
-          function (m) { updateMedia(m); },
-          function () {}
-        );
-      } else if (!coverReady && !coverFetching) {
-        fetchCoverByName("latest");
-      }
+      refreshMedia();
     }
 
     if (coverReady && coverBitmap && coverBitmap.width > 0 && coverBitmap.height > 0) {
@@ -1174,7 +1175,13 @@
       rafId = 0;
       return;
     }
-    var dt = lastFrameMs ? Math.min(64, now - lastFrameMs) : 16.667;
+    // Throttle idle breathing animation to ~15 FPS when bridge is offline/idle to save CPU
+    var minInterval = state.bridgeState === "live" ? 0 : 66;
+    if (lastFrameMs && minInterval > 0 && (now - lastFrameMs) < minInterval) {
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+    var dt = lastFrameMs ? Math.min(80, now - lastFrameMs) : 16.667;
     lastFrameMs = now;
 
     stepPhysics(dt);
@@ -1260,16 +1267,11 @@
       resizeCanvas();
       startLoop();
     });
-    window.pf.on("media", function (m) {
-      updateMedia(m);
+    window.pf.on("media", function () {
+      refreshMedia();
     });
 
-    if (window.pf.media && window.pf.media.current) {
-      window.pf.media.current().then(
-        function (m) { updateMedia(m); },
-        function () {}
-      );
-    }
+    refreshMedia();
   }
 
   function boot() {
