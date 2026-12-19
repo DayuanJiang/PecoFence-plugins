@@ -1,7 +1,7 @@
 {
   "id": "audio-visualizer",
-  "version": "1.0.1",
-  "api": 2,
+  "version": "1.1.0",
+  "api": 3,
   "layer": "web",
   "name": {
     "en": "Audio Visualizer",
@@ -9,9 +9,9 @@
     "zh-CN": "音频可视化"
   },
   "description": {
-    "en": "Real-time desktop music visualizer with 10 styles (Lines, Lano, Monstercat, Cube, Wave, Dots, TrapNation with album art, Frost, Ocean, The Dark Triad). Connects to a local loopback audio bridge.",
-    "ru": "Музыкальный визуализатор в реальном времени с 10 стилями (Линии, Lano, Monstercat, Cube, Волна, Точки, TrapNation с обложкой трека, Frost, Ocean, The Dark Triad). Работает через локальный аудио-мост.",
-    "zh-CN": "实时桌面音频可视化插件，内置 10 种风格（线条、Lano、Monstercat、方块、波浪、点阵、带专辑封面的 TrapNation、Frost、Ocean、The Dark Triad），通过本机音频桥接获取系统声音。"
+    "en": "Real-time desktop music visualizer with 10 styles (Lines, Lano, Monstercat, Cube, Wave, Dots, TrapNation with album art, Frost, Ocean, The Dark Triad). Works out of the box via Web Audio (system audio or microphone) or via optional local bridge.",
+    "ru": "Музыкальный визуализатор в реальном времени с 10 стилями (Линии, Lano, Monstercat, Cube, Волна, Точки, TrapNation с обложкой, Frost, Ocean, The Dark Triad). Работает из коробки через захват системного звука или микрофон, либо через локальный мост.",
+    "zh-CN": "实时桌面音频可视化插件，内置 10 种风格（线条、Lano、Monstercat、方块、波浪、点阵、带专辑封面的 TrapNation、Frost、Ocean、The Dark Triad），开箱即用支持系统音频/麦克风捕获，也可配合本机音频桥接。"
   },
   "author": "sxk-sxk",
   "minPecoFence": "0.5.6",
@@ -24,7 +24,10 @@
         }
       ]
     },
-    "media": "read"
+    "links": ["github.com"],
+    "media": "read",
+    "screen": true,
+    "microphone": true
   },
   "settings": [
     {

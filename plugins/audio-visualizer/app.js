@@ -3,6 +3,7 @@
 
   var BRIDGE_URL = "http://127.0.0.1:18765/fft";
   var COVER_BASE_URL = "http://127.0.0.1:18765/cover/";
+  var BRIDGE_REPO_URL = "https://github.com/sxk-sxk/pecofence-audio-visualizer-bridge";
   var BANDS = 32;
 
   var I18N = {
@@ -20,15 +21,19 @@
         triad: "The Dark Triad"
       },
       auto: "Auto",
+      sys: "Sys",
+      mic: "Mic",
       live: "LIVE",
       idle: "Idle",
-      offline: "No bridge",
-      tipLive: "System audio active",
+      offline: "Bridge",
+      tipLive: "Live audio active",
       tipIdle: "Audio bridge connected, waiting for sound",
-      tipOffline: "Run the local audio bridge on port 18765",
+      tipOffline: "Click to open optional bridge repo, or use Sys / Mic",
       tipPrev: "Previous style",
       tipNext: "Next style",
-      tipGain: "Sensitivity"
+      tipGain: "Sensitivity",
+      tipSys: "Capture system audio (enable Share system audio)",
+      tipMic: "Capture microphone / Stereo Mix"
     },
     ru: {
       modes: {
@@ -44,15 +49,19 @@
         triad: "The Dark Triad"
       },
       auto: "Авто",
+      sys: "Звук",
+      mic: "Микр",
       live: "LIVE",
       idle: "Тишина",
-      offline: "Нет моста",
-      tipLive: "Системный звук активен",
+      offline: "Мост",
+      tipLive: "Захват звука активен",
       tipIdle: "Аудио-мост подключён, ожидание музыки",
-      tipOffline: "Запустите локальный аудио-мост на порту 18765",
+      tipOffline: "Нажмите, чтобы скачать мост, или включите Звук / Микр",
       tipPrev: "Предыдущий стиль",
       tipNext: "Следующий стиль",
-      tipGain: "Чувствительность"
+      tipGain: "Чувствительность",
+      tipSys: "Захват системного звука (включите «Поделиться звуком»)",
+      tipMic: "Захват микрофона / Стерео микшера"
     },
     "zh-CN": {
       modes: {
@@ -68,15 +77,19 @@
         triad: "The Dark Triad"
       },
       auto: "自动",
+      sys: "系统",
+      mic: "麦",
       live: "实时",
       idle: "静音",
-      offline: "未连接",
-      tipLive: "系统音频已连接",
+      offline: "桥接",
+      tipLive: "实时音频已连接",
       tipIdle: "音频桥已连接，等待音乐",
-      tipOffline: "请在本机端口 18765 启动音频桥",
+      tipOffline: "点击打开音频桥仓库，或使用 系统 / 麦 直接捕获",
       tipPrev: "上一个风格",
       tipNext: "下一个风格",
-      tipGain: "灵敏度"
+      tipGain: "灵敏度",
+      tipSys: "捕获系统音频（请勾选共享音频）",
+      tipMic: "捕获麦克风 / 立体声混音"
     }
   };
 
@@ -97,6 +110,8 @@
   var btnNext = document.getElementById("btn-next");
   var btnMode = document.getElementById("btn-mode");
   var btnGain = document.getElementById("btn-gain");
+  var btnSys = document.getElementById("btn-sys");
+  var btnMic = document.getElementById("btn-mic");
   var statusBadge = document.getElementById("status-badge");
   var statusLabel = document.getElementById("status-label");
   var trackPill = document.getElementById("track-pill");
@@ -148,6 +163,143 @@
   var pollTimer = 0;
   var pollInFlight = false;
   var offlineFailures = 0;
+
+  // Built-in Web Audio capture ("none" | "sys" | "mic")
+  var webAudioKind = "none";
+  var webAudioCtx = null;
+  var webAudioAnalyser = null;
+  var webAudioStream = null;
+  var webAudioFreqBuf = null;
+  var webAudioBandOut = new Array(BANDS);
+
+  function stopWebAudio() {
+    webAudioKind = "none";
+    if (webAudioStream) {
+      var tracks = webAudioStream.getTracks();
+      for (var i = 0; i < tracks.length; i++) {
+        try { tracks[i].stop(); } catch (e) {}
+      }
+      webAudioStream = null;
+    }
+    if (webAudioCtx) {
+      try { webAudioCtx.close(); } catch (e) {}
+      webAudioCtx = null;
+    }
+    webAudioAnalyser = null;
+    webAudioFreqBuf = null;
+    syncUi();
+  }
+
+  function startWebAudio(kind) {
+    if (webAudioKind === kind) {
+      stopWebAudio();
+      return;
+    }
+    stopWebAudio();
+    if (!navigator.mediaDevices) return;
+
+    var promise;
+    if (kind === "sys") {
+      if (!navigator.mediaDevices.getDisplayMedia) return;
+      promise = navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true
+      });
+    } else {
+      if (!navigator.mediaDevices.getUserMedia) return;
+      promise = navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        },
+        video: false
+      });
+    }
+
+    promise.then(
+      function (stream) {
+        // For system audio capture, immediately stop video tracks so zero screen frames are processed
+        var vTracks = stream.getVideoTracks();
+        for (var vi = 0; vi < vTracks.length; vi++) {
+          try { vTracks[vi].stop(); stream.removeTrack(vTracks[vi]); } catch (e) {}
+        }
+
+        var aTracks = stream.getAudioTracks();
+        if (!aTracks || aTracks.length === 0) {
+          stopWebAudio();
+          return;
+        }
+
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) {
+          stopWebAudio();
+          return;
+        }
+
+        var ctxAudio = new AudioCtx();
+        var src = ctxAudio.createMediaStreamSource(stream);
+        var analyser = ctxAudio.createAnalyser();
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0.55;
+        src.connect(analyser);
+
+        webAudioCtx = ctxAudio;
+        webAudioAnalyser = analyser;
+        webAudioStream = stream;
+        webAudioFreqBuf = new Uint8Array(analyser.frequencyBinCount);
+        webAudioKind = kind;
+
+        aTracks[0].addEventListener("ended", function () {
+          stopWebAudio();
+        });
+
+        setBridgeState("live");
+        syncUi();
+      },
+      function () {
+        stopWebAudio();
+      }
+    );
+  }
+
+  function sampleWebAudio() {
+    if (webAudioKind === "none" || !webAudioAnalyser || !webAudioFreqBuf || !webAudioCtx) {
+      return false;
+    }
+
+    webAudioAnalyser.getByteFrequencyData(webAudioFreqBuf);
+    var sr = webAudioCtx.sampleRate || 48000;
+    var fftSize = webAudioAnalyser.fftSize;
+    var maxBin = webAudioFreqBuf.length - 1;
+    var minFreq = 45;
+    var maxFreq = Math.min(14000, sr * 0.45);
+    var logMin = Math.log(minFreq);
+    var logMax = Math.log(maxFreq);
+    var peakVal = 0;
+
+    for (var b = 0; b < BANDS; b++) {
+      var f0 = Math.exp(logMin + ((logMax - logMin) * b) / BANDS);
+      var f1 = Math.exp(logMin + ((logMax - logMin) * (b + 1)) / BANDS);
+      var bin0 = Math.max(1, Math.floor((f0 * fftSize) / sr));
+      var bin1 = Math.min(maxBin, Math.max(bin0, Math.floor((f1 * fftSize) / sr)));
+
+      var sum = 0;
+      var cnt = 0;
+      for (var k = bin0; k <= bin1; k++) {
+        sum += webAudioFreqBuf[k];
+        cnt++;
+      }
+      var avg = cnt > 0 ? sum / cnt : 0;
+      if (avg > peakVal) peakVal = avg;
+      webAudioBandOut[b] = avg;
+    }
+
+    var active = peakVal > 4;
+    setBridgeState(active ? "live" : "idle");
+    ingestSpectrum(webAudioBandOut, active);
+    return true;
+  }
 
   var coverNameLoaded = "";
   var coverBitmap = null;
@@ -283,6 +435,16 @@
     btnNext.title = t.tipNext;
     btnMode.title = t.tipNext;
     btnGain.title = t.tipGain;
+    btnSys.textContent = t.sys;
+    btnSys.title = t.tipSys;
+    btnMic.textContent = t.mic;
+    btnMic.title = t.tipMic;
+
+    if (webAudioKind === "sys") btnSys.classList.add("active");
+    else btnSys.classList.remove("active");
+
+    if (webAudioKind === "mic") btnMic.classList.add("active");
+    else btnMic.classList.remove("active");
 
     if (state.sensitivity === "auto") {
       btnGain.textContent = t.auto;
@@ -353,6 +515,11 @@
   function pollBridge() {
     pollTimer = 0;
     if (!state.visible) return;
+    if (webAudioKind !== "none") {
+      // Built-in Web Audio capture is active; skip loopback polling until stopped
+      schedulePoll(1000);
+      return;
+    }
     if (pollInFlight) {
       schedulePoll(35);
       return;
@@ -1184,6 +1351,10 @@
     var dt = lastFrameMs ? Math.min(80, now - lastFrameMs) : 16.667;
     lastFrameMs = now;
 
+    if (webAudioKind !== "none") {
+      sampleWebAudio();
+    }
+
     stepPhysics(dt);
     ctx.clearRect(0, 0, state.width, state.height);
 
@@ -1243,6 +1414,20 @@
       saveLocalPrefs();
       syncUi();
     });
+
+    btnSys.addEventListener("click", function () {
+      startWebAudio("sys");
+    });
+
+    btnMic.addEventListener("click", function () {
+      startWebAudio("mic");
+    });
+
+    statusBadge.addEventListener("click", function () {
+      if (state.bridgeState === "offline" && typeof window.pf !== "undefined" && window.pf.open) {
+        window.pf.open(BRIDGE_REPO_URL).catch(function () {});
+      }
+    });
   }
 
   function initPecoFence() {
@@ -1260,10 +1445,16 @@
     window.pf.on("resize", function () { resizeCanvas(); });
     window.pf.on("hide", function () {
       state.visible = false;
+      if (webAudioCtx && webAudioCtx.state === "running") {
+        webAudioCtx.suspend().catch(function () {});
+      }
       stopLoop();
     });
     window.pf.on("show", function () {
       state.visible = true;
+      if (webAudioCtx && webAudioCtx.state === "suspended") {
+        webAudioCtx.resume().catch(function () {});
+      }
       resizeCanvas();
       startLoop();
     });

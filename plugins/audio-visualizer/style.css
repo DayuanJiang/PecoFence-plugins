@@ -206,15 +206,38 @@ body {
   background: rgba(255, 255, 255, 0.22);
 }
 
+.m3-chip-tonal.active {
+  background: var(--m3-active-bg);
+  color: var(--m3-active-fg);
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.24);
+}
+
 .m3-status {
+  appearance: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  cursor: default;
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 0 7px 0 4px;
+  padding: 4px 7px 4px 4px;
+  border-radius: 999px;
   font-size: 10.5px;
   font-weight: 600;
   color: var(--m3-on-surface-muted);
   white-space: nowrap;
+  transition: background-color 180ms var(--m3-ease);
+}
+
+.m3-status.offline {
+  cursor: pointer;
+}
+
+.m3-status.offline:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 
 .status-dot {
