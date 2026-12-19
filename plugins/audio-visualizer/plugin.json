@@ -1,0 +1,89 @@
+{
+  "id": "audio-visualizer",
+  "version": "1.0.0",
+  "api": 2,
+  "layer": "web",
+  "name": {
+    "en": "Audio Visualizer",
+    "ru": "Визуализатор музыки",
+    "zh-CN": "音频可视化"
+  },
+  "description": {
+    "en": "Real-time desktop music visualizer with 10 styles (Lines, Lano, Monstercat, Cube, Wave, Dots, TrapNation with album art, Frost, Ocean, The Dark Triad). Connects to a local loopback audio bridge.",
+    "ru": "Музыкальный визуализатор в реальном времени с 10 стилями (Линии, Lano, Monstercat, Cube, Волна, Точки, TrapNation с обложкой трека, Frost, Ocean, The Dark Triad). Работает через локальный аудио-мост.",
+    "zh-CN": "实时桌面音频可视化插件，内置 10 种风格（线条、Lano、Monstercat、方块、波浪、点阵、带专辑封面的 TrapNation、Frost、Ocean、The Dark Triad），通过本机音频桥接获取系统声音。"
+  },
+  "author": "sxk-sxk",
+  "minPecoFence": "0.5.6",
+  "permissions": {
+    "local": {
+      "loopback": [
+        {
+          "port": 18765,
+          "app": "Audio Visualizer Bridge"
+        }
+      ]
+    },
+    "media": "read"
+  },
+  "settings": [
+    {
+      "key": "mode",
+      "type": "choice",
+      "label": {
+        "en": "Visualizer style",
+        "ru": "Стиль визуализатора",
+        "zh-CN": "可视化风格"
+      },
+      "options": [
+        { "value": "bars", "label": { "en": "Lines", "ru": "Линии", "zh-CN": "线条" } },
+        { "value": "lano", "label": { "en": "Lano", "ru": "Lano", "zh-CN": "Lano" } },
+        { "value": "monstercat", "label": { "en": "Monstercat", "ru": "Monstercat", "zh-CN": "Monstercat" } },
+        { "value": "cube", "label": { "en": "Cube", "ru": "Cube", "zh-CN": "方块" } },
+        { "value": "wave", "label": { "en": "Wave", "ru": "Волна", "zh-CN": "波浪" } },
+        { "value": "matrix", "label": { "en": "Dots", "ru": "Точки", "zh-CN": "点阵" } },
+        { "value": "trapnation", "label": { "en": "TrapNation", "ru": "TrapNation", "zh-CN": "TrapNation" } },
+        { "value": "frost", "label": { "en": "Frost", "ru": "Frost", "zh-CN": "Frost" } },
+        { "value": "ocean", "label": { "en": "Ocean", "ru": "Ocean", "zh-CN": "Ocean" } },
+        { "value": "triad", "label": { "en": "The Dark Triad", "ru": "The Dark Triad", "zh-CN": "The Dark Triad" } }
+      ],
+      "default": "bars"
+    },
+    {
+      "key": "sensitivity",
+      "type": "choice",
+      "label": {
+        "en": "Sensitivity",
+        "ru": "Чувствительность",
+        "zh-CN": "灵敏度"
+      },
+      "options": [
+        { "value": "auto", "label": { "en": "Auto", "ru": "Авто", "zh-CN": "自动" } },
+        { "value": "low", "label": { "en": "Calm (x1.0)", "ru": "Спокойная (x1.0)", "zh-CN": "柔和 (x1.0)" } },
+        { "value": "medium", "label": { "en": "Balanced (x1.7)", "ru": "Сбалансированная (x1.7)", "zh-CN": "均衡 (x1.7)" } },
+        { "value": "high", "label": { "en": "Boosted (x2.6)", "ru": "Высокая (x2.6)", "zh-CN": "高敏 (x2.6)" } }
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "glow",
+      "type": "switch",
+      "label": {
+        "en": "Soft glow",
+        "ru": "Мягкое свечение",
+        "zh-CN": "柔和发光"
+      },
+      "default": true
+    },
+    {
+      "key": "showTrack",
+      "type": "switch",
+      "label": {
+        "en": "Show playing track pill",
+        "ru": "Показывать текущий трек",
+        "zh-CN": "显示正在播放的曲目"
+      },
+      "default": false
+    }
+  ]
+}

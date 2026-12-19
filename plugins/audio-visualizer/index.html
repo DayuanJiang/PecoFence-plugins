@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio Visualizer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage" class="stage">
+    <canvas id="viz" class="viz-canvas"></canvas>
+
+    <div id="track-pill" class="m3-pill track-pill hidden" aria-live="polite">
+      <span class="pulse-dot"></span>
+      <span id="track-text" class="track-text"></span>
+    </div>
+
+    <div id="dock" class="m3-dock" role="toolbar" aria-label="Visualizer controls">
+      <div class="m3-switcher" role="group" aria-label="Style">
+        <button type="button" id="btn-prev" class="m3-icon-btn" title="Previous style">&#8249;</button>
+        <button type="button" id="btn-mode" class="m3-mode-label" title="Next style">Lines</button>
+        <button type="button" id="btn-next" class="m3-icon-btn" title="Next style">&#8250;</button>
+      </div>
+      <button type="button" id="btn-gain" class="m3-chip m3-chip-tonal" title="Sensitivity">Auto</button>
+      <span id="status-badge" class="m3-status" title="Audio bridge status">
+        <span class="status-dot"></span>
+        <span id="status-label">Bridge</span>
+      </span>
+    </div>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>
