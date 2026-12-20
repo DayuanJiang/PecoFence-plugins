@@ -411,7 +411,7 @@
   }
 
   function effectiveTheme() {
-    if (!cfg || !cfg.wallpaper || cfg.noWallpaper || wpLuminance === null) return hostTheme;
+    if (!cfg || !cfg.wallpaper || cfg.noWallpaper) return hostTheme;
     const L = cfg.look || {};
     const overallPct = Math.max(0, Math.min(100, Math.round(Number(L.widgetAlpha === undefined ? 100 : L.widgetAlpha) || 0)));
     const wallpaperPct = Math.max(0, Math.min(100, Math.round(Number(L.wallpaperAlpha === undefined ? 100 : L.wallpaperAlpha) || 0)));
@@ -421,7 +421,12 @@
     // 插件自己的壁纸与 blend 底板，跟着宿主翻就会出现亮底暗字的白雾，悬浮又翻回去。
     // 壁纸完全不可见时才回退到宿主主题（无壁纸模式 / 壁纸透明度 0）。
     if (wpAlpha <= 0.02) return hostTheme;
-    return wpLuminance > 0.58 ? "light" : "dark";
+    // 取色失败也保持自身壁纸的判定：用上次成功值，从未成功过就冻结在当前判定上。
+    // 只有真正没有壁纸时上面才回退宿主，绝不让宿主的 theme 在采样空窗期翻白底板。
+    const lum = wpLuminance !== null ? wpLuminance : lastWpLuminance;
+    const eff = lum !== null ? (lum > 0.58 ? "light" : "dark") : (lastWpTheme || "dark");
+    lastWpTheme = eff;
+    return eff;
   }
 
   function targetFg() {
@@ -846,6 +851,10 @@
   let wallpaperRatio = 0;
   let wpLuminance = null;
   let wpHsl = null;
+  // 取色探针失败时保留的上一次成功结果：壁纸存在但暂时取不到色，明暗仍只由自身壁纸决定，
+  // 不能回退到宿主主题（Windows 换壁纸/久置后宿主会补发 theme，回退就会把底板翻白）。
+  let lastWpLuminance = null;
+  let lastWpTheme = null;
   let wallpaperSeq = 0;
   let wallpaperFadeTimer = null;
   // 壁纸预加载：动画层切片必须等图片真正 decode 后再开始播放，
@@ -1384,6 +1393,8 @@
       wallpaperRatio = 0;
       wpLuminance = null;
       wpHsl = null;
+      lastWpLuminance = null;
+      lastWpTheme = null;
       probeSrc = "";
       probeOk = false;
       if (probeTimer) {
@@ -1456,11 +1467,12 @@
         const prof = sampleImageProfile(probe);
         wpLuminance = prof ? prof.lum : null;
         wpHsl = prof ? prof.hsl : null;
+        if (wpLuminance !== null) lastWpLuminance = wpLuminance;
       } else {
-        // 取不到色就退回「只按宿主明暗判定」，绝不能沿用上一张图的旧值。
+        // 取色失败：保留上一次成功的亮度，主题继续由自身壁纸决定。
+        // 宿主在 Windows 换壁纸/久置后会补发 theme，此时回退宿主会把底板翻成白色，
+        // 悬浮后取色重试成功才翻回暗色。probeOk=false 会让后续 applyWallpaper() 重试。
         wallpaperRatio = 0;
-        wpLuminance = null;
-        wpHsl = null;
       }
       updateWallpaperFit();
       const nextHsl = wpHsl ? wpHsl.join(",") : "";
@@ -1700,7 +1712,7 @@
   // 只读已授权目录：未授权（例如手填路径、换机器后授权失效）就跳过该来源，但必须提示用户，
   // 绝不自动弹系统目录选择框——授权只能由用户在右键菜单里主动选图/选文件夹时发生。
   // 右键可只用其中某一个来源：wallpaperSource>=0 时只展开该条，-1 时展开全部。
-  async function loadWallpaperList(raw) {
+  async function loadWallpaperList(raw, randomize) {
     folderImages = [];
     wallpaperDenied = [];
     sourceCounts = [];
@@ -1734,6 +1746,11 @@
       sourceCounts[srcIdx] = out.length - before;
     }
     folderImages = out;
+    // 插件启动时随机选一张：随机顺序下不要把每次启动都固定在第一张。
+    // 其它重载（换来源、改设置等）保持原有索引语义，避免管理壁纸时画面乱跳。
+    if (randomize && out.length > 1 && cfg && cfg.look && cfg.look.wallpaperOrder === "random") {
+      folderIndex = Math.floor(Math.random() * out.length);
+    }
     syncAuthHint();
   }
 
@@ -3463,7 +3480,7 @@
       onUpdate: renderWeather,
     });
 
-    if (cfg.wallpaper) await loadWallpaperList(cfg.wallpaper);
+    if (cfg.wallpaper) await loadWallpaperList(cfg.wallpaper, true);
     applyAll();
     if (pendingWallpaperPick) {
       pendingWallpaperPick = false;
@@ -3583,7 +3600,10 @@
       const onScheme = () => {
         const next = mq.matches ? "dark" : "light";
         if (next === hostTheme) return;
+        const prevEff = cfg ? effectiveTheme() : null;
         hostTheme = next;
+        // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook。
+        if (cfg && effectiveTheme() === prevEff) return;
         armThemeFade();
         applyLook();
         fit();
