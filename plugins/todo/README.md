@@ -27,6 +27,15 @@ computer: the plugin sends nothing over the network and needs no account. At mos
 It asks for background running (so reminders fire when the fence is hidden) and notifications (the
 corner card and sound).
 
+From PecoFence 0.5.7 on, a script or a coding agent on this computer can read the list, add a task
+and tick one:
+
+```powershell
+'{"text":"Call the bank"}' | pecofence-cli plugin call todo add --fence "To-do" --stdin
+pecofence-cli plugin call todo list --fence "To-do"
+'{"id":3}' | pecofence-cli plugin call todo done --fence "To-do" --stdin
+```
+
 ---
 
 栅栏里的待办清单。点最上面一行，输入一件事，按 Enter 添加；点一件事就打勾，做完的变灰、排到后面。
@@ -48,3 +57,6 @@ corner card and sound).
 
 每个栅栏有自己的清单，保存在这台电脑上。不联网，不需要账号。每个栅栏最多 200 项。
 插件需要「后台运行」（栅栏隐藏时也能提醒）与「通知」（角落提示卡片和声音）两项权限。
+
+从 PecoFence 0.5.7 起，这台电脑上的脚本或编程助手可以读取清单、添加一件事、给一件事打勾，命令见上面的英文部分：
+`list` 读取，`add` 添加，`done` 打勾，`--fence` 后面写栅栏的标题。

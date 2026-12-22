@@ -384,7 +384,9 @@ function checkReminders() {
   }
 }
 
-pf.on("start", load);
+let started;
+const ready = new Promise((resolve) => { started = resolve; });
+pf.on("start", () => load().then(started));
 pf.on("show", draw);
 pf.on("settings", draw);
 pf.on("lang", () => { t = texts(); shown = ""; draw(); });
@@ -481,3 +483,37 @@ pf.on("command", (c) => {
   save();
   draw();
 });
+
+// For scripts and agents (`pecofence-cli plugin call todo add --stdin`), PecoFence 0.5.7 and later.
+// Each answers when the list is saved; an open text line stays as the user left it.
+if (pf.methods) {
+  const task = (i) => ({ id: i.n, text: i.text, done: i.done });
+  const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+  const changed = async (i) => {
+    save();
+    draw();
+    await queue;
+    return task(i);
+  };
+  pf.methods.handle("list", async () => {
+    await ready;
+    return [...list.items.filter((i) => !i.done), ...list.items.filter((i) => i.done)].map(task);
+  });
+  pf.methods.handle("add", async (args) => {
+    await ready;
+    const text = clean(args.text);
+    if (!text) refuse("empty", "The task has no text");
+    if (list.items.length >= MAX) refuse("full", `The list has ${MAX} tasks, which is the most: delete some first`);
+    const item = { n: list.next++, text, done: false };
+    list.items.push(item);
+    return changed(item);
+  });
+  pf.methods.handle("done", async (args) => {
+    await ready;
+    const item = list.items.find((i) => i.n === args.id);
+    if (!item) refuse("not_found", `No task has the id ${args.id}`);
+    if (item.n === editing) editing = 0;
+    item.done = args.done !== false;
+    return changed(item);
+  });
+}
