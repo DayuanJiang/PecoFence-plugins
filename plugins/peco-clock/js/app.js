@@ -2319,6 +2319,10 @@
     disarmThemeFadeIfStuck();
     finishStaleWallpaperFx();
     if (document.body) document.body.classList.remove("is-occluded");
+    // 遮挡期间宿主可能翻过主题（例如桌面壁纸自动更换）：露出时直接落位当前权威判定，
+    // 不挂 theme-transition，避免第一帧从旧色插值到新色。
+    syncHostTheme();
+    if (cfg) applyColors();
     syncColorFx();
     syncRotateTimer();
     if (weather) weather.start();
@@ -3068,13 +3072,16 @@
     ensureStructure();
     const d = new Date();
     // 环形表盘 / 进度条样式：秒进度写进 CSS 变量，由 CSS 绘制。
-    const p = (d.getSeconds() + d.getMilliseconds() / 1000) / 60;
-    dial.style.setProperty("--p", String(p));
-    bar.style.setProperty("--p", String(p));
     const h = d.getHours(); // 固定 24 小时制
     const lv = levels();
     const chars = (pad2(h) + pad2(d.getMinutes()) + (lv.seconds ? pad2(d.getSeconds()) : "")).split("");
     digitSlots.forEach((slot, i) => setDigit(slot, chars[i] || "0"));
+    // 宿主 PR #336 每秒复核遮挡，露出来一定会发 occluded:false：被盖住时只静默落字，
+    // 跳过表盘进度、日期/农历/时段等看不见的视觉写入。leaveOccluded() 会补一次完整渲染。
+    if (occluded) return;
+    const p = (d.getSeconds() + d.getMilliseconds() / 1000) / 60;
+    dial.style.setProperty("--p", String(p));
+    bar.style.setProperty("--p", String(p));
 
     const en = activeLang() === "en";
     const mdEn = lv.date ? MONTH_EN[d.getMonth()] + " " + d.getDate() : "";
@@ -3170,8 +3177,9 @@
       renderTime();
       // 颜色复核降为低频兜底（每 6 秒一次）：主题事件、show、visibilitychange、
       // focus、matchMedia 都已直接驱动 applyLook()。这里只防宿主把 theme 事件整条吞掉
-      // 的极端情况；6 秒足够让漏掉的颜色自己恢复，又不会每秒做一次比对。隐藏时完全跳过。
-      if (++reconcileTick % 6 === 0) reconcileLook();
+      // 的极端情况；6 秒足够让漏掉的颜色自己恢复，又不会每秒做一次比对。
+      // 遮挡静默时彻底跳过：宿主每秒复核遮挡并在露出时发事件，leaveOccluded() 会落位颜色。
+      if (!occluded && ++reconcileTick % 6 === 0) reconcileLook();
     }
     armTick();
   }
@@ -3409,7 +3417,8 @@
         // 延后一帧，让 pointerenter / :hover 先有机会落地；悬浮中间态不播颜色过渡。
         pendingThemeVisual = setTimeout(() => {
           pendingThemeVisual = null;
-          if (pointerInsideStage || stage.matches(":hover")) return;
+          // 遮挡时不做视觉更新：宿主每秒复核遮挡，露出时 leaveOccluded() 会统一落位。
+          if (occluded || pointerInsideStage || stage.matches(":hover")) return;
           if (cfg) {
             // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook：
             // 动态壁纸频繁翻转宿主主题时，重跑会让壁纸反复 decode、可能再引入闪帧。
@@ -3553,9 +3562,10 @@
           applyAll();
         }
       });
-      // 新宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来。只是静默态的一个信号源，
+      // 新宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来（PR #336 还会每秒复核一次，
+      // 覆盖最大化窗口还原、Peek、栅栏移动等不改变前台窗口的情况）。
       // 与页面可见性按 OR 合并——旧宿主不发这个事件，靠 visibilitychange 兜底。
-      // 静默期间时钟 tick 继续走，所以恢复瞬间没有积压的时间差、无需补跳。
+      // 静默期间时钟 tick 继续静默走字，所以恢复瞬间没有积压的时间差、无需补跳。
       pf.on("occluded", (d) => {
         hostOccluded = !!(d && d.occluded === true);
         syncQuiet();
@@ -3602,8 +3612,9 @@
         if (next === hostTheme) return;
         const prevEff = cfg ? effectiveTheme() : null;
         hostTheme = next;
-        // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook。
-        if (cfg && effectiveTheme() === prevEff) return;
+        // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook；
+        // 遮挡时留给 leaveOccluded() 落位，避免 WebView 无帧期间挂住过渡类。
+        if (cfg && (occluded || effectiveTheme() === prevEff)) return;
         armThemeFade();
         applyLook();
         fit();
