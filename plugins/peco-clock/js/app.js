@@ -1958,8 +1958,8 @@
       text = zh ? (on ? "悬浮显示 · 已开启" : "悬浮显示 · 已关闭")
         : (on ? "Hover display · On" : "Hover display · Off");
     } else {
-      text = zh ? (on ? "自动轮播 · 已继续" : "自动轮播 · 已暂停")
-        : (on ? "Slideshow · Resumed" : "Slideshow · Paused");
+      text = zh ? (on ? "▶ 自动轮播播放中" : "⏸ 自动轮播已暂停")
+        : (on ? "▶ Slideshow playing" : "⏸ Slideshow paused");
     }
     showMkeyToastMessage(text, false);
   }
