@@ -1,6 +1,6 @@
 {
   "id": "todo",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api": 1,
   "layer": "light",
   "name": {
@@ -8,21 +8,24 @@
     "fr": "À faire", "es": "Tareas", "pt-BR": "Tarefas", "ru": "Дела", "it": "Cose da fare"
   },
   "description": {
-    "en": "A to-do list in a fence: type a task, tick it when it is done. Nothing leaves this computer.",
-    "zh-CN": "栅栏里的待办清单：输入一件事，做完打勾。内容只存在这台电脑上。",
-    "zh-TW": "柵欄裡的待辦清單：輸入一件事，做完打勾。內容只存在這台電腦上。",
-    "ja": "フェンスの中のやることリストです。やることを入力し、終わったらチェックします。内容はこのパソコンにだけ保存されます。",
-    "ko": "펜스 안의 할 일 목록입니다. 할 일을 입력하고 끝나면 체크하세요. 내용은 이 컴퓨터에만 저장됩니다.",
-    "de": "Eine Aufgabenliste im Bereich: Aufgabe eintippen, erledigt abhaken. Nichts verlässt diesen Computer.",
-    "fr": "Une liste de tâches dans le groupe : tapez une tâche, cochez-la une fois faite. Rien ne quitte cet ordinateur.",
-    "es": "Una lista de tareas en el grupo: escribe una tarea y márcala cuando esté hecha. Nada sale de este equipo.",
-    "pt-BR": "Uma lista de tarefas no grupo: digite uma tarefa e marque quando terminar. Nada sai deste computador.",
-    "ru": "Список дел в области: впишите дело и отметьте, когда оно сделано. Ничего не покидает этот компьютер.",
-    "it": "Un elenco di cose da fare nel riquadro: scrivi un'attività e spuntala quando è fatta. Niente lascia questo computer."
+    "en": "A to-do list in a fence: type a task, tick it when it is done, set daily / weekly / monthly or one-date reminders. Nothing leaves this computer.",
+    "zh-CN": "栅栏里的待办清单：输入一件事，做完打勾，还可设置每日、每周几、每月几号或指定日期的定时提醒。内容只存在这台电脑上。",
+    "zh-TW": "柵欄裡的待辦清單：輸入一件事，做完打勾，還可設定每日、每週幾、每月幾號或指定日期的定時提醒。內容只存在這台電腦上。",
+    "ja": "フェンスの中のやることリストです。やることを入力し、終わったらチェックします。毎日・毎週・毎月・指定日のリマインダーも設定できます。内容はこのパソコンにだけ保存されます。",
+    "ko": "펜스 안의 할 일 목록입니다. 할 일을 입력하고 끝나면 체크하세요. 매일 / 매주 / 매월 / 지정일 알림도 설정할 수 있습니다. 내용은 이 컴퓨터에만 저장됩니다.",
+    "de": "Eine Aufgabenliste im Bereich: Aufgabe eintippen, erledigt abhaken, tägliche / wöchentliche / monatliche oder einmalige Erinnerungen setzen. Nichts verlässt diesen Computer.",
+    "fr": "Une liste de tâches dans le groupe : tapez une tâche, cochez-la une fois faite, définissez des rappels quotidiens / hebdomadaires / mensuels ou un jour précis. Rien ne quitte cet ordinateur.",
+    "es": "Una lista de tareas en el grupo: escribe una tarea, márcala cuando esté hecha y pon recordatorios diarios, semanales, mensuales o de un día. Nada sale de este equipo.",
+    "pt-BR": "Uma lista de tarefas no grupo: digite uma tarefa, marque quando terminar e defina lembretes diários, semanais, mensais ou de um dia. Nada sai deste computador.",
+    "ru": "Список дел в области: впишите дело, отметьте его выполненным, задайте ежедневные, еженедельные, ежемесячные или разовые напоминания. Ничего не покидает этот компьютер.",
+    "it": "Un elenco di cose da fare nel riquadro: scrivi un'attività, spuntala quando è fatta e imposta promemoria giornalieri, settimanali, mensili o per un giorno. Niente lascia questo computer."
   },
   "author": "DayuanJiang",
   "minPecoFence": "0.5.0",
-  "permissions": {},
+  "permissions": {
+    "background": true,
+    "notify": true
+  },
   "settings": [
     {
       "key": "hideDone",
