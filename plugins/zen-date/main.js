@@ -1,1 +1,142 @@
-Ly8gUmV3cml0dGVuIGZvciBQZWNvRmVuY2UncyBsaWdodCBsYXllciBmcm9tIFl1bml1eS9NYWNEb2NrIFY0OS43IGRlc2t0b3Agd2lkZ2V0cwovLyAoTUlUIExpY2Vuc2UsIGZvcmsgb2YgR29kcmV6SnIyL01hY0RvY2sgYnkgSmF5c29uIENocmlzdG9waGVyIExpbSkuCi8vIFJlc3BvbnNpdmUgbGF5b3V0IGZvbGxvd3MgdGhlIHJlZmVyZW5jZSdzIFNtYWxsIC8gV2lkZSAvIExhcmdlIHJ1bGVzLgoidXNlIHN0cmljdCI7CmNvbnN0IEFDQyA9IHsKICByZWQ6IiNGRjQ1M0EiLCBvcmFuZ2U6IiNGRjlGMEEiLCB5ZWxsb3c6IiNGRkQ2MEEiLCBncmVlbjoiIzMwRDE1OCIsCiAgbWludDoiIzYzRTZFMiIsIGJsdWU6IiMwQTg0RkYiLCBpbmRpZ286IiM1RTVDRTYiLCBwdXJwbGU6IiNCRjVBRjIiLAogIHBpbms6IiNGRjM3NUYiLCBncmF5OiIjOTg5ODlEIiwKfTsKY29uc3QgS0lORF9BQ0NFTlQgPSAicmVkIjsKY29uc3QgV0hJVEUgPSAiI0ZGRkZGRiIsIERJTSA9ICIjQThBOEE4IiwgU09GVCA9ICIjOEM4QzhDIjsKY29uc3QgREFZUyA9IHsKICBlbjpbIlNVTkRBWSIsIk1PTkRBWSIsIlRVRVNEQVkiLCJXRURORVNEQVkiLCJUSFVSU0RBWSIsIkZSSURBWSIsIlNBVFVSREFZIl0sCiAgInpoLUNOIjpbIlx1NjYxZlx1NjcxZlx1NjVlNSIsIlx1NjYxZlx1NjcxZlx1NGUwMCIsIlx1NjYxZlx1NjcxZlx1NGU4YyIsIlx1NjYxZlx1NjcxZlx1NGUwOSIsIlx1NjYxZlx1NjcxZlx1NTZkYiIsIlx1NjYxZlx1NjcxZlx1NGU5NCIsIlx1NjYxZlx1NjcxZlx1NTE2ZCJdLAp9Owpjb25zdCBNT05USFMgPSB7CiAgZW46WyJKYW51YXJ5IiwiRmVicnVhcnkiLCJNYXJjaCIsIkFwcmlsIiwiTWF5IiwiSnVuZSIsIkp1bHkiLCJBdWd1c3QiLCJTZXB0ZW1iZXIiLCJPY3RvYmVyIiwiTm92ZW1iZXIiLCJEZWNlbWJlciJdLAogICJ6aC1DTiI6WyIxXHU2NzA4IiwiMlx1NjcwOCIsIjNcdTY3MDgiLCI0XHU2NzA4IiwiNVx1NjcwOCIsIjZcdTY3MDgiLCI3XHU2NzA4IiwiOFx1NjcwOCIsIjlcdTY3MDgiLCIxMFx1NjcwOCIsIjExXHU2NzA4IiwiMTJcdTY3MDgiXSwKfTsKY29uc3QgTCA9ICgpID0+IChwZi5sYW5nICYmIERBWVNbcGYubGFuZ10pID8gcGYubGFuZyA6ICJlbiI7CmNvbnN0IHpoID0gKCkgPT4gTCgpID09PSAiemgtQ04iOwpjb25zdCBXID0gKCkgPT4gTWF0aC5tYXgoNjAsIChwZi5mZW5jZSAmJiBwZi5mZW5jZS53aWR0aCkgfHwgMTY0KTsKY29uc3QgSCA9ICgpID0+IE1hdGgubWF4KDYwLCAocGYuZmVuY2UgJiYgcGYuZmVuY2UuaGVpZ2h0KSB8fCAxNjQpOwpjb25zdCB3aWRlID0gKCkgPT4gVygpID4gSCgpICogMS41Owpjb25zdCBrID0gKCkgPT4gTWF0aC5tYXgoMC40NSwgTWF0aC5taW4oMi40LCBNYXRoLm1pbihXKCksIEgoKSkgLyAxNjQpKTsKY29uc3QgbGFyZ2UgPSAoKSA9PiBNYXRoLm1pbihXKCksIEgoKSkgPiAyMzA7CmNvbnN0IGZrID0gKCkgPT4gTWF0aC5zcXJ0KGsoKSk7CmNvbnN0IHBhZCA9ICgpID0+IE1hdGgubWF4KDEwLCBNYXRoLm1pbigyNiwgMTUgKiBmaygpKSk7CmNvbnN0IGFjYyA9ICgpID0+IHsKICBjb25zdCB2ID0gcGYuc2V0dGluZ3MgJiYgcGYuc2V0dGluZ3MuYWNjZW50OwogIHJldHVybiAodiAmJiB2ICE9PSAiZGVmYXVsdCIgJiYgQUNDW3ZdKSB8fCBBQ0NbS0lORF9BQ0NFTlRdIHx8IEFDQy5ibHVlOwp9Owpjb25zdCBUID0gKHMsIHgsIHksIHNpemUsIGNvbG9yLCBib2xkKSA9PiAoeyB0ZXh0OiBTdHJpbmcocyksIGF0OiBbeCwgeV0sIGNvbG9yOiBjb2xvciB8fCBXSElURSwgc2l6ZTogTWF0aC5tYXgoNiwgc2l6ZSksIGJvbGQ6ICEhYm9sZCB9KTsKY29uc3QgQyA9ICh4LCB5LCByLCBmaWxsLCBjb2xvciwgd2lkdGgpID0+ICh7IGNpcmNsZTogW3gsIHksIHJdLCBmaWxsOiBmaWxsLCBjb2xvcjogY29sb3IsIHdpZHRoOiB3aWR0aCB9KTsKY29uc3QgUiA9ICh4LCB5LCB3LCBoLCByLCBmaWxsLCBjb2xvciwgd2lkdGgpID0+ICh7IHJlY3Q6IFt4LCB5LCB3LCBoXSwgcmFkaXVzOiByLCBmaWxsOiBmaWxsLCBjb2xvcjogY29sb3IsIHdpZHRoOiB3aWR0aCB9KTsKY29uc3QgTE4gPSAoeDEsIHkxLCB4MiwgeTIsIGNvbG9yLCB3aWR0aCkgPT4gKHsgbGluZTogW3gxLCB5MSwgeDIsIHkyXSwgY29sb3I6IGNvbG9yLCB3aWR0aDogd2lkdGggfSk7Ci8vIEFwcHJveGltYXRlIFNlZ29lIFVJIC8gTWljcm9zb2Z0IFlhSGVpIGFkdmFuY2Ugd2lkdGhzIChQZWNvRmVuY2UgZHJhd3MgY2FudmFzIHRleHQgdG9wLWxlZnQpLgpmdW5jdGlvbiB0dyhzLCBzaXplLCBib2xkKSB7CiAgcyA9IFN0cmluZyhzKTsgbGV0IHcgPSAwOwogIGZvciAoY29uc3QgY2ggb2YgcykgewogICAgY29uc3QgYyA9IGNoLmNvZGVQb2ludEF0KDApOwogICAgbGV0IHI7CiAgICBpZiAoYyA+PSAweDJFODApIHIgPSAxLjA7CiAgICBlbHNlIGlmIChjID49IDQ4ICYmIGMgPD0gNTcpIHIgPSBib2xkID8gMC41NyA6IDAuNTQ1OwogICAgZWxzZSBpZiAoYyA9PT0gMzIpIHIgPSAwLjI4OwogICAgZWxzZSBpZiAoYyA+PSA2NSAmJiBjIDw9IDkwKSByID0gY2ggPT09ICJJIiA/IDAuMjggOiAoY2ggPT09ICJNIiB8fCBjaCA9PT0gIlciKSA/IDAuOSA6IDAuNjY7CiAgICBlbHNlIGlmIChjID49IDk3ICYmIGMgPD0gMTIyKSByID0gKGNoID09PSAiaSIgfHwgY2ggPT09ICJsIikgPyAwLjI1IDogKGNoID09PSAibSIgfHwgY2ggPT09ICJ3IikgPyAwLjgyIDogMC41MjsKICAgIGVsc2UgaWYgKCJcdTAwYjBcdTMwMDJcdWZmMGNcdWZmMWFcdWZmMWJcdWZmMDhcdWZmMDlcdTMwMTBcdTMwMTFcdTMwMDEiLmluZGV4T2YoY2gpID49IDApIHIgPSAwLjc1OwogICAgZWxzZSByID0gMC4zNjsKICAgIHcgKz0gcjsKICB9CiAgcmV0dXJuIHcgKiBzaXplICogKGJvbGQgPyAxLjAyIDogMSk7Cn0KY29uc3QgVEMgPSAocywgY3gsIHksIHNpemUsIGNvbG9yLCBib2xkKSA9PiBUKHMsIGN4IC0gdHcocywgc2l6ZSwgYm9sZCkgLyAyLCB5LCBzaXplLCBjb2xvciwgYm9sZCk7CmNvbnN0IFRSID0gKHMsIHJpZ2h0LCB5LCBzaXplLCBjb2xvciwgYm9sZCkgPT4gVChzLCByaWdodCAtIHR3KHMsIHNpemUsIGJvbGQpLCB5LCBzaXplLCBjb2xvciwgYm9sZCk7CmZ1bmN0aW9uIGZpdFNpemUocywgbWF4VywgYmFzZSwgbWluLCBib2xkKSB7CiAgbGV0IHNpemUgPSBiYXNlOwogIHdoaWxlIChzaXplID4gbWluICYmIHR3KHMsIHNpemUsIGJvbGQpID4gbWF4Vykgc2l6ZSAtPSAxOwogIHJldHVybiBNYXRoLm1heChtaW4sIHNpemUpOwp9CmZ1bmN0aW9uIGZpdFRleHQocywgbWF4Vywgc2l6ZSwgYm9sZCkgewogIHMgPSBTdHJpbmcocyk7CiAgaWYgKHR3KHMsIHNpemUsIGJvbGQpIDw9IG1heFcpIHJldHVybiBzOwogIGxldCBvdXQgPSBzOwogIHdoaWxlIChvdXQubGVuZ3RoID4gMSAmJiB0dyhvdXQgKyAiXHUyMDI2Iiwgc2l6ZSwgYm9sZCkgPiBtYXhXKSBvdXQgPSBvdXQuc2xpY2UoMCwgLTEpOwogIHJldHVybiBvdXQgKyAiXHUyMDI2IjsKfQpjb25zdCBmaXQgPSAocywgbWF4KSA9PiB7IHMgPSBTdHJpbmcocyk7IHJldHVybiBzLmxlbmd0aCA+IG1heCA/IHMuc2xpY2UoMCwgTWF0aC5tYXgoMSwgbWF4IC0gMSkpICsgIlx1MjAyNiIgOiBzOyB9Owpjb25zdCBwMiA9IChuKSA9PiBTdHJpbmcobikucGFkU3RhcnQoMiwgIjAiKTsKZnVuY3Rpb24gd2Vla2RheSh5LCBtLCBkKSB7IHJldHVybiBuZXcgRGF0ZSh5LCBtIC0gMSwgZCkuZ2V0RGF5KCk7IH0KZnVuY3Rpb24gZGF5c0luKHksIG0pIHsgcmV0dXJuIG5ldyBEYXRlKHksIG0sIDApLmdldERhdGUoKTsgfQpmdW5jdGlvbiByaW5nKGRyYXcsIGN4LCBjeSwgciwgdiwgY29sb3IsIHRoaWNrKSB7CiAgciA9IE1hdGgubWF4KDYsIHIpOwogIGRyYXcucHVzaChDKGN4LCBjeSwgciwgbnVsbCwgIiNGRkZGRkYiLCB0aGljaykpOwogIGNvbnN0IG4gPSBNYXRoLm1heCgxLCBNYXRoLnJvdW5kKE1hdGgubWF4KDAsIE1hdGgubWluKDEsIHYpKSAqIDQ4KSk7CiAgZm9yIChsZXQgaSA9IDA7IGkgPCBuOyBpKyspIHsKICAgIGNvbnN0IGEwID0gLU1hdGguUEkgLyAyICsgKGkgLyA0OCkgKiBNYXRoLlBJICogMjsKICAgIGNvbnN0IGExID0gLU1hdGguUEkgLyAyICsgKChpICsgMSkgLyA0OCkgKiBNYXRoLlBJICogMjsKICAgIGRyYXcucHVzaChMTihjeCArIE1hdGguY29zKGEwKSAqIHIsIGN5ICsgTWF0aC5zaW4oYTApICogciwKICAgICAgICAgICAgICAgICBjeCArIE1hdGguY29zKGExKSAqIHIsIGN5ICsgTWF0aC5zaW4oYTEpICogciwgY29sb3IsIHRoaWNrKSk7CiAgfQp9CmZ1bmN0aW9uIHdyYXAocywgbWF4Q2hhcnMpIHsKICBjb25zdCBvdXQgPSBbXTsKICBmb3IgKGNvbnN0IHBhcmEgb2YgU3RyaW5nKHMpLnNwbGl0KCJcbiIpKSB7CiAgICBpZiAoIXBhcmEpIHsgb3V0LnB1c2goIiIpOyBjb250aW51ZTsgfQogICAgZm9yIChsZXQgaSA9IDA7IGkgPCBwYXJhLmxlbmd0aDsgaSArPSBtYXhDaGFycykgb3V0LnB1c2gocGFyYS5zbGljZShpLCBpICsgbWF4Q2hhcnMpKTsKICB9CiAgcmV0dXJuIG91dDsKfQpmdW5jdGlvbiBtb250aEdyaWQoZHJhdywgeCwgeSwgdywgaCwgdCwgdGl0bGUsIGFjKSB7CiAgY29uc3QgdSA9IGZrKCksIHJvd3MgPSA3LCBjdyA9IHcgLyA3LCB0b3AgPSB0aXRsZSA/IDIwICogdSA6IDA7CiAgY29uc3QgcmggPSBNYXRoLm1heCg4LCAoaCAtIHRvcCkgLyByb3dzKTsKICBjb25zdCBmcyA9IE1hdGgubWF4KDcuNSwgTWF0aC5taW4oMjAsIE1hdGgubWluKHJoLCBjdykgKiAwLjUyKSk7CiAgaWYgKHRpdGxlKSBkcmF3LnB1c2goVChNT05USFNbTCgpXVt0Lm0gLSAxXS50b1VwcGVyQ2FzZSgpLCB4ICsgMiAqIHUsIHksIE1hdGgubWF4KDExLCBmcyAqIDEuMDUpLCBhYywgdHJ1ZSkpOwogIGNvbnN0IGhlYWRzID0gemgoKSA/IFsiXHU2NWU1IiwiXHU0ZTAwIiwiXHU0ZThjIiwiXHU0ZTA5IiwiXHU1NmRiIiwiXHU0ZTk0IiwiXHU1MTZkIl0gOiBbIlMiLCJNIiwiVCIsIlciLCJUIiwiRiIsIlMiXTsKICBmb3IgKGxldCBjID0gMDsgYyA8IDc7IGMrKykgewogICAgZHJhdy5wdXNoKFRDKGhlYWRzW2NdLCB4ICsgY3cgKiAoYyArIDAuNSksIHkgKyB0b3AgKyAocmggLSBmcykgLyAyLCBmcyAqIDAuOSwgIiM5QTlBOUEiLCBmYWxzZSkpOwogIH0KICBjb25zdCBmaXJzdCA9IHdlZWtkYXkodC55LCB0Lm0sIDEpLCBuID0gZGF5c0luKHQueSwgdC5tKTsKICBmb3IgKGxldCBkYXkgPSAxOyBkYXkgPD0gbjsgZGF5KyspIHsKICAgIGNvbnN0IGNlbGwgPSBmaXJzdCArIGRheSAtIDEsIGMgPSBjZWxsICUgNywgcm93ID0gTWF0aC5mbG9vcihjZWxsIC8gNykgKyAxOwogICAgY29uc3QgY3ggPSB4ICsgY3cgKiAoYyArIDAuNSksIGN5ID0geSArIHRvcCArIHJoICogKHJvdyArIDAuNSk7CiAgICBjb25zdCB0b2RheSA9IGRheSA9PT0gdC5kOwogICAgaWYgKHRvZGF5KSBkcmF3LnB1c2goQyhjeCwgY3ksIE1hdGgubWluKHJoLCBjdykgKiAwLjQ2LCBhYykpOwogICAgZWxzZSBpZiAodC5tID09PSAxMiAmJiBkYXkgPT09IDI1KSBkcmF3LnB1c2goQyhjeCwgY3ksIE1hdGgubWluKHJoLCBjdykgKiAwLjQ0LCBudWxsLCAiI0ZGNDUzQSIsIDEuNSkpOwogICAgZHJhdy5wdXNoKFRDKFN0cmluZyhkYXkpLCBjeCwgY3kgLSBmcyAvIDIsIGZzLCB0b2RheSA/IFdISVRFIDogKGMgPT09IDAgfHwgYyA9PT0gNiA/ICIjQjhCOEI4IiA6ICIjRjJGMkYyIiksIHRvZGF5KSk7CiAgfQp9CmZ1bmN0aW9uIG5vdygpIHsgY29uc3QgZCA9IG5ldyBEYXRlKCk7IHJldHVybiB7IHk6ZC5nZXRGdWxsWWVhcigpLCBtOmQuZ2V0TW9udGgoKSsxLCBkOmQuZ2V0RGF0ZSgpLCBoOmQuZ2V0SG91cnMoKSwgbWluOmQuZ2V0TWludXRlcygpLCBzZWM6ZC5nZXRTZWNvbmRzKCksIHc6ZC5nZXREYXkoKSB9OyB9CmZ1bmN0aW9uIHNob3coZHJhdywgaGVpZ2h0LCBleHRyYSkgewogIHBmLnNob3coT2JqZWN0LmFzc2lnbih7IHJvd3M6IFt7IGNhbnZhczogeyBoZWlnaHQ6IGhlaWdodCB8fCBIKCksIGRyYXc6IGRyYXcgfSB9XSB9LCBleHRyYSB8fCB7fSkpOwp9CgpmdW5jdGlvbiBkcmF3KCkgewogIGNvbnN0IHQgPSBub3coKSwgdyA9IFcoKSwgaCA9IEgoKSwgdSA9IGZrKCksIHAgPSBwYWQoKSwgYSA9IGFjYygpLCBkID0gW107CiAgY29uc3QgbW9udGggPSB6aCgpID8gKHQueSArICJcdTVlNzQiICsgdC5tICsgIlx1NjcwOCIpIDogKE1PTlRIUy5lblt0Lm0gLSAxXSArICIgIiArIHQueSk7CiAgaWYgKHdpZGUoKSB8fCBsYXJnZSgpKSB7CiAgICBjb25zdCBsdyA9IHdpZGUoKSA/IGggOiB3OwogICAgZC5wdXNoKFQoREFZU1tMKCldW3Qud10sIHAsIHAsIE1hdGgubWluKDE1LCAxMiAqIHUpLCBhLCB0cnVlKSk7CiAgICBjb25zdCBiaWcgPSBmaXRTaXplKFN0cmluZyh0LmQpLCAod2lkZSgpID8gbHcgOiB3KSAtIDIgKiBwLCA1OCAqIE1hdGgubWluKDEuNCwgdSksIDI2LCBmYWxzZSk7CiAgICBkLnB1c2goVChTdHJpbmcodC5kKSwgcCAtIDIgKiB1LCBwICsgMTIgKiB1LCBiaWcsIFdISVRFLCBmYWxzZSkpOwogICAgaWYgKHdpZGUoKSkgewogICAgICBkLnB1c2goVChmaXRUZXh0KG1vbnRoLCBsdyAtIDIgKiBwLCAxMywgZmFsc2UpLCBwLCBwICsgbHcgLSBwIC0gMzIgKiB1LCAxMywgIiNEMEQwRDAiLCBmYWxzZSkpOwogICAgICBtb250aEdyaWQoZCwgcCArIGx3IC0gNCAqIHUsIHAgKyAxMiAqIHUsIE1hdGgubWF4KDcwLCB3IC0gbHcgLSA4ICogdSksIGggLSAyNCAqIHUsIHQsIGZhbHNlLCBhKTsKICAgIH0gZWxzZSB7CiAgICAgIGQucHVzaChUUihmaXRUZXh0KG1vbnRoLCB3IC0gMiAqIHAsIDEzLCBmYWxzZSksIHcgLSBwLCBwICsgMiAqIHUsIDEzLCAiI0QwRDBEMCIsIGZhbHNlKSk7CiAgICAgIGNvbnN0IGxoID0gaCAqIDAuMzQ7CiAgICAgIG1vbnRoR3JpZChkLCBwLCBwICsgbGgsIHcgLSAyICogcCwgaCAtIGxoIC0gcCwgdCwgZmFsc2UsIGEpOwogICAgfQogIH0gZWxzZSB7CiAgICBjb25zdCBtaWQgPSB3IC8gMjsKICAgIGQucHVzaChUQyhEQVlTW0woKV1bdC53XSwgbWlkLCBwIC0gMiAqIHUsIDE1LCAiI0ZGNjY1QiIsIHRydWUpKTsKICAgIGNvbnN0IGJpZyA9IGZpdFNpemUoU3RyaW5nKHQuZCksIHcgLSAyICogcCwgTWF0aC5taW4oNzYsIGggKiAwLjQ4KSwgMzQsIGZhbHNlKTsKICAgIGQucHVzaChUQyhTdHJpbmcodC5kKSwgbWlkLCBwICsgMjYgKiB1LCBiaWcsIFdISVRFLCBmYWxzZSkpOwogICAgZC5wdXNoKFRDKGZpdFRleHQobW9udGgsIHcgLSAyICogcCwgMTMsIGZhbHNlKSwgbWlkLCBoIC0gcCAtIDE4LCAxMywgIiNENUQ1RDUiLCBmYWxzZSkpOwogIH0KICBzaG93KGQpOwp9CnBmLm9uKCJzdGFydCIsIGRyYXcpOyBwZi5vbigicmVzaXplIiwgZHJhdyk7IHBmLm9uKCJsYW5nIiwgZHJhdyk7IHBmLm9uKCJzZXR0aW5ncyIsIGRyYXcpOwpwZi5ldmVyeSg2MCwgZHJhdywgeyBhbGlnbjoibWludXRlIiB9KTsKZHJhdygpOwo=
+// Rewritten for PecoFence's light layer from Yuniuy/MacDock V49.7 desktop widgets
+// (MIT License, fork of GodrezJr2/MacDock by Jayson Christopher Lim).
+// Responsive layout follows the reference's Small / Wide / Large rules.
+"use strict";
+const ACC = {
+  red:"#FF453A", orange:"#FF9F0A", yellow:"#FFD60A", green:"#30D158",
+  mint:"#63E6E2", blue:"#0A84FF", indigo:"#5E5CE6", purple:"#BF5AF2",
+  pink:"#FF375F", gray:"#98989D",
+};
+const KIND_ACCENT = "red";
+const WHITE = "#FFFFFF", DIM = "#A8A8A8", SOFT = "#8C8C8C";
+const DAYS = {
+  en:["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"],
+  "zh-CN":["\u661f\u671f\u65e5","\u661f\u671f\u4e00","\u661f\u671f\u4e8c","\u661f\u671f\u4e09","\u661f\u671f\u56db","\u661f\u671f\u4e94","\u661f\u671f\u516d"],
+};
+const MONTHS = {
+  en:["January","February","March","April","May","June","July","August","September","October","November","December"],
+  "zh-CN":["1\u6708","2\u6708","3\u6708","4\u6708","5\u6708","6\u6708","7\u6708","8\u6708","9\u6708","10\u6708","11\u6708","12\u6708"],
+};
+const L = () => (pf.lang && DAYS[pf.lang]) ? pf.lang : "en";
+const zh = () => L() === "zh-CN";
+const W = () => Math.max(60, (pf.fence && pf.fence.width) || 164);
+const H = () => Math.max(60, (pf.fence && pf.fence.height) || 164);
+const wide = () => W() > H() * 1.5;
+const k = () => Math.max(0.45, Math.min(2.4, Math.min(W(), H()) / 164));
+const large = () => Math.min(W(), H()) > 230;
+const fk = () => Math.sqrt(k());
+const pad = () => Math.max(10, Math.min(26, 15 * fk()));
+const acc = () => {
+  const v = pf.settings && pf.settings.accent;
+  return (v && v !== "default" && ACC[v]) || ACC[KIND_ACCENT] || ACC.blue;
+};
+const T = (s, x, y, size, color, bold) => ({ text: String(s), at: [x, y], color: color || WHITE, size: Math.max(6, size), bold: !!bold });
+const C = (x, y, r, fill, color, width) => ({ circle: [x, y, r], fill: fill, color: color, width: width });
+const R = (x, y, w, h, r, fill, color, width) => ({ rect: [x, y, w, h], radius: r, fill: fill, color: color, width: width });
+const LN = (x1, y1, x2, y2, color, width) => ({ line: [x1, y1, x2, y2], color: color, width: width });
+// Approximate Segoe UI / Microsoft YaHei advance widths (PecoFence draws canvas text top-left).
+function tw(s, size, bold) {
+  s = String(s); let w = 0;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    let r;
+    if (c >= 0x2E80) r = 1.0;
+    else if (c >= 48 && c <= 57) r = bold ? 0.57 : 0.545;
+    else if (c === 32) r = 0.28;
+    else if (c >= 65 && c <= 90) r = ch === "I" ? 0.28 : (ch === "M" || ch === "W") ? 0.9 : 0.66;
+    else if (c >= 97 && c <= 122) r = (ch === "i" || ch === "l") ? 0.25 : (ch === "m" || ch === "w") ? 0.82 : 0.52;
+    else if ("\u00b0\u3002\uff0c\uff1a\uff1b\uff08\uff09\u3010\u3011\u3001".indexOf(ch) >= 0) r = 0.75;
+    else r = 0.36;
+    w += r;
+  }
+  return w * size * (bold ? 1.02 : 1);
+}
+const TC = (s, cx, y, size, color, bold) => T(s, cx - tw(s, size, bold) / 2, y, size, color, bold);
+const TR = (s, right, y, size, color, bold) => T(s, right - tw(s, size, bold), y, size, color, bold);
+function fitSize(s, maxW, base, min, bold) {
+  let size = base;
+  while (size > min && tw(s, size, bold) > maxW) size -= 1;
+  return Math.max(min, size);
+}
+function fitText(s, maxW, size, bold) {
+  s = String(s);
+  if (tw(s, size, bold) <= maxW) return s;
+  let out = s;
+  while (out.length > 1 && tw(out + "\u2026", size, bold) > maxW) out = out.slice(0, -1);
+  return out + "\u2026";
+}
+const fit = (s, max) => { s = String(s); return s.length > max ? s.slice(0, Math.max(1, max - 1)) + "\u2026" : s; };
+const p2 = (n) => String(n).padStart(2, "0");
+function weekday(y, m, d) { return new Date(y, m - 1, d).getDay(); }
+function daysIn(y, m) { return new Date(y, m, 0).getDate(); }
+function ring(draw, cx, cy, r, v, color, thick) {
+  r = Math.max(6, r);
+  draw.push(C(cx, cy, r, null, "#FFFFFF", thick));
+  const n = Math.max(1, Math.round(Math.max(0, Math.min(1, v)) * 48));
+  for (let i = 0; i < n; i++) {
+    const a0 = -Math.PI / 2 + (i / 48) * Math.PI * 2;
+    const a1 = -Math.PI / 2 + ((i + 1) / 48) * Math.PI * 2;
+    draw.push(LN(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r,
+                 cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, color, thick));
+  }
+}
+function wrap(s, maxChars) {
+  const out = [];
+  for (const para of String(s).split("\n")) {
+    if (!para) { out.push(""); continue; }
+    for (let i = 0; i < para.length; i += maxChars) out.push(para.slice(i, i + maxChars));
+  }
+  return out;
+}
+function monthGrid(draw, x, y, w, h, t, title, ac) {
+  const u = fk(), rows = 7, cw = w / 7, top = title ? 20 * u : 0;
+  const rh = Math.max(8, (h - top) / rows);
+  const fs = Math.max(7.5, Math.min(20, Math.min(rh, cw) * 0.52));
+  if (title) draw.push(T(MONTHS[L()][t.m - 1].toUpperCase(), x + 2 * u, y, Math.max(11, fs * 1.05), ac, true));
+  const heads = zh() ? ["\u65e5","\u4e00","\u4e8c","\u4e09","\u56db","\u4e94","\u516d"] : ["S","M","T","W","T","F","S"];
+  for (let c = 0; c < 7; c++) {
+    draw.push(TC(heads[c], x + cw * (c + 0.5), y + top + (rh - fs) / 2, fs * 0.9, "#9A9A9A", false));
+  }
+  const first = weekday(t.y, t.m, 1), n = daysIn(t.y, t.m);
+  for (let day = 1; day <= n; day++) {
+    const cell = first + day - 1, c = cell % 7, row = Math.floor(cell / 7) + 1;
+    const cx = x + cw * (c + 0.5), cy = y + top + rh * (row + 0.5);
+    const today = day === t.d;
+    if (today) draw.push(C(cx, cy, Math.min(rh, cw) * 0.46, ac));
+    else if (t.m === 12 && day === 25) draw.push(C(cx, cy, Math.min(rh, cw) * 0.44, null, "#FF453A", 1.5));
+    draw.push(TC(String(day), cx, cy - fs / 2, fs, today ? WHITE : (c === 0 || c === 6 ? "#B8B8B8" : "#F2F2F2"), today));
+  }
+}
+function now() { const d = new Date(); return { y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate(), h:d.getHours(), min:d.getMinutes(), sec:d.getSeconds(), w:d.getDay() }; }
+function show(draw, height, extra) {
+  pf.show(Object.assign({ rows: [{ canvas: { height: height || H(), draw: draw } }] }, extra || {}));
+}
+
+function draw() {
+  const t = now(), w = W(), h = H(), u = fk(), p = pad(), a = acc(), d = [];
+  const month = zh() ? (t.y + "\u5e74" + t.m + "\u6708") : (MONTHS.en[t.m - 1] + " " + t.y);
+  if (wide() || large()) {
+    const lw = wide() ? h : w;
+    d.push(T(DAYS[L()][t.w], p, p, Math.min(15, 12 * u), a, true));
+    const big = fitSize(String(t.d), (wide() ? lw : w) - 2 * p, 58 * Math.min(1.4, u), 26, false);
+    d.push(T(String(t.d), p - 2 * u, p + 12 * u, big, WHITE, false));
+    if (wide()) {
+      d.push(T(fitText(month, lw - 2 * p, 13, false), p, p + lw - p - 32 * u, 13, "#D0D0D0", false));
+      monthGrid(d, p + lw - 4 * u, p + 12 * u, Math.max(70, w - lw - 8 * u), h - 24 * u, t, false, a);
+    } else {
+      d.push(TR(fitText(month, w - 2 * p, 13, false), w - p, p + 2 * u, 13, "#D0D0D0", false));
+      const lh = h * 0.34;
+      monthGrid(d, p, p + lh, w - 2 * p, h - lh - p, t, false, a);
+    }
+  } else {
+    const mid = w / 2;
+    d.push(TC(DAYS[L()][t.w], mid, p - 2 * u, 15, "#FF665B", true));
+    const big = fitSize(String(t.d), w - 2 * p, Math.min(76, h * 0.48), 34, false);
+    d.push(TC(String(t.d), mid, p + 26 * u, big, WHITE, false));
+    d.push(TC(fitText(month, w - 2 * p, 13, false), mid, h - p - 18, 13, "#D5D5D5", false));
+  }
+  show(d);
+}
+pf.on("start", draw); pf.on("resize", draw); pf.on("lang", draw); pf.on("settings", draw);
+pf.every(60, draw, { align:"minute" });
+draw();
