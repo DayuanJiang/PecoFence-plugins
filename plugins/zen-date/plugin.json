@@ -1,1 +1,107 @@
-ewogICJpZCI6ICJ6ZW4tZGF0ZSIsCiAgInZlcnNpb24iOiAiMS4wLjAiLAogICJhcGkiOiAyLAogICJsYXllciI6ICJsaWdodCIsCiAgIm5hbWUiOiB7CiAgICAiZW4iOiAiWmVuIERhdGUgQ2FsZW5kYXIiLAogICAgInpoLUNOIjogIlplbiDml6XmnJ/ml6XljoYiCiAgfSwKICAiZGVzY3JpcHRpb24iOiB7CiAgICAiZW4iOiAiTGFyZ2UgZGF5IG51bWJlciB3aXRoIHdlZWtkYXkgYW5kIG1vbnRoLCBtYXRjaGluZyBNYWNEb2NrJ3MgRGF0ZSB3aWRnZXQuIiwKICAgICJ6aC1DTiI6ICJNYWNEb2NrIOmjjuagvOaXpeacn+WNoe+8muaYn+acn+OAgeWkp+WPt+aXpeacn+S4juW5tOaciO+8jOminOiJsuWPluiHquWOn+eUn+m7mOiupOe6ouiJsuOAgiIKICB9LAogICJhdXRob3IiOiAiSnVoYW8xNDciLAogICJtaW5QZWNvRmVuY2UiOiAiMC41LjIiLAogICJwZXJtaXNzaW9ucyI6IHt9LAogICJzZXR0aW5ncyI6IFsKICAgIHsKICAgICAgImtleSI6ICJhY2NlbnQiLAogICAgICAidHlwZSI6ICJjaG9pY2UiLAogICAgICAibGFiZWwiOiB7CiAgICAgICAgInpoLUNOIjogIuW8uuiwg+iJsiIsCiAgICAgICAgImVuIjogIkFjY2VudCBjb2xvdXIiCiAgICAgIH0sCiAgICAgICJkZWZhdWx0IjogImRlZmF1bHQiLAogICAgICAib3B0aW9ucyI6IFsKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiZGVmYXVsdCIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLpu5jorqTvvIjnu4Tku7bmnKzoibLvvIkiLAogICAgICAgICAgICAiZW4iOiAiRGVmYXVsdCAoa2luZCBjb2xvdXIpIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogInJlZCIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLnuqLoibIiLAogICAgICAgICAgICAiZW4iOiAiUmVkIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIm9yYW5nZSIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLmqZnoibIiLAogICAgICAgICAgICAiZW4iOiAiT3JhbmdlIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogInllbGxvdyIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLpu4ToibIiLAogICAgICAgICAgICAiZW4iOiAiWWVsbG93IgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogImdyZWVuIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIue7v+iJsiIsCiAgICAgICAgICAgICJlbiI6ICJHcmVlbiIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJtaW50IiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuiWhOiNtyIsCiAgICAgICAgICAgICJlbiI6ICJNaW50IgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogImJsdWUiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi6JOd6ImyIiwKICAgICAgICAgICAgImVuIjogIkJsdWUiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiaW5kaWdvIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIumdm+iTnSIsCiAgICAgICAgICAgICJlbiI6ICJJbmRpZ28iCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAicHVycGxlIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIue0q+iJsiIsCiAgICAgICAgICAgICJlbiI6ICJQdXJwbGUiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAicGluayIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLnsonoibIiLAogICAgICAgICAgICAiZW4iOiAiUGluayIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJncmF5IiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuefs+WiqCIsCiAgICAgICAgICAgICJlbiI6ICJHcmFwaGl0ZSIKICAgICAgICAgIH0KICAgICAgICB9CiAgICAgIF0KICAgIH0KICBdCn0K
+{
+  "id": "zen-date",
+  "version": "1.0.0",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Date Calendar",
+    "zh-CN": "Zen 日期日历"
+  },
+  "description": {
+    "en": "Large day number with weekday and month, matching MacDock's Date widget.",
+    "zh-CN": "MacDock 风格日期卡：星期、大号日期与年月，颜色取自原生默认红色。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {},
+  "settings": [
+    {
+      "key": "accent",
+      "type": "choice",
+      "label": {
+        "zh-CN": "强调色",
+        "en": "Accent colour"
+      },
+      "default": "default",
+      "options": [
+        {
+          "value": "default",
+          "label": {
+            "zh-CN": "默认（组件本色）",
+            "en": "Default (kind colour)"
+          }
+        },
+        {
+          "value": "red",
+          "label": {
+            "zh-CN": "红色",
+            "en": "Red"
+          }
+        },
+        {
+          "value": "orange",
+          "label": {
+            "zh-CN": "橙色",
+            "en": "Orange"
+          }
+        },
+        {
+          "value": "yellow",
+          "label": {
+            "zh-CN": "黄色",
+            "en": "Yellow"
+          }
+        },
+        {
+          "value": "green",
+          "label": {
+            "zh-CN": "绿色",
+            "en": "Green"
+          }
+        },
+        {
+          "value": "mint",
+          "label": {
+            "zh-CN": "薄荷",
+            "en": "Mint"
+          }
+        },
+        {
+          "value": "blue",
+          "label": {
+            "zh-CN": "蓝色",
+            "en": "Blue"
+          }
+        },
+        {
+          "value": "indigo",
+          "label": {
+            "zh-CN": "靛蓝",
+            "en": "Indigo"
+          }
+        },
+        {
+          "value": "purple",
+          "label": {
+            "zh-CN": "紫色",
+            "en": "Purple"
+          }
+        },
+        {
+          "value": "pink",
+          "label": {
+            "zh-CN": "粉色",
+            "en": "Pink"
+          }
+        },
+        {
+          "value": "gray",
+          "label": {
+            "zh-CN": "石墨",
+            "en": "Graphite"
+          }
+        }
+      ]
+    }
+  ]
+}
