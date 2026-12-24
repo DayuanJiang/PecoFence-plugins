@@ -1,0 +1,257 @@
+{
+  "id": "zen-next-holiday",
+  "version": "1.0.0",
+  "api": 1,
+  "layer": "light",
+  "name": {
+    "en": "Zen Next Holiday",
+    "zh-CN": "Zen 下个假期"
+  },
+  "description": {
+    "en": "Next holiday countdown that follows PecoFence's language and system region automatically. Covers 200+ countries with free, key-free official holiday data, plus bundled offline data.",
+    "zh-CN": "自动跟随软件语言与系统地区显示下一个假期倒计时：内置离线数据，联网覆盖 200+ 国家/地区，免密钥、零设置即可用。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.0",
+  "permissions": {
+    "network": [
+      "cdn.jsdelivr.net",
+      "date.nager.at",
+      "unpkg.com"
+    ]
+  },
+  "settings": [
+    {
+      "key": "country",
+      "type": "choice",
+      "default": "auto",
+      "label": {
+        "zh-CN": "国家 / 地区（默认自动识别）",
+        "en": "Country / region (auto by default)"
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh-CN": "自动识别（跟随软件语言与系统地区，推荐）",
+            "en": "Auto (follow app language & system region, recommended)"
+          }
+        },
+        {
+          "value": "CN",
+          "label": {
+            "zh-CN": "中国大陆",
+            "en": "Mainland China"
+          }
+        },
+        {
+          "value": "TW",
+          "label": {
+            "zh-CN": "中国台湾",
+            "en": "Taiwan, China"
+          }
+        },
+        {
+          "value": "HK",
+          "label": {
+            "zh-CN": "中国香港",
+            "en": "Hong Kong, China"
+          }
+        },
+        {
+          "value": "US",
+          "label": {
+            "zh-CN": "美国",
+            "en": "United States"
+          }
+        },
+        {
+          "value": "GB",
+          "label": {
+            "zh-CN": "英国",
+            "en": "United Kingdom"
+          }
+        },
+        {
+          "value": "CA",
+          "label": {
+            "zh-CN": "加拿大",
+            "en": "Canada"
+          }
+        },
+        {
+          "value": "AU",
+          "label": {
+            "zh-CN": "澳大利亚",
+            "en": "Australia"
+          }
+        },
+        {
+          "value": "NZ",
+          "label": {
+            "zh-CN": "新西兰",
+            "en": "New Zealand"
+          }
+        },
+        {
+          "value": "JP",
+          "label": {
+            "zh-CN": "日本",
+            "en": "Japan"
+          }
+        },
+        {
+          "value": "KR",
+          "label": {
+            "zh-CN": "韩国",
+            "en": "South Korea"
+          }
+        },
+        {
+          "value": "SG",
+          "label": {
+            "zh-CN": "新加坡",
+            "en": "Singapore"
+          }
+        },
+        {
+          "value": "DE",
+          "label": {
+            "zh-CN": "德国",
+            "en": "Germany"
+          }
+        },
+        {
+          "value": "FR",
+          "label": {
+            "zh-CN": "法国",
+            "en": "France"
+          }
+        },
+        {
+          "value": "IT",
+          "label": {
+            "zh-CN": "意大利",
+            "en": "Italy"
+          }
+        },
+        {
+          "value": "ES",
+          "label": {
+            "zh-CN": "西班牙",
+            "en": "Spain"
+          }
+        },
+        {
+          "value": "NL",
+          "label": {
+            "zh-CN": "荷兰",
+            "en": "Netherlands"
+          }
+        },
+        {
+          "value": "BR",
+          "label": {
+            "zh-CN": "巴西",
+            "en": "Brazil"
+          }
+        },
+        {
+          "value": "MX",
+          "label": {
+            "zh-CN": "墨西哥",
+            "en": "Mexico"
+          }
+        },
+        {
+          "value": "IN",
+          "label": {
+            "zh-CN": "印度",
+            "en": "India"
+          }
+        },
+        {
+          "value": "RU",
+          "label": {
+            "zh-CN": "俄罗斯",
+            "en": "Russia"
+          }
+        },
+        {
+          "value": "ZA",
+          "label": {
+            "zh-CN": "南非",
+            "en": "South Africa"
+          }
+        },
+        {
+          "value": "ID",
+          "label": {
+            "zh-CN": "印度尼西亚",
+            "en": "Indonesia"
+          }
+        },
+        {
+          "value": "PH",
+          "label": {
+            "zh-CN": "菲律宾",
+            "en": "Philippines"
+          }
+        },
+        {
+          "value": "VN",
+          "label": {
+            "zh-CN": "越南",
+            "en": "Vietnam"
+          }
+        },
+        {
+          "value": "TR",
+          "label": {
+            "zh-CN": "土耳其",
+            "en": "Türkiye"
+          }
+        },
+        {
+          "value": "PL",
+          "label": {
+            "zh-CN": "波兰",
+            "en": "Poland"
+          }
+        },
+        {
+          "value": "SE",
+          "label": {
+            "zh-CN": "瑞典",
+            "en": "Sweden"
+          }
+        },
+        {
+          "value": "custom",
+          "label": {
+            "zh-CN": "其他国家/地区（填两位代码）",
+            "en": "Other (enter 2-letter code)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "customCode",
+      "type": "text",
+      "default": "",
+      "label": {
+        "zh-CN": "自定义国家代码（两位字母，如 NL、CH、IE）",
+        "en": "Custom country code (2 letters, e.g. NL, CH, IE)"
+      }
+    },
+    {
+      "key": "folk",
+      "type": "switch",
+      "default": false,
+      "label": {
+        "zh-CN": "显示民间节日（圣诞、情人节、万圣节等，默认关）",
+        "en": "Show folk festivals (Christmas, Halloween, default off)"
+      }
+    }
+  ]
+}
