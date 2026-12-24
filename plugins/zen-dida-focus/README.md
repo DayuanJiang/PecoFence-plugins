@@ -9,8 +9,8 @@ focus statistics.
   mini Pomodoro window to be open).
 - When a session ends (or you press Stop after at least 30 seconds), the widget
   writes a focus record through the official Open API `POST /open/v1/focus`.
-- It then reads today's focus records (`GET /open/v1/focus`) to show the
-  "Today: Xm" figure shown on the idle screen.
+- Only `POST /open/v1/focus` is sent, carrying the start time, end time and duration
+  together with the user's own token to the chosen host; nothing else is read.
 - The official Dida365 / TickTick focus statistics and heat map read the same
   table, so sessions appear there alongside sessions started inside the app.
 
