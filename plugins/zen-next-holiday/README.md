@@ -1,1 +1,35 @@
-IyBaZW4gTmV4dCBIb2xpZGF5CgpBIG5leHQtaG9saWRheSBjb3VudGRvd24gd2lkZ2V0IGZvciBQZWNvRmVuY2UsIHN0eWxlZCBhZnRlciBpVGFiJ3MgaG9saWRheSBjYXJkLgoKIyMgWmVyby1zZXR1cCBiZWhhdmlvdXIKLSBGb2xsb3dzIFBlY29GZW5jZSdzIGludGVyZmFjZSBsYW5ndWFnZSAoYHBmLmxhbmdgKSBhdXRvbWF0aWNhbGx5OgogIGB6aC1DTmAgLT4gTWFpbmxhbmQgQ2hpbmEgKG9mZmljaWFsIFN0YXRlIENvdW5jaWwgaG9saWRheSByYW5nZXMpLAogIGB6aC1UV2AgLT4gVGFpd2FuLCBDaGluYSwKICBgamFgIC0+IEphcGFuLCBga29gIC0+IFNvdXRoIEtvcmVhLgotIEZvciBvdGhlciBpbnRlcmZhY2UgbGFuZ3VhZ2VzIChlLmcuIGBlbmApLCB0aGUgc3lzdGVtIHRpbWUgem9uZSBpcyB1c2VkIHRvIHBpY2sKICB0aGUgbW9zdCBsaWtlbHkgY291bnRyeSwgZmFsbGluZyBiYWNrIHRvIGBVU2AuIE5vIElQIGxvb2t1cCwgbm8gcGVybWlzc2lvbiBuZWVkZWQuCi0gQ2hhbmdpbmcgUGVjb0ZlbmNlJ3MgbGFuZ3VhZ2Ugb3IgdGhpcyBwbHVnaW4ncyBzZXR0aW5ncyB1cGRhdGVzIHRoZSB3aWRnZXQgbGl2ZS4KLSBBbnlvbmUgY2FuIG92ZXJyaWRlIHRoZSBjb3VudHJ5IGluIHBsdWdpbiBzZXR0aW5ncywgaW5jbHVkaW5nIDIwMCsgY291bnRyaWVzCiAgdmlhIGEgdHdvLWxldHRlciBJU08gY291bnRyeSBjb2RlLgoKIyMgRGF0YSBzb3VyY2VzIChhbGwgZnJlZSwgbm8gQVBJIGtleSkKLSBNYWlubGFuZCBDaGluYTogYHVucGtnLmNvbWAgbWlycm9yIG9mIGBob2xpZGF5LWNhbGVuZGFyYCAoU3RhdGUgQ291bmNpbCBub3RpY2VzLAogIGluY2x1ZGluZyBtdWx0aS1kYXkgYnJlYWtzIGFuZCBtYWtlLXVwIHdvcmtkYXlzKS4KLSBUYWl3YW4sIENoaW5hOiBgY2RuLmpzZGVsaXZyLm5ldGAgbWlycm9yIG9mIGB0YWl3YW4taG9saWRheXNgIChvZmZpY2lhbCBvZmZpY2UgY2FsZW5kYXIpLgotIE90aGVyIGNvdW50cmllczogYGRhdGUubmFnZXIuYXRgIHYzIHB1YmxpYyBob2xpZGF5IEFQSSAoMjAwKyBjb3VudHJpZXMvcmVnaW9ucykuCi0gMjYgY291bnRyaWVzL3JlZ2lvbnMgZm9yIDIwMjYgYW5kIDIwMjcgYXJlIGJ1bmRsZWQgaW5zaWRlIGBtYWluLmpzYCwgc28gdGhlIHdpZGdldAogIHNob3dzIGRhdGEgaW1tZWRpYXRlbHkgZXZlbiBvZmZsaW5lLiBSZXN1bHRzIGFyZSBjYWNoZWQgaW4gYHBmLmRhdGFgIGFuZCByZWZyZXNoZWQKICBvbiBzdGFydCwgbGFuZ3VhZ2UgY2hhbmdlIGFuZCBldmVyeSBob3VyLgoKIyMgT3B0aW9uYWwgZm9sayBvYnNlcnZhbmNlcwpUaGUgIlNob3cgcG9wdWxhciBjdWx0dXJhbCBvYnNlcnZhbmNlcyIgc2V0dGluZyBpcyBvZmYgYnkgZGVmYXVsdC4gV2hlbiBlbmFibGVkLApyZWdpb24tc3BlY2lmaWMgbm9uLXN0YXR1dG9yeSBkYXlzIChlLmcuIENocmlzdG1hcywgVmFsZW50aW5lJ3MgRGF5LCBIYWxsb3dlZW4gaW4KTWFpbmxhbmQgQ2hpbmE7IENocmlzdG1hcywgVmFsZW50aW5lJ3MsIFdoaXRlIERheSBpbiBKYXBhbjsgVmFsZW50aW5lJ3MsIEFwcmlsIEZvb2xzJywKSGFsbG93ZWVuLCBNb3RoZXIncy9GYXRoZXIncyBEYXkgZWxzZXdoZXJlKSBhcmUgYWRkZWQgYXV0b21hdGljYWxseSwgZGVkdXBsaWNhdGVkCmFnYWluc3Qgc3RhdHV0b3J5IGhvbGlkYXlzLiBBbGwgYXJlIGNvbXB1dGVkIGJ5IHNpbXBsZSBjYWxlbmRhciBydWxlcyBhbmQgbmVlZCBubwp5ZWFybHkgZGF0YSB1cGRhdGVzLgoKIyMgTm90ZQpIb2xpZGF5IHNjaGVkdWxlcyBkZXBlbmQgb24gZ292ZXJubWVudCBub3RpY2VzIGFuZCBtYXkgY2hhbmdlIGF0IHNob3J0IG5vdGljZS4KQWx3YXlzIGNoZWNrIG9mZmljaWFsIGFubm91bmNlbWVudHMgZm9yIGZpbmFsIGFycmFuZ2VtZW50cy4K
+# Zen Next Holiday
+
+A next-holiday countdown widget for PecoFence, styled after iTab's holiday card.
+
+## Zero-setup behaviour
+- Follows PecoFence's interface language (`pf.lang`) automatically:
+  `zh-CN` -> Mainland China (official State Council holiday ranges),
+  `zh-TW` -> Taiwan, China,
+  `ja` -> Japan, `ko` -> South Korea.
+- For other interface languages (e.g. `en`), the system time zone is used to pick
+  the most likely country, falling back to `US`. No IP lookup, no permission needed.
+- Changing PecoFence's language or this plugin's settings updates the widget live.
+- Anyone can override the country in plugin settings, including 200+ countries
+  via a two-letter ISO country code.
+
+## Data sources (all free, no API key)
+- Mainland China: `unpkg.com` mirror of `holiday-calendar` (State Council notices,
+  including multi-day breaks and make-up workdays).
+- Taiwan, China: `cdn.jsdelivr.net` mirror of `taiwan-holidays` (official office calendar).
+- Other countries: `date.nager.at` v3 public holiday API (200+ countries/regions).
+- 26 countries/regions for 2026 and 2027 are bundled inside `main.js`, so the widget
+  shows data immediately even offline. Results are cached in `pf.data` and refreshed
+  on start, language change and every hour.
+
+## Optional folk observances
+The "Show popular cultural observances" setting is off by default. When enabled,
+region-specific non-statutory days (e.g. Christmas, Valentine's Day, Halloween in
+Mainland China; Christmas, Valentine's, White Day in Japan; Valentine's, April Fools',
+Halloween, Mother's/Father's Day elsewhere) are added automatically, deduplicated
+against statutory holidays. All are computed by simple calendar rules and need no
+yearly data updates.
+
+## Note
+Holiday schedules depend on government notices and may change at short notice.
+Always check official announcements for final arrangements.
