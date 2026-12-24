@@ -1,1 +1,22 @@
-IyBaZW4g5pe25q615aSp5rCUIC8gWmVuIEhvdXJseSBXZWF0aGVyCgrooZfpgZPnuqcgNSDlpKkgLyA1IOaXtuauteWkqeawlO+8jOW4g+WxgOS4juS6pOS6kuWPguiAgyBBcHBsZSDlpKnmsJTlsI/nu4Tku7blkowgYHdhbmdoY29uZ2NvbmctbHVsdS9NYWNEb2NrYCDlpKnmsJTnu4Tku7bvvIzpopzoibLot5/pmo8gUGVjb0ZlbmNlIOS4u+mimO+8iOejqOeggum7kS/mtYXoibLoh6rliqjpgILphY3vvIzkuI3ljZXni6zlhpnmrbvok53oibLvvInjgIIKCiMjIOWKn+iDvQotIOWcqOOAjOaPkuS7tuiuvue9ruOAjemHjOWhq+WujOaVtOWcsOWdgO+8iOWmgiBg5YyX5Lqs5biC5pyd6Ziz5Yy6YO+8ie+8jOaPkuS7tuiHquWKqOaLhuWHuuihl+mBk+WQjeW5tuWMuemFjeecgS/luILvvIzop6PmnpDliLDooZfpgZPnuqflnZDmoIfvvJvmn6XkuI3liLDooZfpgZPml7boh6rliqjpgIDlm57ljLov5biC57qn44CCCi0g5Y+v6YCJ5aGr44CM5omL5Yqo57uP57qs5bqm44CN77yIYOe6rOW6piznu4/luqZg77yJ55u05o6l5oyH5a6a57K+56Gu5L2N572u44CCCi0gKirpu5jorqTmmL7npLrlkKvku4rlpKnlnKjlhoXnmoQgNSDlpKnml6XmnJ8qKu+8muesrCAxIOWkqeaYvuekuuOAjOS7iuWkqeOAje+8jOWFtuS9mSA0IOWkqeaMieecn+WunuaXpeacn+aOqOeul+aYvuekuuaYn+acn++8iOWmguOAjOWRqOS6lOOAjeOAjOWRqOWFreOAjeOAjOWRqOaXpeOAjeOAjOWRqOS4gOOAje+8ie+8jOavj+WIl+aYvuekuuWkqeawlOWbvuagh+S4juW9k+WkqeOAjOS9jua4qX7pq5jmuKnjgI3jgIIKLSAqKueCueWPs+S4iuOAjOaXtuautSDigLrjgI3og7blm4rmiJbnu4Tku7bkuIvmlrnliIfmjaLkuLogNSDkuKrml7bmrrUqKu+8muesrCAxIOagvOWbuuWumuS4uuOAjOeOsOWcqOOAje+8jOWQjumdoiA0IOagvOS+neasoSArMSDlsI/ml7bvvIzmr4/ov4fkuIDlsI/ml7boh6rliqjlvoDliY3mu5rliqjvvIzot6jljYjlpJzpobrlu7bliLDmrKHml6XvvJvlho3ngrnkuIDkuIvliIflm54gNSDlpKnjgIIKLSAqKueCueWPs+S4iuOAjOmakOiXjyAvIOaYvuekuuOAjeaMiemSruaIluWcsOWdgOacrOi6qyoq77yM5Y2z5Y+v6ZqQ6JePL+aYvuekuuWcsOWdgO+8iOm7mOiupOaYvuekuu+8jOW9leWxj+aXtuWPr+S4gOmUrumakOiXj++8jOeKtuaAgeS8muiusOS9j++8ie+8m+aMiemSruaWh+Wtl+S8mumaj+W9k+WJjeeKtuaAgeWPmOWMlu+8jOWGjeeCueS4gOasoeaBouWkje+8m+OAjOaXtuautSDigLrjgI3liIfmjaLmjInpkq7kuI3lj5flvbHlk43jgIIKLSDlj6/pgInlnKjml7bmrrXop4blm77kuIvmmL7npLrpmY3msLTmpoLnjofjgIIKLSDmlbDmja7mupAgT3Blbi1NZXRlb++8iOWFjei0ueOAgeaXoOmcgOWvhumSpe+8ie+8m+W8uuiwg+iJsum7mOiupOi3n+maj+S4u+mimOOAggoKIyMgTmV0d29yayBhY2Nlc3MgLyDogZTnvZHor7TmmI4KClNlbmRzIG9ubHkgdGhlIGFkZHJlc3Mgd29yZHMgZGVyaXZlZCBmcm9tIHlvdXIgc2V0dGluZyAoZS5nLiAi5pyd6ZizIikgdG8gYGdlb2NvZGluZy1hcGkub3Blbi1tZXRlby5jb21gIHRvIHJlc29sdmUgY29vcmRpbmF0ZXMsIGFuZCB0aGUgcmVzdWx0aW5nIGxhdGl0dWRlL2xvbmdpdHVkZSB0byBgYXBpLm9wZW4tbWV0ZW8uY29tYCB0byBmZXRjaCBwdWJsaWMgd2VhdGhlciBmb3JlY2FzdHMuIE5vIGxvY2FsIGZpbGVzIGFyZSB1cGxvYWRlZC4KCuS7heWwhuaPkuS7tuiuvue9ruS4reWcsOWdgOaLhuWHuueahOWcsOWQje+8iOWmguOAjOacnemYs+OAje+8ieWPkemAgeiHsyBgZ2VvY29kaW5nLWFwaS5vcGVuLW1ldGVvLmNvbWAg5p+l6K+i5Z2Q5qCH77yM5bm25bCG5b6X5Yiw55qE57uP57qs5bqm5Y+R6YCB6IezIGBhcGkub3Blbi1tZXRlby5jb21gIOiOt+WPluWFrOW8gOWkqeawlOmihOaKpe+8m+S4jeS4iuS8oOacrOacuuaWh+S7tuOAggoKIyMgTm90ZXMKLSBXZWF0aGVyIGdyaWQgcmVzb2x1dGlvbiBpcyBhIGZldyBraWxvbWV0cmVzOyB2ZXJ5IGxvY2FsIHNob3dlcnMgY2Fubm90IGJlIGd1YXJhbnRlZWQuCi0gTm8gQVBJIGtleSByZXF1aXJlZC4gTWFudWFsIGNvb3JkaW5hdGVzIG92ZXJyaWRlIGFkZHJlc3MgbG9va3VwLgo=
+# Zen 时段天气 / Zen Hourly Weather
+
+街道级 5 天 / 5 时段天气，布局与交互参考 Apple 天气小组件和 `wanghcongcong-lulu/MacDock` 天气组件，颜色跟随 PecoFence 主题（磨砂黑/浅色自动适配，不单独写死蓝色）。
+
+## 功能
+- 在「插件设置」里填完整地址（如 `北京市朝阳区`），插件自动拆出街道名并匹配省/市，解析到街道级坐标；查不到街道时自动退回区/市级。
+- 可选填「手动经纬度」（`纬度,经度`）直接指定精确位置。
+- **默认显示含今天在内的 5 天日期**：第 1 天显示「今天」，其余 4 天按真实日期推算显示星期（如「周五」「周六」「周日」「周一」），每列显示天气图标与当天「低温~高温」。
+- **点右上「时段 ›」胶囊或组件下方切换为 5 个时段**：第 1 格固定为「现在」，后面 4 格依次 +1 小时，每过一小时自动往前滚动，跨午夜顺延到次日；再点一下切回 5 天。
+- **点右上「隐藏 / 显示」按钮或地址本身**，即可隐藏/显示地址（默认显示，录屏时可一键隐藏，状态会记住）；按钮文字会随当前状态变化，再点一次恢复；「时段 ›」切换按钮不受影响。
+- 可选在时段视图下显示降水概率。
+- 数据源 Open-Meteo（免费、无需密钥）；强调色默认跟随主题。
+
+## Network access / 联网说明
+
+Sends only the address words derived from your setting (e.g. "朝阳") to `geocoding-api.open-meteo.com` to resolve coordinates, and the resulting latitude/longitude to `api.open-meteo.com` to fetch public weather forecasts. No local files are uploaded.
+
+仅将插件设置中地址拆出的地名（如「朝阳」）发送至 `geocoding-api.open-meteo.com` 查询坐标，并将得到的经纬度发送至 `api.open-meteo.com` 获取公开天气预报；不上传本机文件。
+
+## Notes
+- Weather grid resolution is a few kilometres; very local showers cannot be guaranteed.
+- No API key required. Manual coordinates override address lookup.
