@@ -1,1 +1,125 @@
-ewogICJpZCI6ICJ6ZW4td2VhdGhlci1ob3VybHkiLAogICJ2ZXJzaW9uIjogIjEuMC4wIiwKICAiYXBpIjogMiwKICAibGF5ZXIiOiAibGlnaHQiLAogICJuYW1lIjogewogICAgImVuIjogIlplbiBIb3VybHkgV2VhdGhlciIsCiAgICAiemgtQ04iOiAiWmVuIOaXtuauteWkqeawlCIKICB9LAogICJkZXNjcmlwdGlvbiI6IHsKICAgICJlbiI6ICJTdHJlZXQtbGV2ZWwgNS1kYXkgYW5kIHJvbGxpbmcgNS1ob3VyIHdlYXRoZXIgZnJvbSBPcGVuLU1ldGVvLiBUYXAgdG8gc3dpdGNoIGJldHdlZW4gNSBkYXlzIGFuZCB0aGUgbmV4dCA1IGhvdXJzOyBjb2xvdXJzIGZvbGxvdyB0aGUgUGVjb0ZlbmNlIHRoZW1lLiIsCiAgICAiemgtQ04iOiAi6KGX6YGT57qn5aSp5rCU77ya6L6T5YWl5a6M5pW05Zyw5Z2A6Ieq5Yqo5a6a5L2N5Yiw6KGX6YGT77yM6buY6K6k5pi+56S65ZCr5LuK5aSp5Zyo5YaF55qEIDUg5aSp5pel5pyf77yM54K55Ye75YiH5o2i5Li65LuO546w5Zyo6LW36L+e57utIDUg5bCP5pe277yb6aKc6Imy6Lef6ZqPIFBlY29GZW5jZSDkuLvpopjjgIIiCiAgfSwKICAiYXV0aG9yIjogIkp1aGFvMTQ3IiwKICAibWluUGVjb0ZlbmNlIjogIjAuNS4yIiwKICAicGVybWlzc2lvbnMiOiB7CiAgICAibmV0d29yayI6IFsKICAgICAgImFwaS5vcGVuLW1ldGVvLmNvbSIsCiAgICAgICJnZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tIgogICAgXQogIH0sCiAgInNldHRpbmdzIjogWwogICAgewogICAgICAia2V5IjogImFkZHJlc3MiLAogICAgICAidHlwZSI6ICJ0ZXh0IiwKICAgICAgImxhYmVsIjogewogICAgICAgICJ6aC1DTiI6ICLlrozmlbTlnLDlnYDvvIjoh6rliqjop6PmnpDliLDooZfpgZPvvIkiLAogICAgICAgICJlbiI6ICJGdWxsIGFkZHJlc3MgKGF1dG8tcmVzb2x2ZWQgdG8gc3RyZWV0KSIKICAgICAgfSwKICAgICAgImRlZmF1bHQiOiAi5YyX5Lqs5biC5pyd6Ziz5Yy6IgogICAgfSwKICAgIHsKICAgICAgImtleSI6ICJjb29yZHMiLAogICAgICAidHlwZSI6ICJ0ZXh0IiwKICAgICAgImxhYmVsIjogewogICAgICAgICJ6aC1DTiI6ICLmiYvliqjnu4/nuqzluqbvvIjlj6/pgInvvIzmoLzlvI/vvJrnuqzluqYs57uP5bqm77yJIiwKICAgICAgICAiZW4iOiAiTWFudWFsIGNvb3JkaW5hdGVzIChvcHRpb25hbDogbGF0LGxvbikiCiAgICAgIH0sCiAgICAgICJkZWZhdWx0IjogIiIKICAgIH0sCiAgICB7CiAgICAgICJrZXkiOiAiYWNjZW50IiwKICAgICAgInR5cGUiOiAiY2hvaWNlIiwKICAgICAgImxhYmVsIjogewogICAgICAgICJ6aC1DTiI6ICLlvLrosIPoibLvvIjpu5jorqTot5/pmo/kuLvpopjvvIkiLAogICAgICAgICJlbiI6ICJBY2NlbnQgKGZvbGxvd3MgdGhlbWUgYnkgZGVmYXVsdCkiCiAgICAgIH0sCiAgICAgICJkZWZhdWx0IjogImRlZmF1bHQiLAogICAgICAib3B0aW9ucyI6IFsKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiZGVmYXVsdCIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLot5/pmo/kuLvpopjvvIjmjqjojZDvvIkiLAogICAgICAgICAgICAiZW4iOiAiRm9sbG93IHRoZW1lIChyZWNvbW1lbmRlZCkiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAicmVkIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIue6ouiJsiIsCiAgICAgICAgICAgICJlbiI6ICJSZWQiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAib3JhbmdlIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuapmeiJsiIsCiAgICAgICAgICAgICJlbiI6ICJPcmFuZ2UiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAieWVsbG93IiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIum7hOiJsiIsCiAgICAgICAgICAgICJlbiI6ICJZZWxsb3ciCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiZ3JlZW4iLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi57u/6ImyIiwKICAgICAgICAgICAgImVuIjogIkdyZWVuIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIm1pbnQiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi6JaE6I23IiwKICAgICAgICAgICAgImVuIjogIk1pbnQiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiYmx1ZSIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLok53oibIiLAogICAgICAgICAgICAiZW4iOiAiQmx1ZSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJwdXJwbGUiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi57Sr6ImyIiwKICAgICAgICAgICAgImVuIjogIlB1cnBsZSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJwaW5rIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIueyieiJsiIsCiAgICAgICAgICAgICJlbiI6ICJQaW5rIgogICAgICAgICAgfQogICAgICAgIH0KICAgICAgXQogICAgfSwKICAgIHsKICAgICAgImtleSI6ICJzaG93UHJlY2lwIiwKICAgICAgInR5cGUiOiAic3dpdGNoIiwKICAgICAgImxhYmVsIjogewogICAgICAgICJ6aC1DTiI6ICLml7bmrrXop4blm77kuIvmmL7npLrpmY3msLTmpoLnjociLAogICAgICAgICJlbiI6ICJTaG93IHByZWNpcGl0YXRpb24gY2hhbmNlIGluIGhvdXJseSB2aWV3IgogICAgICB9LAogICAgICAiZGVmYXVsdCI6IGZhbHNlCiAgICB9CiAgXQp9Cg==
+{
+  "id": "zen-weather-hourly",
+  "version": "1.0.0",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Hourly Weather",
+    "zh-CN": "Zen 时段天气"
+  },
+  "description": {
+    "en": "Street-level 5-day and rolling 5-hour weather from Open-Meteo. Tap to switch between 5 days and the next 5 hours; colours follow the PecoFence theme.",
+    "zh-CN": "街道级天气：输入完整地址自动定位到街道，默认显示含今天在内的 5 天日期，点击切换为从现在起连续 5 小时；颜色跟随 PecoFence 主题。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {
+    "network": [
+      "api.open-meteo.com",
+      "geocoding-api.open-meteo.com"
+    ]
+  },
+  "settings": [
+    {
+      "key": "address",
+      "type": "text",
+      "label": {
+        "zh-CN": "完整地址（自动解析到街道）",
+        "en": "Full address (auto-resolved to street)"
+      },
+      "default": "北京市朝阳区"
+    },
+    {
+      "key": "coords",
+      "type": "text",
+      "label": {
+        "zh-CN": "手动经纬度（可选，格式：纬度,经度）",
+        "en": "Manual coordinates (optional: lat,lon)"
+      },
+      "default": ""
+    },
+    {
+      "key": "accent",
+      "type": "choice",
+      "label": {
+        "zh-CN": "强调色（默认跟随主题）",
+        "en": "Accent (follows theme by default)"
+      },
+      "default": "default",
+      "options": [
+        {
+          "value": "default",
+          "label": {
+            "zh-CN": "跟随主题（推荐）",
+            "en": "Follow theme (recommended)"
+          }
+        },
+        {
+          "value": "red",
+          "label": {
+            "zh-CN": "红色",
+            "en": "Red"
+          }
+        },
+        {
+          "value": "orange",
+          "label": {
+            "zh-CN": "橙色",
+            "en": "Orange"
+          }
+        },
+        {
+          "value": "yellow",
+          "label": {
+            "zh-CN": "黄色",
+            "en": "Yellow"
+          }
+        },
+        {
+          "value": "green",
+          "label": {
+            "zh-CN": "绿色",
+            "en": "Green"
+          }
+        },
+        {
+          "value": "mint",
+          "label": {
+            "zh-CN": "薄荷",
+            "en": "Mint"
+          }
+        },
+        {
+          "value": "blue",
+          "label": {
+            "zh-CN": "蓝色",
+            "en": "Blue"
+          }
+        },
+        {
+          "value": "purple",
+          "label": {
+            "zh-CN": "紫色",
+            "en": "Purple"
+          }
+        },
+        {
+          "value": "pink",
+          "label": {
+            "zh-CN": "粉色",
+            "en": "Pink"
+          }
+        }
+      ]
+    },
+    {
+      "key": "showPrecip",
+      "type": "switch",
+      "label": {
+        "zh-CN": "时段视图下显示降水概率",
+        "en": "Show precipitation chance in hourly view"
+      },
+      "default": false
+    }
+  ]
+}
