@@ -1,7 +1,7 @@
 {
   "id": "zen-weather-hourly",
   "version": "1.0.0",
-  "api": 2,
+  "api": 1,
   "layer": "light",
   "name": {
     "en": "Zen Hourly Weather",
