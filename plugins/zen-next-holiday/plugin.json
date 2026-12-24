@@ -1,7 +1,7 @@
 {
   "id": "zen-next-holiday",
   "version": "1.0.0",
-  "api": 2,
+  "api": 1,
   "layer": "light",
   "name": {
     "en": "Zen Next Holiday",
@@ -12,7 +12,7 @@
     "zh-CN": "自动跟随软件语言与系统地区显示下一个假期倒计时：内置离线数据，联网覆盖 200+ 国家/地区，免密钥、零设置即可用。"
   },
   "author": "Juhao147",
-  "minPecoFence": "0.5.2",
+  "minPecoFence": "0.5.0",
   "permissions": {
     "network": [
       "cdn.jsdelivr.net",
