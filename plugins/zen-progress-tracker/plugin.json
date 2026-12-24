@@ -1,1 +1,92 @@
-ewogICJpZCI6ICJ6ZW4tcHJvZ3Jlc3MtdHJhY2tlciIsCiAgInZlcnNpb24iOiAiMS4yLjI0IiwKICAiYXBpIjogMiwKICAibGF5ZXIiOiAibGlnaHQiLAogICJuYW1lIjogewogICAgImVuIjogIlplbiBQcm9ncmVzcyBUcmFja2VyIiwKICAgICJ6aC1DTiI6ICJaZW4g6L+b5bqm6L+96LiqIgogIH0sCiAgImRlc2NyaXB0aW9uIjogewogICAgImVuIjogIkEgZGF0ZSBwYW5lbCB3aXRoIHBsdXMvbWludXMgcHJvZ3Jlc3MgYmFycy4gV29ya3Mgb2ZmbGluZSBvdXQgb2YgdGhlIGJveDsgb3B0aW9uYWxseSBwaWNrcyBhIGZvbGRlciBpbnNpZGUgeW91ciBPYnNpZGlhbiB2YXVsdCB0byBsb2cgcHJvZ3Jlc3MgYW5kIGNoZWNrLWlucyB0byBvbmUgTWFya2Rvd24gbm90ZS4iLAogICAgInpoLUNOIjogIuW4puaXpeacn+agj+S4juWKoOWHj+WPt+i/m+W6puadoe+8muavj+mhueS7u+WKoeWPr+WNleeLrOiuvuWinumHj+OAgeebruagh+OAgeWNleS9je+8jOWPs+mUruS7u+WKoeihjOWNs+WPr+iwg+aVtO+8jOW6lemDqOWPr+ebtOaOpei+k+WFpeaWsOWinuS7u+WKoe+8m+ijheWlveWNs+WPr+emu+e6v+S9v+eUqO+8jOWPs+mUrumAieaLqSBPYnNpZGlhbiDmlofku7blpLnljbPlj6/miorov5vluqbkuI7miZPljaHorrDlvZXlhpnov5vkuIDnr4fnrJTorrDvvIzmnIDmlrDmiZPljaHnva7pobbjgIHoh6rliqjkv53nlZnmnIDov5EgMzAg5p2h5bm25Zyo5pel6K6w5Lit5rGH5oC75LuK5pel5ZCI6K6h44CCIgogIH0sCiAgImF1dGhvciI6ICJKdWhhbzE0NyIsCiAgIm1pblBlY29GZW5jZSI6ICIwLjUuMiIsCiAgInBlcm1pc3Npb25zIjogewogICAgImZvbGRlcnMiOiAicmVhZHdyaXRlIgogIH0sCiAgInNldHRpbmdzIjogWwogICAgewogICAgICAia2V5IjogInN0ZXAiLAogICAgICAidHlwZSI6ICJ0ZXh0IiwKICAgICAgImRlZmF1bHQiOiAiMSIsCiAgICAgICJsYWJlbCI6IHsKICAgICAgICAiemgtQ04iOiAi5q+P5qyh5YqgL+WHj+eahOaVsOmHj++8iOm7mOiupCAx77yJIiwKICAgICAgICAiZW4iOiAiQW1vdW50IHBlciB0YXAgKGRlZmF1bHQgMSkiCiAgICAgIH0KICAgIH0sCiAgICB7CiAgICAgICJrZXkiOiAiYWNjZW50IiwKICAgICAgInR5cGUiOiAiY2hvaWNlIiwKICAgICAgImRlZmF1bHQiOiAiZGVmYXVsdCIsCiAgICAgICJsYWJlbCI6IHsKICAgICAgICAiemgtQ04iOiAi6L+b5bqm5p2h6aKc6ImyIiwKICAgICAgICAiZW4iOiAiUHJvZ3Jlc3MgYmFyIGNvbG91ciIKICAgICAgfSwKICAgICAgIm9wdGlvbnMiOiBbCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogImRlZmF1bHQiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi6Lef6ZqP5Li76aKY77yI5o6o6I2Q77yJIiwKICAgICAgICAgICAgImVuIjogIkZvbGxvdyB0aGVtZSAocmVjb21tZW5kZWQpIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogImJsdWUiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi6JOd6ImyIiwKICAgICAgICAgICAgImVuIjogIkJsdWUiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAicmVkIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuePiueRmue6oiIsCiAgICAgICAgICAgICJlbiI6ICJDb3JhbCIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJvcmFuZ2UiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5qmZ6ImyIiwKICAgICAgICAgICAgImVuIjogIk9yYW5nZSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJncmVlbiIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLnu7/oibIiLAogICAgICAgICAgICAiZW4iOiAiR3JlZW4iCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAicHVycGxlIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIue0q+iJsiIsCiAgICAgICAgICAgICJlbiI6ICJQdXJwbGUiCiAgICAgICAgICB9CiAgICAgICAgfQogICAgICBdCiAgICB9LAogICAgewogICAgICAia2V5IjogIm9ic05vdGUiLAogICAgICAidHlwZSI6ICJ0ZXh0IiwKICAgICAgImRlZmF1bHQiOiAi6L+b5bqm6L+96LiqLm1kIiwKICAgICAgImxhYmVsIjogewogICAgICAgICJ6aC1DTiI6ICLnrJTorrDlkI3vvIjku4XmmL7npLrkv53lrZjnmoTot6/lvoTnmoTlkI3lrZfvvJvlj6rloavov5nph4zkuI3nlJ/mlYjvvJvlj7PplK7lsI/nu4Tku7bpgInmlofku7blpLnvvIzkuI3mmK/pgInnrJTorrDvvIkiLAogICAgICAgICJlbiI6ICJGaWxlbmFtZSBvbmx5OyBpbmFjdGl2ZSBhbG9uZTsgcmlnaHQtY2xpY2sgZm9sZGVyLCBub3Qgbm90ZSIKICAgICAgfQogICAgfQogIF0KfQo=
+{
+  "id": "zen-progress-tracker",
+  "version": "1.2.24",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Progress Tracker",
+    "zh-CN": "Zen 进度追踪"
+  },
+  "description": {
+    "en": "A date panel with plus/minus progress bars. Works offline out of the box; optionally picks a folder inside your Obsidian vault to log progress and check-ins to one Markdown note.",
+    "zh-CN": "带日期栏与加减号进度条：每项任务可单独设增量、目标、单位，右键任务行即可调整，底部可直接输入新增任务；装好即可离线使用，右键选择 Obsidian 文件夹即可把进度与打卡记录写进一篇笔记，最新打卡置顶、自动保留最近 30 条并在日记中汇总今日合计。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {
+    "folders": "readwrite"
+  },
+  "settings": [
+    {
+      "key": "step",
+      "type": "text",
+      "default": "1",
+      "label": {
+        "zh-CN": "每次加/减的数量（默认 1）",
+        "en": "Amount per tap (default 1)"
+      }
+    },
+    {
+      "key": "accent",
+      "type": "choice",
+      "default": "default",
+      "label": {
+        "zh-CN": "进度条颜色",
+        "en": "Progress bar colour"
+      },
+      "options": [
+        {
+          "value": "default",
+          "label": {
+            "zh-CN": "跟随主题（推荐）",
+            "en": "Follow theme (recommended)"
+          }
+        },
+        {
+          "value": "blue",
+          "label": {
+            "zh-CN": "蓝色",
+            "en": "Blue"
+          }
+        },
+        {
+          "value": "red",
+          "label": {
+            "zh-CN": "珊瑚红",
+            "en": "Coral"
+          }
+        },
+        {
+          "value": "orange",
+          "label": {
+            "zh-CN": "橙色",
+            "en": "Orange"
+          }
+        },
+        {
+          "value": "green",
+          "label": {
+            "zh-CN": "绿色",
+            "en": "Green"
+          }
+        },
+        {
+          "value": "purple",
+          "label": {
+            "zh-CN": "紫色",
+            "en": "Purple"
+          }
+        }
+      ]
+    },
+    {
+      "key": "obsNote",
+      "type": "text",
+      "default": "进度追踪.md",
+      "label": {
+        "zh-CN": "笔记名（仅显示保存的路径的名字；只填这里不生效；右键小组件选文件夹，不是选笔记）",
+        "en": "Filename only; inactive alone; right-click folder, not note"
+      }
+    }
+  ]
+}
