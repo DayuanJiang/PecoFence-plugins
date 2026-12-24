@@ -1,1 +1,16 @@
-ewogICJpZCI6ICJ6ZW4tdGltZS1yZW1haW5pbmciLAogICJ2ZXJzaW9uIjogIjEuMC4wIiwKICAiYXBpIjogMiwKICAibGF5ZXIiOiAibGlnaHQiLAogICJuYW1lIjogewogICAgImVuIjogIlplbiBUaW1lIFJlbWFpbmluZyIsCiAgICAiemgtQ04iOiAiWmVuIOaXtumXtOWJqeS9mSIKICB9LAogICJkZXNjcmlwdGlvbiI6IHsKICAgICJlbiI6ICJTZWUgaG93IG11Y2ggb2YgVG9kYXksIFRoaXMgd2VlaywgVGhpcyBtb250aCBhbmQgVGhpcyB5ZWFyIGlzIGxlZnQuIFB1cmUgY2xvY2sgYXJpdGhtZXRpYzogbm8gbmV0d29yaywgbm8gcGVybWlzc2lvbnMsIHVwZGF0ZXMgYXV0b21hdGljYWxseS4iLAogICAgInpoLUNOIjogIuiHquWKqOiuoeeul+S7iuaXpeOAgeacrOWRqOOAgeacrOaciOOAgeacrOW5tOi/mOWJqeWkmuWwkeeZvuWIhuavlO+8jOe6r+aXtumXtOi/kOeul++8jOWFjeiBlOe9keWFjeadg+mZkO+8jOWunuaXtuiHquWKqOabtOaWsOOAgiIKICB9LAogICJhdXRob3IiOiAiSnVoYW8xNDciLAogICJtaW5QZWNvRmVuY2UiOiAiMC41LjIiCn0K
+{
+  "id": "zen-time-remaining",
+  "version": "1.0.0",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Time Remaining",
+    "zh-CN": "Zen 时间剩余"
+  },
+  "description": {
+    "en": "See how much of Today, This week, This month and This year is left. Pure clock arithmetic: no network, no permissions, updates automatically.",
+    "zh-CN": "自动计算今日、本周、本月、本年还剩多少百分比，纯时间运算，免联网免权限，实时自动更新。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2"
+}
