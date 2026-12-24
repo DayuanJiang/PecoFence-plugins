@@ -18,9 +18,11 @@ A next-holiday countdown widget for PecoFence, styled after iTab's holiday card.
   including multi-day breaks and make-up workdays).
 - Taiwan, China: `cdn.jsdelivr.net` mirror of `taiwan-holidays` (official office calendar).
 - Other countries: `date.nager.at` v3 public holiday API (200+ countries/regions).
-- 26 countries/regions for 2026 and 2027 are bundled inside `main.js`, so the widget
-  shows data immediately even offline. Results are cached in `pf.data` and refreshed
-  on start, language change and every hour.
+- A small offline fallback (a few upcoming holidays for CN, TW, HK and US) is bundled
+  inside `main.js`; the rest comes from the sources above and is cached in `pf.data`.
+- Requests send only the selected country code and the year in the address (unpkg.com
+  for CN, cdn.jsdelivr.net for TW, date.nager.at for others), at most once a day per
+  year thanks to the `pf.data` cache.
 
 ## Optional folk observances
 The "Show popular cultural observances" setting is off by default. When enabled,
