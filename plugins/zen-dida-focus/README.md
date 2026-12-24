@@ -1,1 +1,37 @@
-IyBaZW4gRGlkYSBGb2N1cwoKQSBQb21vZG9ybyAvIGZvY3VzIHdpZGdldCBmb3IgUGVjb0ZlbmNlLCBzdHlsZWQgYWZ0ZXIgdGhlIG9mZmljaWFsIERpZGEzNjUgZm9jdXMKd2lkZ2V0LCB0aGF0IHNhdmVzIGV2ZXJ5IGNvbXBsZXRlZCBzZXNzaW9uIHN0cmFpZ2h0IGludG8gRGlkYTM2NSBvciBUaWNrVGljawpmb2N1cyBzdGF0aXN0aWNzLgoKIyMgSG93IGl0IHdvcmtzCi0gVGhlIHdpZGdldCBpdHNlbGYgY291bnRzIGRvd24gKGl0IGRvZXMgbm90IG5lZWQgdGhlIERpZGEzNjUgZGVza3RvcCBhcHAgb3IgaXRzCiAgbWluaSBQb21vZG9ybyB3aW5kb3cgdG8gYmUgb3BlbikuCi0gV2hlbiBhIHNlc3Npb24gZW5kcyAob3IgeW91IHByZXNzIFN0b3AgYWZ0ZXIgYXQgbGVhc3QgMzAgc2Vjb25kcyksIHRoZSB3aWRnZXQKICB3cml0ZXMgYSBmb2N1cyByZWNvcmQgdGhyb3VnaCB0aGUgb2ZmaWNpYWwgT3BlbiBBUEkgYFBPU1QgL29wZW4vdjEvZm9jdXNgLgotIEl0IHRoZW4gcmVhZHMgdG9kYXkncyBmb2N1cyByZWNvcmRzIChgR0VUIC9vcGVuL3YxL2ZvY3VzYCkgdG8gc2hvdyB0aGUKICAiVG9kYXk6IFhtIiBmaWd1cmUgc2hvd24gb24gdGhlIGlkbGUgc2NyZWVuLgotIFRoZSBvZmZpY2lhbCBEaWRhMzY1IC8gVGlja1RpY2sgZm9jdXMgc3RhdGlzdGljcyBhbmQgaGVhdCBtYXAgcmVhZCB0aGUgc2FtZQogIHRhYmxlLCBzbyBzZXNzaW9ucyBhcHBlYXIgdGhlcmUgYWxvbmdzaWRlIHNlc3Npb25zIHN0YXJ0ZWQgaW5zaWRlIHRoZSBhcHAuCgojIyBTdXBwb3J0ZWQgc2VydmljZXMKLSBEaWRhMzY1IChDaGluYSBtYWlubGFuZCk6IGBhcGkuZGlkYTM2NS5jb21gCi0gVGlja1RpY2sgKGludGVybmF0aW9uYWwpOiBgYXBpLnRpY2t0aWNrLmNvbWAKClBpY2sgdGhlIHNlcnZpY2UgaW4gcGx1Z2luIHNldHRpbmdzIGFuZCBwYXN0ZSB5b3VyIG93biBBUEkgdG9rZW4gaW50byB0aGUKZW5jcnlwdGVkICJBUEkgdG9rZW4iIGZpZWxkLiBUaGUgdG9rZW4gaXMgc3RvcmVkIHdpdGggV2luZG93cyBEUEFQSSwgbm90IGluCnBsYWluIHRleHQgaW4gdGhlIGNvbmZpZyBmaWxlLgoKIyMgU2V0dGluZ3MKLSBTZXJ2aWNlOiBEaWRhMzY1IC8gVGlja1RpY2sKLSBBUEkgdG9rZW4gKHNlY3JldCk6IHlvdXIgcGVyc29uYWwgT3BlbiBBUEkgdG9rZW4KLSBGb2N1cyBsZW5ndGggKG1pbnV0ZXMpOiBkZWZhdWx0IDI1CgojIyBQZXJtaXNzaW9ucwotIE5ldHdvcms6IGBhcGkuZGlkYTM2NS5jb21gLCBgYXBpLnRpY2t0aWNrLmNvbWAgb25seS4KLSBObyBjbGlwYm9hcmQsIG5vIHN5c3RlbSBjb21tYW5kcywgbm8gZmlsZSBhY2Nlc3Mgb3V0c2lkZSB0aGUgcGx1Z2luJ3MgZGF0YS4KCiMjIE5vdGUKVGhlIE9wZW4gQVBJIHdyaXRlcyBmb2N1cyBkYXRhIGJ1dCBjYW5ub3Qgc3RhcnQgb3IgcGF1c2UgdGhlIGFwcCdzIGJ1aWx0LWluCm1pbmkgUG9tb2Rvcm8gd2luZG93LiBUaGlzIHdpZGdldCBpcyB0aGUgdGltZXI7IERpZGEzNjUgLyBUaWNrVGljayBpcyB0aGUKc2luZ2xlIHBsYWNlIHdoZXJlIGFsbCBmb2N1cyByZWNvcmRzIGFyZSBjb2xsZWN0ZWQuCg==
+# Zen Dida Focus
+
+A Pomodoro / focus widget for PecoFence, styled after the official Dida365 focus
+widget, that saves every completed session straight into Dida365 or TickTick
+focus statistics.
+
+## How it works
+- The widget itself counts down (it does not need the Dida365 desktop app or its
+  mini Pomodoro window to be open).
+- When a session ends (or you press Stop after at least 30 seconds), the widget
+  writes a focus record through the official Open API `POST /open/v1/focus`.
+- It then reads today's focus records (`GET /open/v1/focus`) to show the
+  "Today: Xm" figure shown on the idle screen.
+- The official Dida365 / TickTick focus statistics and heat map read the same
+  table, so sessions appear there alongside sessions started inside the app.
+
+## Supported services
+- Dida365 (China mainland): `api.dida365.com`
+- TickTick (international): `api.ticktick.com`
+
+Pick the service in plugin settings and paste your own API token into the
+encrypted "API token" field. The token is stored with Windows DPAPI, not in
+plain text in the config file.
+
+## Settings
+- Service: Dida365 / TickTick
+- API token (secret): your personal Open API token
+- Focus length (minutes): default 25
+
+## Permissions
+- Network: `api.dida365.com`, `api.ticktick.com` only.
+- No clipboard, no system commands, no file access outside the plugin's data.
+
+## Note
+The Open API writes focus data but cannot start or pause the app's built-in
+mini Pomodoro window. This widget is the timer; Dida365 / TickTick is the
+single place where all focus records are collected.
