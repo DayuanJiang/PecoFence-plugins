@@ -1,1 +1,10 @@
-IyBaZW4g5pe26Ze05Ymp5L2ZIC8gWmVuIFRpbWUgUmVtYWluaW5nCgrlm5vooYzmmL7npLrjgIzku4rml6UgLyDmnKzlkaggLyDmnKzmnIggLyDmnKzlubTjgI3ov5jlianlpJrlsJHnmb7liIbmr5TvvIzpmYTlvanoibLog7blm4rkuI7mn5Tlkozlh7nmp73mnaHjgIIKCi0gKirku4rml6UqKu+8muW9k+WJjeaXtuWIu+WIsOW9k+WkqSAyNDowMO+8jOWNoCAyNCDlsI/ml7bnmoTmr5TkvosKLSAqKuacrOWRqCoq77ya5ZGo5LiAIDAwOjAwIOWIsOWRqOaXpSAyNDowMCDnmoTliankvZnmr5TkvosKLSAqKuacrOaciCoq77ya5b2T5pyIIDEg5pel5Yiw5qyh5pyIIDEg5pel55qE5Ymp5L2Z5q+U5L6LCi0gKirmnKzlubQqKu+8muW9k+W5tCAxIOaciCAxIOaXpeWIsOasoeW5tCAxIOaciCAxIOaXpeeahOWJqeS9meavlOS+iwoK5YWo6YOo55Sx5pys5py65pe26ZKf55u05o6l6K6h566X77yM6Ieq5Yqo5aSE55CG5aSn5bCP5pyI44CB6Zew5bm044CB6Leo5ZGo6Leo5bm077yM5peg6ZyA6IGU572R44CB5peg6ZyA5a+G6ZKl44CB5peg6ZyA57O757uf5p2D6ZmQ44CC5q+PIDEwIOenkuWIt+aWsOS4gOasoe+8jOmaj+agheagj+e8qeaUvuS4juS4u+mimOaYjuaal+iHqumAguW6lO+8jOi3n+maj+i9r+S7tuivreiogOWIh+aNouS4reiLseaWh+OAggo=
+# Zen 时间剩余 / Zen Time Remaining
+
+四行显示「今日 / 本周 / 本月 / 本年」还剩多少百分比，附彩色胶囊与柔和凹槽条。
+
+- **今日**：当前时刻到当天 24:00，占 24 小时的比例
+- **本周**：周一 00:00 到周日 24:00 的剩余比例
+- **本月**：当月 1 日到次月 1 日的剩余比例
+- **本年**：当年 1 月 1 日到次年 1 月 1 日的剩余比例
+
+全部由本机时钟直接计算，自动处理大小月、闰年、跨周跨年，无需联网、无需密钥、无需系统权限。每 10 秒刷新一次，随栅栏缩放与主题明暗自适应，跟随软件语言切换中英文。
