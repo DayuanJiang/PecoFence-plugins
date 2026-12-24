@@ -1,0 +1,107 @@
+{
+  "id": "zen-date",
+  "version": "1.0.0",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Date Calendar",
+    "zh-CN": "Zen 日期日历"
+  },
+  "description": {
+    "en": "Large day number with weekday and month, matching MacDock's Date widget.",
+    "zh-CN": "MacDock 风格日期卡：星期、大号日期与年月，颜色取自原生默认红色。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {},
+  "settings": [
+    {
+      "key": "accent",
+      "type": "choice",
+      "label": {
+        "zh-CN": "强调色",
+        "en": "Accent colour"
+      },
+      "default": "default",
+      "options": [
+        {
+          "value": "default",
+          "label": {
+            "zh-CN": "默认（组件本色）",
+            "en": "Default (kind colour)"
+          }
+        },
+        {
+          "value": "red",
+          "label": {
+            "zh-CN": "红色",
+            "en": "Red"
+          }
+        },
+        {
+          "value": "orange",
+          "label": {
+            "zh-CN": "橙色",
+            "en": "Orange"
+          }
+        },
+        {
+          "value": "yellow",
+          "label": {
+            "zh-CN": "黄色",
+            "en": "Yellow"
+          }
+        },
+        {
+          "value": "green",
+          "label": {
+            "zh-CN": "绿色",
+            "en": "Green"
+          }
+        },
+        {
+          "value": "mint",
+          "label": {
+            "zh-CN": "薄荷",
+            "en": "Mint"
+          }
+        },
+        {
+          "value": "blue",
+          "label": {
+            "zh-CN": "蓝色",
+            "en": "Blue"
+          }
+        },
+        {
+          "value": "indigo",
+          "label": {
+            "zh-CN": "靛蓝",
+            "en": "Indigo"
+          }
+        },
+        {
+          "value": "purple",
+          "label": {
+            "zh-CN": "紫色",
+            "en": "Purple"
+          }
+        },
+        {
+          "value": "pink",
+          "label": {
+            "zh-CN": "粉色",
+            "en": "Pink"
+          }
+        },
+        {
+          "value": "gray",
+          "label": {
+            "zh-CN": "石墨",
+            "en": "Graphite"
+          }
+        }
+      ]
+    }
+  ]
+}
