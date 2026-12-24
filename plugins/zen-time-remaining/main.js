@@ -1,1 +1,109 @@
-Ly8gVGltZSBSZW1haW5pbmc6IHB1cmUgY2xvY2sgYXJpdGhtZXRpYywgbm8gbmV0d29yaywgbm8gc3lzdGVtIHBlcm1pc3Npb25zLgovLyBBcHBsZS1pbnNwaXJlZDogdGludGVkIGNhcHN1bGVzIGFuZCBzbGltIGNvbG91ci10aW50ZWQgcHJvZ3Jlc3MgcmFpbHMgZmlsbGVkIHRvIHRoZSByZWFsIHNoYXJlLgoidXNlIHN0cmljdCI7CmNvbnN0IFpIID0gWyJcdTRlY2FcdTY1ZTUiLCAiXHU2NzJjXHU1NDY4IiwgIlx1NjcyY1x1NjcwOCIsICJcdTY3MmNcdTVlNzQiXTsKY29uc3QgRU4gPSBbIlRvZGF5IiwgIlRoaXMgd2VlayIsICJUaGlzIG1vbnRoIiwgIlRoaXMgeWVhciJdOwovLyBBcHBsZSBkYXJrLW1vZGUgc3lzdGVtIHRpbnRzOiBvcmFuZ2UsIGN5YW4sIHB1cnBsZSwgZ3JlZW4uCmNvbnN0IERBUksgPSBbCiAgeyBmaWxsOiAiI0ZGOUYwQSIsIHBpbGw6ICIjNEEzQjI4IiwgdGV4dDogIiNGRkQ1OTEiLCByYWlsOiAiIzRBM0UzMCIgfSwKICB7IGZpbGw6ICIjNUFDOEZBIiwgcGlsbDogIiMyQTQxNEQiLCB0ZXh0OiAiI0E4RTJGRiIsIHJhaWw6ICIjMkY0MzREIiB9LAogIHsgZmlsbDogIiNCRjVBRjIiLCBwaWxsOiAiIzQxMzA0RSIsIHRleHQ6ICIjRTBCNkY3IiwgcmFpbDogIiM0MTM0NEQiIH0sCiAgeyBmaWxsOiAiIzMwRDE1OCIsIHBpbGw6ICIjMkM0NDM0IiwgdGV4dDogIiM5QkU4QUQiLCByYWlsOiAiIzJGNDQzNiIgfQpdOwpjb25zdCBMSUdIVCA9IFsKICB7IGZpbGw6ICIjRkY5NTAwIiwgcGlsbDogIiNGQkVBRDIiLCB0ZXh0OiAiI0E2NUUwMCIsIHJhaWw6ICIjRjRFM0NCIiB9LAogIHsgZmlsbDogIiMzMkFERTYiLCBwaWxsOiAiI0RDRjFGQSIsIHRleHQ6ICIjMDA3NkE4IiwgcmFpbDogIiNEN0VERjciIH0sCiAgeyBmaWxsOiAiI0FGNTJERSIsIHBpbGw6ICIjRjBFMEY4IiwgdGV4dDogIiM4QjMyQjgiLCByYWlsOiAiI0VDRENGNSIgfSwKICB7IGZpbGw6ICIjMzRDNzU5IiwgcGlsbDogIiNEREY0RTMiLCB0ZXh0OiAiIzFGODAzQSIsIHJhaWw6ICIjRDhGMERGIiB9Cl07CmNvbnN0IFcgPSAoKSA9PiBNYXRoLm1heCg4MCwgKHBmLmZlbmNlICYmIHBmLmZlbmNlLndpZHRoKSB8fCAzMjkpOwpjb25zdCBIID0gKCkgPT4gTWF0aC5tYXgoODAsIChwZi5mZW5jZSAmJiBwZi5mZW5jZS5oZWlnaHQpIHx8IDE2NCk7CmNvbnN0IHpoID0gKCkgPT4gIXBmLmxhbmcgfHwgcGYubGFuZy5pbmRleE9mKCJ6aCIpID09PSAwOwoKZnVuY3Rpb24gdHcocywgc2l6ZSwgYm9sZCkgewogIHMgPSBTdHJpbmcocyk7CiAgbGV0IHcgPSAwOwogIGZvciAoY29uc3QgY2ggb2YgcykgewogICAgY29uc3QgYyA9IGNoLmNvZGVQb2ludEF0KDApOwogICAgbGV0IHI7CiAgICBpZiAoYyA+PSAweDJFODApIHIgPSAxLjA7CiAgICBlbHNlIGlmIChjID09PSAzMikgciA9IDAuMjg7CiAgICBlbHNlIGlmIChjID09PSA0NiB8fCBjID09PSA1OCkgciA9IDAuMjg7CiAgICBlbHNlIGlmIChjID49IDQ4ICYmIGMgPD0gNTcpIHIgPSAwLjU1OwogICAgZWxzZSBpZiAoYyA+PSA2NSAmJiBjIDw9IDkwKSByID0gKGNoID09PSAiSSIpID8gMC4yOCA6IChjaCA9PT0gIk0iIHx8IGNoID09PSAiVyIpID8gMC44OCA6IDAuNjY7CiAgICBlbHNlIGlmIChjID49IDk3ICYmIGMgPD0gMTIyKSByID0gKGNoID09PSAiaSIgfHwgY2ggPT09ICJsIikgPyAwLjI2IDogKGNoID09PSAibSIgfHwgY2ggPT09ICJ3IikgPyAwLjg0IDogMC41MjsKICAgIGVsc2UgciA9IDAuNDQ7CiAgICB3ICs9IHI7CiAgfQogIHJldHVybiB3ICogc2l6ZSAqIChib2xkID8gMS4wMiA6IDEuMCk7Cn0KZnVuY3Rpb24gZml0U2l6ZShzLCBtYXhXLCBiYXNlLCBtaW4pIHsKICBsZXQgc2l6ZSA9IGJhc2U7CiAgd2hpbGUgKHNpemUgPiBtaW4gJiYgdHcocywgc2l6ZSwgZmFsc2UpID4gbWF4Vykgc2l6ZSAtPSAwLjU7CiAgcmV0dXJuIE1hdGgubWF4KG1pbiwgc2l6ZSk7Cn0KCi8vIFJlbWFpbmluZyBzaGFyZSBvZiBlYWNoIG5hdHVyYWwgcGVyaW9kLCBmcm9tIHRoaXMgZXhhY3QgaW5zdGFudCB0byBpdHMgZW5kLgpmdW5jdGlvbiBwZXJpb2RzKG5vdykgewogIGNvbnN0IHkgPSBub3cuZ2V0RnVsbFllYXIoKSwgbSA9IG5vdy5nZXRNb250aCgpLCBkID0gbm93LmdldERhdGUoKTsKICBjb25zdCBkYXlTdGFydCA9IG5ldyBEYXRlKHksIG0sIGQsIDAsIDAsIDAsIDApOwogIGNvbnN0IGRheUVuZCA9IG5ldyBEYXRlKHksIG0sIGQgKyAxLCAwLCAwLCAwLCAwKTsKICBjb25zdCBkb3cgPSBub3cuZ2V0RGF5KCk7CiAgY29uc3QgYmFjayA9IGRvdyA9PT0gMCA/IDYgOiBkb3cgLSAxOwogIGNvbnN0IHdlZWtTdGFydCA9IG5ldyBEYXRlKHksIG0sIGQgLSBiYWNrLCAwLCAwLCAwLCAwKTsKICBjb25zdCB3ZWVrRW5kID0gbmV3IERhdGUoeSwgbSwgZCAtIGJhY2sgKyA3LCAwLCAwLCAwLCAwKTsKICBjb25zdCBtb250aFN0YXJ0ID0gbmV3IERhdGUoeSwgbSwgMSwgMCwgMCwgMCwgMCk7CiAgY29uc3QgbW9udGhFbmQgPSBuZXcgRGF0ZSh5LCBtICsgMSwgMSwgMCwgMCwgMCwgMCk7CiAgY29uc3QgeWVhclN0YXJ0ID0gbmV3IERhdGUoeSwgMCwgMSwgMCwgMCwgMCwgMCk7CiAgY29uc3QgeWVhckVuZCA9IG5ldyBEYXRlKHkgKyAxLCAwLCAxLCAwLCAwLCAwLCAwKTsKICByZXR1cm4gW1tkYXlTdGFydCwgZGF5RW5kXSwgW3dlZWtTdGFydCwgd2Vla0VuZF0sIFttb250aFN0YXJ0LCBtb250aEVuZF0sIFt5ZWFyU3RhcnQsIHllYXJFbmRdXTsKfQpmdW5jdGlvbiByZW1haW5pbmdQY3Qobm93LCBzdGFydCwgZW5kKSB7CiAgY29uc3QgdG90YWwgPSBlbmQuZ2V0VGltZSgpIC0gc3RhcnQuZ2V0VGltZSgpOwogIGNvbnN0IGxlZnQgPSBlbmQuZ2V0VGltZSgpIC0gbm93LmdldFRpbWUoKTsKICByZXR1cm4gTWF0aC5tYXgoMCwgTWF0aC5taW4oMTAwLCBsZWZ0ICogMTAwIC8gdG90YWwpKTsKfQoKZnVuY3Rpb24gZHJhdygpIHsKICBjb25zdCB3ID0gVygpLCBoID0gSCgpLCBkYXJrID0gcGYudGhlbWUgIT09ICJsaWdodCI7CiAgY29uc3QgcGFsID0gZGFyayA/IERBUksgOiBMSUdIVDsKICBjb25zdCBsYWJlbHMgPSB6aCgpID8gWkggOiBFTjsKICBjb25zdCBub3cgPSBuZXcgRGF0ZSgpOwogIGNvbnN0IHNwYW5zID0gcGVyaW9kcyhub3cpOwogIGNvbnN0IHMgPSBNYXRoLm1heCgwLjYwLCBNYXRoLm1pbigxLjYwLCBNYXRoLm1pbih3IC8gMzI5LCBoIC8gMTY0KSkpOwogIGNvbnN0IHBhZCA9IE1hdGgubWF4KDcsIE1hdGgubWluKDI0LCAxNCAqIHMpKTsKICBjb25zdCByb3dIID0gKGggLSBwYWQgKiAyKSAvIDQ7CiAgY29uc3QgZmcgPSBkYXJrID8gIiNGNUY1RjciIDogIiMxRTFFMjQiOwogIGNvbnN0IG1heExhYmVsVyA9IHcgKiAwLjI4OwogIGNvbnN0IGxvbmdlc3QgPSBsYWJlbHMucmVkdWNlKChhLCBiKSA9PiB0dyhhLCAxMywgZmFsc2UpID4gdHcoYiwgMTMsIGZhbHNlKSA/IGEgOiBiLCBsYWJlbHNbMF0pOwogIGNvbnN0IGxzeiA9IGZpdFNpemUobG9uZ2VzdCwgbWF4TGFiZWxXLCBNYXRoLm1heCg5LjUsIE1hdGgubWluKDE3LCAxMyAqIHMpKSwgOC41KTsKICBjb25zdCBsYWJlbFcgPSB0dyhsb25nZXN0LCBsc3osIGZhbHNlKTsKICBjb25zdCBjYXBTaXplID0gTWF0aC5tYXgoOC41LCBNYXRoLm1pbigxNCwgMTEgKiBzKSk7CiAgY29uc3QgY2FwSCA9IE1hdGgubWF4KDE1LCBNYXRoLm1pbigyNiwgcm93SCAqIDAuNDYpKTsKICBjb25zdCBiYXJIID0gTWF0aC5tYXgoMywgTWF0aC5taW4oNS41LCBjYXBIICogMC4yNikpOwogIGNvbnN0IHdpZGVzdENhcCA9IHpoKCkgPyAiXHU1MjY5XHU0ZjU5IDEwMC4wJSIgOiAiMTAwLjAlIGxlZnQiOwogIGNvbnN0IGNhcFcgPSBNYXRoLm1pbih3ICogMC4zNCwgdHcod2lkZXN0Q2FwLCBjYXBTaXplLCB0cnVlKSArIE1hdGgubWF4KDksIGNhcFNpemUgKiAxLjE1KSk7CiAgY29uc3QgY2FwWCA9IHBhZCArIGxhYmVsVyArIE1hdGgubWF4KDQsIDcgKiBzKTsKICBjb25zdCBneCA9IGNhcFggKyBjYXBXICsgTWF0aC5tYXgoNSwgOSAqIHMpOwogIGNvbnN0IGd3ID0gTWF0aC5tYXgoMTIsIHcgLSBwYWQgLSBneCk7CiAgY29uc3QgZCA9IFtdOwoKICBmb3IgKGxldCBpID0gMDsgaSA8IDQ7IGkrKykgewogICAgY29uc3QgY3kgPSBwYWQgKyAoaSArIDAuNSkgKiByb3dIOwogICAgY29uc3QgcGN0TnVtID0gcmVtYWluaW5nUGN0KG5vdywgc3BhbnNbaV1bMF0sIHNwYW5zW2ldWzFdKTsKICAgIGNvbnN0IHBjdCA9IHBjdE51bS50b0ZpeGVkKDEpICsgIiUiOwogICAgY29uc3QgY2FwVGV4dCA9IHpoKCkgPyAoIlx1NTI2OVx1NGY1OSAiICsgcGN0KSA6IChwY3QgKyAiIGxlZnQiKTsKICAgIGNvbnN0IGMgPSBwYWxbaV07CiAgICBkLnB1c2goeyB0ZXh0OiBsYWJlbHNbaV0sIGF0OiBbcGFkLCBjeSAtIGxzeiAqIDAuNThdLCBzaXplOiBsc3osIGNvbG9yOiBmZywgYm9sZDogZmFsc2UgfSk7CiAgICBkLnB1c2goeyByZWN0OiBbY2FwWCwgY3kgLSBjYXBIIC8gMiwgY2FwVywgY2FwSF0sIHJhZGl1czogY2FwSCAvIDIsIGZpbGw6IGMucGlsbCB9KTsKICAgIGQucHVzaCh7IHRleHQ6IGNhcFRleHQsIGF0OiBbY2FwWCArIChjYXBXIC0gdHcoY2FwVGV4dCwgY2FwU2l6ZSwgdHJ1ZSkpIC8gMiwgY3kgLSBjYXBTaXplICogMC41OF0sIHNpemU6IGNhcFNpemUsIGNvbG9yOiBjLnRleHQsIGJvbGQ6IHRydWUgfSk7CiAgICBkLnB1c2goeyByZWN0OiBbZ3gsIGN5IC0gYmFySCAvIDIsIGd3LCBiYXJIXSwgcmFkaXVzOiBiYXJIIC8gMiwgZmlsbDogYy5yYWlsIH0pOwogICAgZC5wdXNoKHsgcmVjdDogW2d4LCBjeSAtIGJhckggLyAyLCBNYXRoLm1heChiYXJILCBndyAqIHBjdE51bSAvIDEwMCksIGJhckhdLCByYWRpdXM6IGJhckggLyAyLCBmaWxsOiBjLmZpbGwgfSk7CiAgfQogIHBmLnNob3coeyByb3dzOiBbeyBpZDogInRpbWVSZW1haW5pbmciLCBjYW52YXM6IHsgaGVpZ2h0OiBoLCBkcmF3OiBkIH0gfV0gfSk7Cn0KCnBmLm9uKCJyZXNpemUiLCBkcmF3KTsKcGYub24oInRoZW1lIiwgZHJhdyk7CnBmLmV2ZXJ5KDEwLCBkcmF3KTsKZHJhdygpOwo=
+// Time Remaining: pure clock arithmetic, no network, no system permissions.
+// Apple-inspired: tinted capsules and slim colour-tinted progress rails filled to the real share.
+"use strict";
+const ZH = ["\u4eca\u65e5", "\u672c\u5468", "\u672c\u6708", "\u672c\u5e74"];
+const EN = ["Today", "This week", "This month", "This year"];
+// Apple dark-mode system tints: orange, cyan, purple, green.
+const DARK = [
+  { fill: "#FF9F0A", pill: "#4A3B28", text: "#FFD591", rail: "#4A3E30" },
+  { fill: "#5AC8FA", pill: "#2A414D", text: "#A8E2FF", rail: "#2F434D" },
+  { fill: "#BF5AF2", pill: "#41304E", text: "#E0B6F7", rail: "#41344D" },
+  { fill: "#30D158", pill: "#2C4434", text: "#9BE8AD", rail: "#2F4436" }
+];
+const LIGHT = [
+  { fill: "#FF9500", pill: "#FBEAD2", text: "#A65E00", rail: "#F4E3CB" },
+  { fill: "#32ADE6", pill: "#DCF1FA", text: "#0076A8", rail: "#D7EDF7" },
+  { fill: "#AF52DE", pill: "#F0E0F8", text: "#8B32B8", rail: "#ECDCF5" },
+  { fill: "#34C759", pill: "#DDF4E3", text: "#1F803A", rail: "#D8F0DF" }
+];
+const W = () => Math.max(80, (pf.fence && pf.fence.width) || 329);
+const H = () => Math.max(80, (pf.fence && pf.fence.height) || 164);
+const zh = () => !pf.lang || pf.lang.indexOf("zh") === 0;
+
+function tw(s, size, bold) {
+  s = String(s);
+  let w = 0;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    let r;
+    if (c >= 0x2E80) r = 1.0;
+    else if (c === 32) r = 0.28;
+    else if (c === 46 || c === 58) r = 0.28;
+    else if (c >= 48 && c <= 57) r = 0.55;
+    else if (c >= 65 && c <= 90) r = (ch === "I") ? 0.28 : (ch === "M" || ch === "W") ? 0.88 : 0.66;
+    else if (c >= 97 && c <= 122) r = (ch === "i" || ch === "l") ? 0.26 : (ch === "m" || ch === "w") ? 0.84 : 0.52;
+    else r = 0.44;
+    w += r;
+  }
+  return w * size * (bold ? 1.02 : 1.0);
+}
+function fitSize(s, maxW, base, min) {
+  let size = base;
+  while (size > min && tw(s, size, false) > maxW) size -= 0.5;
+  return Math.max(min, size);
+}
+
+// Remaining share of each natural period, from this exact instant to its end.
+function periods(now) {
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const dayStart = new Date(y, m, d, 0, 0, 0, 0);
+  const dayEnd = new Date(y, m, d + 1, 0, 0, 0, 0);
+  const dow = now.getDay();
+  const back = dow === 0 ? 6 : dow - 1;
+  const weekStart = new Date(y, m, d - back, 0, 0, 0, 0);
+  const weekEnd = new Date(y, m, d - back + 7, 0, 0, 0, 0);
+  const monthStart = new Date(y, m, 1, 0, 0, 0, 0);
+  const monthEnd = new Date(y, m + 1, 1, 0, 0, 0, 0);
+  const yearStart = new Date(y, 0, 1, 0, 0, 0, 0);
+  const yearEnd = new Date(y + 1, 0, 1, 0, 0, 0, 0);
+  return [[dayStart, dayEnd], [weekStart, weekEnd], [monthStart, monthEnd], [yearStart, yearEnd]];
+}
+function remainingPct(now, start, end) {
+  const total = end.getTime() - start.getTime();
+  const left = end.getTime() - now.getTime();
+  return Math.max(0, Math.min(100, left * 100 / total));
+}
+
+function draw() {
+  const w = W(), h = H(), dark = pf.theme !== "light";
+  const pal = dark ? DARK : LIGHT;
+  const labels = zh() ? ZH : EN;
+  const now = new Date();
+  const spans = periods(now);
+  const s = Math.max(0.60, Math.min(1.60, Math.min(w / 329, h / 164)));
+  const pad = Math.max(7, Math.min(24, 14 * s));
+  const rowH = (h - pad * 2) / 4;
+  const fg = dark ? "#F5F5F7" : "#1E1E24";
+  const maxLabelW = w * 0.28;
+  const longest = labels.reduce((a, b) => tw(a, 13, false) > tw(b, 13, false) ? a : b, labels[0]);
+  const lsz = fitSize(longest, maxLabelW, Math.max(9.5, Math.min(17, 13 * s)), 8.5);
+  const labelW = tw(longest, lsz, false);
+  const capSize = Math.max(8.5, Math.min(14, 11 * s));
+  const capH = Math.max(15, Math.min(26, rowH * 0.46));
+  const barH = Math.max(3, Math.min(5.5, capH * 0.26));
+  const widestCap = zh() ? "\u5269\u4f59 100.0%" : "100.0% left";
+  const capW = Math.min(w * 0.34, tw(widestCap, capSize, true) + Math.max(9, capSize * 1.15));
+  const capX = pad + labelW + Math.max(4, 7 * s);
+  const gx = capX + capW + Math.max(5, 9 * s);
+  const gw = Math.max(12, w - pad - gx);
+  const d = [];
+
+  for (let i = 0; i < 4; i++) {
+    const cy = pad + (i + 0.5) * rowH;
+    const pctNum = remainingPct(now, spans[i][0], spans[i][1]);
+    const pct = pctNum.toFixed(1) + "%";
+    const capText = zh() ? ("\u5269\u4f59 " + pct) : (pct + " left");
+    const c = pal[i];
+    d.push({ text: labels[i], at: [pad, cy - lsz * 0.58], size: lsz, color: fg, bold: false });
+    d.push({ rect: [capX, cy - capH / 2, capW, capH], radius: capH / 2, fill: c.pill });
+    d.push({ text: capText, at: [capX + (capW - tw(capText, capSize, true)) / 2, cy - capSize * 0.58], size: capSize, color: c.text, bold: true });
+    d.push({ rect: [gx, cy - barH / 2, gw, barH], radius: barH / 2, fill: c.rail });
+    d.push({ rect: [gx, cy - barH / 2, Math.max(barH, gw * pctNum / 100), barH], radius: barH / 2, fill: c.fill });
+  }
+  pf.show({ rows: [{ id: "timeRemaining", canvas: { height: h, draw: d } }] });
+}
+
+pf.on("resize", draw);
+pf.on("theme", draw);
+pf.every(10, draw);
+draw();
