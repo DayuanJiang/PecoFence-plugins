@@ -1,1 +1,57 @@
-IyBaZW4g6L+b5bqm6L+96LiqIC8gUHJvZ3Jlc3MgVHJhY2tlcgoKQSBkYXRlIHBhbmVsIHdpdGggcGx1cy9taW51cyBwcm9ncmVzcyBiYXJzIGZvciBQZWNvRmVuY2UncyBsaWdodCBsYXllci4KV29ya3Mgb2ZmbGluZSBvdXQgb2YgdGhlIGJveDsgb3B0aW9uYWxseSBsb2dzIGV2ZXJ5IHRhcCB0byBvbmUgTWFya2Rvd24gbm90ZSBpbnNpZGUKeW91ciBsb2NhbCBPYnNpZGlhbiB2YXVsdC4gTm8gYWNjb3VudCwgbm8gdG9rZW4sIG5vIE9ic2lkaWFuIHBsdWdpbiByZXF1aXJlZC4KCiMjIFF1aWNrIHN0YXJ0IChsb2NhbCBtb2RlKQoKRG9uJ3QgcGljayBhbiBPYnNpZGlhbiBmb2xkZXIuIFRocmVlIHNhbXBsZSB0YXNrcyBhcmUgc2hvd247IHRhcCBgK2Agb3IgYC1gIHRvCmNoYW5nZSB0aGUgY291bnQuIFZhbHVlcyBhcmUgc2F2ZWQgaW4gdGhlIHBsdWdpbidzIG93biBkYXRhIGZvbGRlcgooYHByb2dyZXNzLmpzb25gKSBhbmQgc3Vydml2ZSByZXN0YXJ0cy4KCiMjIERhaWx5IHVzZSAoMS4yLngpCgotICoqVGFwIGArYCAvIGAtYCoqOiBhZGQgb3Igc3VidHJhY3QgdGhhdCB0YXNrJ3Mgb3duIHN0ZXAgKGRlZmF1bHQgMSkuCi0gKipSaWdodC1jbGljayBhIHRhc2sgbmFtZSBvciBpdHMgcHJvZ3Jlc3MgYmFyKio6IHRoYXQgdGFzaydzIG93biBtZW51OgogIGRlZmF1bHQgc3RlcCAoY3ljbGUgMSAvIDUgLyAxMCAvIDIwIC8gNTAgLyAxMDApLCAqKmVudGVyIHlvdXIgb3duIHN0ZXAqKiAoZS5nLiBgNWAKICBtYWtlcyBldmVyeSBgK2AgdGFwIGFkZCA1IGFuZCB1cGRhdGVzIHRoZSBtZW51IGxhYmVsKSwgZWRpdCB0YXJnZXQgLyB1bml0LAogIHJlbmFtZSwgZGVsZXRlIHRhc2s7IHJlZnJlc2ggYXBwZWFycyBvbmx5IHdoZW4gT2JzaWRpYW4gaXMgY29ubmVjdGVkLgotICoqRG91YmxlLWNsaWNrIGEgcHJvZ3Jlc3MgYmFyKio6IGVudGVyIGEgKipvbmUtb2ZmKiogYW1vdW50IChlLmcuIGAyNWAgb3IgYC01YCkKICB3aXRob3V0IGNoYW5naW5nIHRoZSB0YXNrJ3Mgc3RlcC4KLSAqKmArIEFkZCB0YXNrYCoqIGF0IHRoZSBib3R0b206IGNsaWNrLCB0eXBlIGEgbmFtZSwgcHJlc3MgRW50ZXIgdG8gY3JlYXRlIGEgdGFzay4KLSBUaGUgbGVmdCBkYXRlIC8gVG8tZG8gLyBEb25lIGNvbHVtbiBpcyBwaW5uZWQgdG8gdGhlIGJvdHRvbSBhbmQgaGlkZXMgYXV0b21hdGljYWxseQogIHdoZW4gdGhlIGZlbmNlIGlzIG5hcnJvdy4KClRoZSBgQW1vdW50IHBlciB0YXBgIHNldHRpbmcgaXMgdGhlIGRlZmF1bHQgc3RlcCBmb3IgbmV3bHkgY3JlYXRlZCB0YXNrczsgZWFjaCB0YXNrIGNhbgpvdmVycmlkZSBpdCBpbmRpdmlkdWFsbHkgdmlhIGl0cyBvd24gbWVudS4KCiMjIENvbm5lY3QgT2JzaWRpYW4gKG5vIGFjY291bnQsIG5vIHBsdWdpbikKCjEuIFJpZ2h0LWNsaWNrIHRoZSB3aWRnZXQgYW5kIGNob29zZSAqKkNob29zZSBPYnNpZGlhbiBmb2xkZXLigKYqKi4KMi4gSW4gdGhlIFdpbmRvd3MgZm9sZGVyIGRpYWxvZywgcGljayAqKmEgZm9sZGVyKiogKGFueSBmb2xkZXIgaW5zaWRlIHlvdXIgT2JzaWRpYW4KICAgdmF1bHQsIGUuZy4gdGhlIHZhdWx0IHJvb3Qgb3IgYSBg6L+b5bqm6L+96LiqYCBzdWJmb2xkZXIpIOKAlCAqKm5vdCBhbiBpbmRpdmlkdWFsIG5vdGUKICAgZmlsZSoqLiBUaGlzIGlzIHRoZSBvbmx5IHBsYWNlIHRoZSBmb2xkZXIgcGF0aCBpcyBzZXQ7IHlvdSBuZXZlciB0eXBlIGEgcGF0aCBpbgogICB0aGUgc2V0dGluZ3MgcGFuZWwuCjMuIFRoZSBwbHVnaW4gY3JlYXRlcyBvbmUgbm90ZSB0aGVyZSByaWdodCBhd2F5LCBuYW1lZCBg6L+b5bqm6L+96LiqLm1kYC4gVG8gdXNlIGEKICAgZGlmZmVyZW50IG5vdGUgbmFtZSwgc2V0ICoqT2JzaWRpYW4gbm90ZSBuYW1lKiogaW4gdGhlIHBsdWdpbiBzZXR0aW5ncyB0byBqdXN0CiAgIGEgZmlsZW5hbWUgc3VjaCBhcyBg5rWL6K+V56yU6K6wLm1kYCAobm8gZHJpdmUgbGV0dGVyLCBubyBmb2xkZXJzLCBubyBzbGFzaGVzKS4KICAgTGVhdmUgaXQgYmxhbmsgdG8gdXNlIGDov5vluqbov73ouKoubWRgLiBUaGlzIHNldHRpbmcgaXMgb25seSBhIG5hbWU6IGZpbGxpbmcgaXQgaW4KICAgYWxvbmUgZG9lcyBub3RoaW5nIHVudGlsIHN0ZXAgMSBoYXMgYmVlbiBkb25lICh0aGUgZm9sZGVyIGNhbiBvbmx5IGJlIGNob3NlbiBieQogICByaWdodC1jbGlja2luZyB0aGUgd2lkZ2V0LCBub3QgdHlwZWQgaW4gdGhlIHNldHRpbmdzIHBhbmVsKS4KClRoZSBub3RlIGNvbnRhaW5zIHR3byBhdXRvLW1hbmFnZWQgYmxvY2tzOgoKLSAqKkN1cnJlbnQgcHJvZ3Jlc3MqKiAoYDwhLS0gcHJvZ3Jlc3M6c25hcHNob3Q6c3RhcnQgLS0+YCDigKYgYDwhLS0gcHJvZ3Jlc3M6c25hcHNob3Q6ZW5kIC0tPmApOgogIHBsYWluLXRleHQgYmFycyAoYOKWiOKWiOKWkeKWkeKWkeKWkeKWkeKWkeKWkeKWkWApIHBsdXMgYHZhbHVlL3RhcmdldCB1bml0IChwZXJjZW50KWAsIHJlY2FsY3VsYXRlZCBvbgogIGV2ZXJ5IGNoYW5nZS4gVmlzaWJsZSBuYXRpdmVseSBpbiBPYnNpZGlhbi4KLSAqKuaJk+WNoeiusOW9lSAvIExvZyoqIChgPCEtLSBwcm9ncmVzczpsb2c6c3RhcnQgLS0+YCDigKYgYDwhLS0gcHJvZ3Jlc3M6bG9nOmVuZCAtLT5gKToKICAtICoqTmV3ZXN0IGNoZWNrLWluIGZpcnN0Kiog4oCUIGVhY2ggYCtgIC8gYC1gIGluc2VydHMgYSBsaW5lIHJpZ2h0IHVuZGVyIHRoZSBoZWFkaW5nLAogICAgd2l0aCBkYXRlLCB0aW1lLCBhbW91bnQgYW5kIHRoZSBydW5uaW5nIHRvdGFsLgogIC0gKipUb2RheSdzIHN1bW1hcnkqKiBvbiB0b3Ag4oCUIHRvdGFscyBmb3IgdGhlIGN1cnJlbnQgZGF5IGJ5IHRhc2suCiAgLSAqKktlZXBzIHRoZSBsYXRlc3QgMzAgbGluZXMqKi4gQW55dGhpbmcgb2xkZXIgYXV0b21hdGljYWxseSBtb3ZlcyB0byBhIGNvbXBhbmlvbgogICAgbm90ZSBg6L+b5bqm6L+96LiqLeW9kuahoy5tZGAgaW4gdGhlIHNhbWUgZm9sZGVyLCB3aXRoIGEgbGluayBhdCB0aGUgYm90dG9tIG9mIHRoZSBsb2cuCiAgICBOb3RoaW5nIGlzIGRlbGV0ZWQuCgpBbnl0aGluZyBlbHNlIHlvdSB3cml0ZSBpbiB0aGF0IG5vdGUgaXMgbGVmdCBhbG9uZS4gT25seSB0aGUgdHdvIG1hcmtlZCBibG9ja3MgYXJlCnJld3JpdHRlbi4gUmlnaHQtY2xpY2sgKipEaXNjb25uZWN0IE9ic2lkaWFuIGZvbGRlcioqIHRvIHJldHVybiB0byBsb2NhbC1vbmx5IG1vZGUuCg==
+# Zen 进度追踪 / Progress Tracker
+
+A date panel with plus/minus progress bars for PecoFence's light layer.
+Works offline out of the box; optionally logs every tap to one Markdown note inside
+your local Obsidian vault. No account, no token, no Obsidian plugin required.
+
+## Quick start (local mode)
+
+Don't pick an Obsidian folder. Three sample tasks are shown; tap `+` or `-` to
+change the count. Values are saved in the plugin's own data folder
+(`progress.json`) and survive restarts.
+
+## Daily use (1.2.x)
+
+- **Tap `+` / `-`**: add or subtract that task's own step (default 1).
+- **Right-click a task name or its progress bar**: that task's own menu:
+  default step (cycle 1 / 5 / 10 / 20 / 50 / 100), **enter your own step** (e.g. `5`
+  makes every `+` tap add 5 and updates the menu label), edit target / unit,
+  rename, delete task; refresh appears only when Obsidian is connected.
+- **Double-click a progress bar**: enter a **one-off** amount (e.g. `25` or `-5`)
+  without changing the task's step.
+- **`+ Add task`** at the bottom: click, type a name, press Enter to create a task.
+- The left date / To-do / Done column is pinned to the bottom and hides automatically
+  when the fence is narrow.
+
+The `Amount per tap` setting is the default step for newly created tasks; each task can
+override it individually via its own menu.
+
+## Connect Obsidian (no account, no plugin)
+
+1. Right-click the widget and choose **Choose Obsidian folder…**.
+2. In the Windows folder dialog, pick **a folder** (any folder inside your Obsidian
+   vault, e.g. the vault root or a `进度追踪` subfolder) — **not an individual note
+   file**. This is the only place the folder path is set; you never type a path in
+   the settings panel.
+3. The plugin creates one note there right away, named `进度追踪.md`. To use a
+   different note name, set **Obsidian note name** in the plugin settings to just
+   a filename such as `测试笔记.md` (no drive letter, no folders, no slashes).
+   Leave it blank to use `进度追踪.md`. This setting is only a name: filling it in
+   alone does nothing until step 1 has been done (the folder can only be chosen by
+   right-clicking the widget, not typed in the settings panel).
+
+The note contains two auto-managed blocks:
+
+- **Current progress** (`<!-- progress:snapshot:start -->` … `<!-- progress:snapshot:end -->`):
+  plain-text bars (`██░░░░░░░░`) plus `value/target unit (percent)`, recalculated on
+  every change. Visible natively in Obsidian.
+- **打卡记录 / Log** (`<!-- progress:log:start -->` … `<!-- progress:log:end -->`):
+  - **Newest check-in first** — each `+` / `-` inserts a line right under the heading,
+    with date, time, amount and the running total.
+  - **Today's summary** on top — totals for the current day by task.
+  - **Keeps the latest 30 lines**. Anything older automatically moves to a companion
+    note `进度追踪-归档.md` in the same folder, with a link at the bottom of the log.
+    Nothing is deleted.
+
+Anything else you write in that note is left alone. Only the two marked blocks are
+rewritten. Right-click **Disconnect Obsidian folder** to return to local-only mode.
