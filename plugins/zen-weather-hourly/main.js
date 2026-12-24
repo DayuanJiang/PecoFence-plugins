@@ -370,5 +370,9 @@ pf.on("command", (e) => {
   else if (e.id === "refresh") loadWeather(true);
 });
 pf.every(600, () => loadWeather(false));
-pf.every(2, draw);
+let lastHour = -1;
+pf.every(60, () => {
+  const hour = new Date().getHours();
+  if (hour !== lastHour) { lastHour = hour; draw(); }
+}, { align: "minute" });
 draw();
