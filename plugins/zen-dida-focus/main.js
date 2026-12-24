@@ -285,9 +285,9 @@ function finished(total) {
   state = { mode: "idle", endAt: 0, remaining: 0, total: 0, startedAt: "" };
   saveState(); draw();
   try {
-    pf.notify(zh() ? "时间到" : "Time's up",
+    Promise.resolve(pf.notify(zh() ? "时间到" : "Time's up",
       mins + " " + (zh() ? "分钟已完成 · 休息一下吧" : "min done · take a break"),
-      { sound: true });
+      { sound: true })).catch(() => {});
   } catch (e) {}
   recordFocus(total, true);
 }
