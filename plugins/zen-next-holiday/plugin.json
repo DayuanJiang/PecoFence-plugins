@@ -1,1 +1,257 @@
-ewogICJpZCI6ICJ6ZW4tbmV4dC1ob2xpZGF5IiwKICAidmVyc2lvbiI6ICIxLjAuMCIsCiAgImFwaSI6IDIsCiAgImxheWVyIjogImxpZ2h0IiwKICAibmFtZSI6IHsKICAgICJlbiI6ICJaZW4gTmV4dCBIb2xpZGF5IiwKICAgICJ6aC1DTiI6ICJaZW4g5LiL5Liq5YGH5pyfIgogIH0sCiAgImRlc2NyaXB0aW9uIjogewogICAgImVuIjogIk5leHQgaG9saWRheSBjb3VudGRvd24gdGhhdCBmb2xsb3dzIFBlY29GZW5jZSdzIGxhbmd1YWdlIGFuZCBzeXN0ZW0gcmVnaW9uIGF1dG9tYXRpY2FsbHkuIENvdmVycyAyMDArIGNvdW50cmllcyB3aXRoIGZyZWUsIGtleS1mcmVlIG9mZmljaWFsIGhvbGlkYXkgZGF0YSwgcGx1cyBidW5kbGVkIG9mZmxpbmUgZGF0YS4iLAogICAgInpoLUNOIjogIuiHquWKqOi3n+maj+i9r+S7tuivreiogOS4juezu+e7n+WcsOWMuuaYvuekuuS4i+S4gOS4quWBh+acn+WAkuiuoeaXtu+8muWGhee9ruemu+e6v+aVsOaNru+8jOiBlOe9keimhuebliAyMDArIOWbveWuti/lnLDljLrvvIzlhY3lr4bpkqXjgIHpm7borr7nva7ljbPlj6/nlKjjgIIiCiAgfSwKICAiYXV0aG9yIjogIkp1aGFvMTQ3IiwKICAibWluUGVjb0ZlbmNlIjogIjAuNS4yIiwKICAicGVybWlzc2lvbnMiOiB7CiAgICAibmV0d29yayI6IFsKICAgICAgImNkbi5qc2RlbGl2ci5uZXQiLAogICAgICAiZGF0ZS5uYWdlci5hdCIsCiAgICAgICJ1bnBrZy5jb20iCiAgICBdCiAgfSwKICAic2V0dGluZ3MiOiBbCiAgICB7CiAgICAgICJrZXkiOiAiY291bnRyeSIsCiAgICAgICJ0eXBlIjogImNob2ljZSIsCiAgICAgICJkZWZhdWx0IjogImF1dG8iLAogICAgICAibGFiZWwiOiB7CiAgICAgICAgInpoLUNOIjogIuWbveWutiAvIOWcsOWMuu+8iOm7mOiupOiHquWKqOivhuWIq++8iSIsCiAgICAgICAgImVuIjogIkNvdW50cnkgLyByZWdpb24gKGF1dG8gYnkgZGVmYXVsdCkiCiAgICAgIH0sCiAgICAgICJvcHRpb25zIjogWwogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJhdXRvIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuiHquWKqOivhuWIq++8iOi3n+maj+i9r+S7tuivreiogOS4juezu+e7n+WcsOWMuu+8jOaOqOiNkO+8iSIsCiAgICAgICAgICAgICJlbiI6ICJBdXRvIChmb2xsb3cgYXBwIGxhbmd1YWdlICYgc3lzdGVtIHJlZ2lvbiwgcmVjb21tZW5kZWQpIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIkNOIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuS4reWbveWkp+mZhiIsCiAgICAgICAgICAgICJlbiI6ICJNYWlubGFuZCBDaGluYSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJUVyIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLkuK3lm73lj7Dmub4iLAogICAgICAgICAgICAiZW4iOiAiVGFpd2FuLCBDaGluYSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJISyIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLkuK3lm73pppnmuK8iLAogICAgICAgICAgICAiZW4iOiAiSG9uZyBLb25nLCBDaGluYSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJVUyIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLnvo7lm70iLAogICAgICAgICAgICAiZW4iOiAiVW5pdGVkIFN0YXRlcyIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJHQiIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLoi7Hlm70iLAogICAgICAgICAgICAiZW4iOiAiVW5pdGVkIEtpbmdkb20iCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiQ0EiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5Yqg5ou/5aSnIiwKICAgICAgICAgICAgImVuIjogIkNhbmFkYSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJBVSIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLmvrPlpKfliKnkupoiLAogICAgICAgICAgICAiZW4iOiAiQXVzdHJhbGlhIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIk5aIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuaWsOilv+WFsCIsCiAgICAgICAgICAgICJlbiI6ICJOZXcgWmVhbGFuZCIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJKUCIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLml6XmnKwiLAogICAgICAgICAgICAiZW4iOiAiSmFwYW4iCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiS1IiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi6Z+p5Zu9IiwKICAgICAgICAgICAgImVuIjogIlNvdXRoIEtvcmVhIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIlNHIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuaWsOWKoOWdoSIsCiAgICAgICAgICAgICJlbiI6ICJTaW5nYXBvcmUiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiREUiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5b635Zu9IiwKICAgICAgICAgICAgImVuIjogIkdlcm1hbnkiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiRlIiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5rOV5Zu9IiwKICAgICAgICAgICAgImVuIjogIkZyYW5jZSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJJVCIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLmhI/lpKfliKkiLAogICAgICAgICAgICAiZW4iOiAiSXRhbHkiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiRVMiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi6KW/54+t54mZIiwKICAgICAgICAgICAgImVuIjogIlNwYWluIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIk5MIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuiNt+WFsCIsCiAgICAgICAgICAgICJlbiI6ICJOZXRoZXJsYW5kcyIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJCUiIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLlt7Topb8iLAogICAgICAgICAgICAiZW4iOiAiQnJhemlsIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIk1YIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuWiqOilv+WTpSIsCiAgICAgICAgICAgICJlbiI6ICJNZXhpY28iCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiSU4iLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5Y2w5bqmIiwKICAgICAgICAgICAgImVuIjogIkluZGlhIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIlJVIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuS/hOe9l+aWryIsCiAgICAgICAgICAgICJlbiI6ICJSdXNzaWEiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiWkEiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5Y2X6Z2eIiwKICAgICAgICAgICAgImVuIjogIlNvdXRoIEFmcmljYSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJJRCIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLljbDluqblsLzopb/kupoiLAogICAgICAgICAgICAiZW4iOiAiSW5kb25lc2lhIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogIlBIIiwKICAgICAgICAgICJsYWJlbCI6IHsKICAgICAgICAgICAgInpoLUNOIjogIuiPsuW+i+WuviIsCiAgICAgICAgICAgICJlbiI6ICJQaGlsaXBwaW5lcyIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJWTiIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLotorljZciLAogICAgICAgICAgICAiZW4iOiAiVmlldG5hbSIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJUUiIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLlnJ/ogLPlhbYiLAogICAgICAgICAgICAiZW4iOiAiVMO8cmtpeWUiCiAgICAgICAgICB9CiAgICAgICAgfSwKICAgICAgICB7CiAgICAgICAgICAidmFsdWUiOiAiUEwiLAogICAgICAgICAgImxhYmVsIjogewogICAgICAgICAgICAiemgtQ04iOiAi5rOi5YWwIiwKICAgICAgICAgICAgImVuIjogIlBvbGFuZCIKICAgICAgICAgIH0KICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJ2YWx1ZSI6ICJTRSIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLnkZ7lhbgiLAogICAgICAgICAgICAiZW4iOiAiU3dlZGVuIgogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgInZhbHVlIjogImN1c3RvbSIsCiAgICAgICAgICAibGFiZWwiOiB7CiAgICAgICAgICAgICJ6aC1DTiI6ICLlhbbku5blm73lrrYv5Zyw5Yy677yI5aGr5Lik5L2N5Luj56CB77yJIiwKICAgICAgICAgICAgImVuIjogIk90aGVyIChlbnRlciAyLWxldHRlciBjb2RlKSIKICAgICAgICAgIH0KICAgICAgICB9CiAgICAgIF0KICAgIH0sCiAgICB7CiAgICAgICJrZXkiOiAiY3VzdG9tQ29kZSIsCiAgICAgICJ0eXBlIjogInRleHQiLAogICAgICAiZGVmYXVsdCI6ICIiLAogICAgICAibGFiZWwiOiB7CiAgICAgICAgInpoLUNOIjogIuiHquWumuS5ieWbveWutuS7o+egge+8iOS4pOS9jeWtl+avje+8jOWmgiBOTOOAgUNI44CBSUXvvIkiLAogICAgICAgICJlbiI6ICJDdXN0b20gY291bnRyeSBjb2RlICgyIGxldHRlcnMsIGUuZy4gTkwsIENILCBJRSkiCiAgICAgIH0KICAgIH0sCiAgICB7CiAgICAgICJrZXkiOiAiZm9sayIsCiAgICAgICJ0eXBlIjogInN3aXRjaCIsCiAgICAgICJkZWZhdWx0IjogZmFsc2UsCiAgICAgICJsYWJlbCI6IHsKICAgICAgICAiemgtQ04iOiAi5pi+56S65rCR6Ze06IqC5pel77yI5Zyj6K+e44CB5oOF5Lq66IqC44CB5LiH5Zyj6IqC562J77yM6buY6K6k5YWz77yJIiwKICAgICAgICAiZW4iOiAiU2hvdyBmb2xrIGZlc3RpdmFscyAoQ2hyaXN0bWFzLCBIYWxsb3dlZW4sIGRlZmF1bHQgb2ZmKSIKICAgICAgfQogICAgfQogIF0KfQo=
+{
+  "id": "zen-next-holiday",
+  "version": "1.0.0",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Next Holiday",
+    "zh-CN": "Zen 下个假期"
+  },
+  "description": {
+    "en": "Next holiday countdown that follows PecoFence's language and system region automatically. Covers 200+ countries with free, key-free official holiday data, plus bundled offline data.",
+    "zh-CN": "自动跟随软件语言与系统地区显示下一个假期倒计时：内置离线数据，联网覆盖 200+ 国家/地区，免密钥、零设置即可用。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {
+    "network": [
+      "cdn.jsdelivr.net",
+      "date.nager.at",
+      "unpkg.com"
+    ]
+  },
+  "settings": [
+    {
+      "key": "country",
+      "type": "choice",
+      "default": "auto",
+      "label": {
+        "zh-CN": "国家 / 地区（默认自动识别）",
+        "en": "Country / region (auto by default)"
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "zh-CN": "自动识别（跟随软件语言与系统地区，推荐）",
+            "en": "Auto (follow app language & system region, recommended)"
+          }
+        },
+        {
+          "value": "CN",
+          "label": {
+            "zh-CN": "中国大陆",
+            "en": "Mainland China"
+          }
+        },
+        {
+          "value": "TW",
+          "label": {
+            "zh-CN": "中国台湾",
+            "en": "Taiwan, China"
+          }
+        },
+        {
+          "value": "HK",
+          "label": {
+            "zh-CN": "中国香港",
+            "en": "Hong Kong, China"
+          }
+        },
+        {
+          "value": "US",
+          "label": {
+            "zh-CN": "美国",
+            "en": "United States"
+          }
+        },
+        {
+          "value": "GB",
+          "label": {
+            "zh-CN": "英国",
+            "en": "United Kingdom"
+          }
+        },
+        {
+          "value": "CA",
+          "label": {
+            "zh-CN": "加拿大",
+            "en": "Canada"
+          }
+        },
+        {
+          "value": "AU",
+          "label": {
+            "zh-CN": "澳大利亚",
+            "en": "Australia"
+          }
+        },
+        {
+          "value": "NZ",
+          "label": {
+            "zh-CN": "新西兰",
+            "en": "New Zealand"
+          }
+        },
+        {
+          "value": "JP",
+          "label": {
+            "zh-CN": "日本",
+            "en": "Japan"
+          }
+        },
+        {
+          "value": "KR",
+          "label": {
+            "zh-CN": "韩国",
+            "en": "South Korea"
+          }
+        },
+        {
+          "value": "SG",
+          "label": {
+            "zh-CN": "新加坡",
+            "en": "Singapore"
+          }
+        },
+        {
+          "value": "DE",
+          "label": {
+            "zh-CN": "德国",
+            "en": "Germany"
+          }
+        },
+        {
+          "value": "FR",
+          "label": {
+            "zh-CN": "法国",
+            "en": "France"
+          }
+        },
+        {
+          "value": "IT",
+          "label": {
+            "zh-CN": "意大利",
+            "en": "Italy"
+          }
+        },
+        {
+          "value": "ES",
+          "label": {
+            "zh-CN": "西班牙",
+            "en": "Spain"
+          }
+        },
+        {
+          "value": "NL",
+          "label": {
+            "zh-CN": "荷兰",
+            "en": "Netherlands"
+          }
+        },
+        {
+          "value": "BR",
+          "label": {
+            "zh-CN": "巴西",
+            "en": "Brazil"
+          }
+        },
+        {
+          "value": "MX",
+          "label": {
+            "zh-CN": "墨西哥",
+            "en": "Mexico"
+          }
+        },
+        {
+          "value": "IN",
+          "label": {
+            "zh-CN": "印度",
+            "en": "India"
+          }
+        },
+        {
+          "value": "RU",
+          "label": {
+            "zh-CN": "俄罗斯",
+            "en": "Russia"
+          }
+        },
+        {
+          "value": "ZA",
+          "label": {
+            "zh-CN": "南非",
+            "en": "South Africa"
+          }
+        },
+        {
+          "value": "ID",
+          "label": {
+            "zh-CN": "印度尼西亚",
+            "en": "Indonesia"
+          }
+        },
+        {
+          "value": "PH",
+          "label": {
+            "zh-CN": "菲律宾",
+            "en": "Philippines"
+          }
+        },
+        {
+          "value": "VN",
+          "label": {
+            "zh-CN": "越南",
+            "en": "Vietnam"
+          }
+        },
+        {
+          "value": "TR",
+          "label": {
+            "zh-CN": "土耳其",
+            "en": "Türkiye"
+          }
+        },
+        {
+          "value": "PL",
+          "label": {
+            "zh-CN": "波兰",
+            "en": "Poland"
+          }
+        },
+        {
+          "value": "SE",
+          "label": {
+            "zh-CN": "瑞典",
+            "en": "Sweden"
+          }
+        },
+        {
+          "value": "custom",
+          "label": {
+            "zh-CN": "其他国家/地区（填两位代码）",
+            "en": "Other (enter 2-letter code)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "customCode",
+      "type": "text",
+      "default": "",
+      "label": {
+        "zh-CN": "自定义国家代码（两位字母，如 NL、CH、IE）",
+        "en": "Custom country code (2 letters, e.g. NL, CH, IE)"
+      }
+    },
+    {
+      "key": "folk",
+      "type": "switch",
+      "default": false,
+      "label": {
+        "zh-CN": "显示民间节日（圣诞、情人节、万圣节等，默认关）",
+        "en": "Show folk festivals (Christmas, Halloween, default off)"
+      }
+    }
+  ]
+}
