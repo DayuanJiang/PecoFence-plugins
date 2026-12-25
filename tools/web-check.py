@@ -158,7 +158,7 @@ STUB = """
                  setImage: (n) => call("clipboard.setImage", [n], needClip(1)) },
     sys: { cpu: () => call("sys.cpu", [], null, 12), memory: () => call("sys.memory", [], null, 38),
            drives: () => call("sys.drives", [], null, [{ letter: "C", free: 2e11, size: 5e11 }]), ip: () => call("sys.ip", [], null, "192.168.1.20"),
-           network: () => call("sys.network", [], null, [{ up: true, gateway: true, physical: true, addresses: ["192.168.1.20"] }]),
+           network: () => call("sys.network", [], null, [{ up: true, gateway: true, physical: true, addresses: ["192.168.1.20"], bytesReceived: 4800000000, bytesSent: 320000000 }]),
            battery: () => call("sys.battery", [], null, { percent: 80, plugged: true }) },
     open: (u) => call("open", [u], pressNeeded("open", needHost(u, [...(P.network || []), ...(P.links || [])], "network or permissions.links"))),
     // The registry of PecoFence's crates/plugin-host/src/methods.js; the check calls no method.

@@ -96,9 +96,10 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   `menu`, `hover`, `wheel`, `drag`, the `text` input) need no `api: 2`, only `minPecoFence`
   `0.5.0`.
 - `name` (at most 60 characters) and `description` (at most 300) need `en`; add the languages you
-  can: `zh-CN`, `zh-TW`, `ja`, `ko`, `de`, `fr`, `es`, `pt-BR`, `ru`, `it`.
-- `author` is the GitHub account that owns the plugin. Only that account can change it later (the
-  same exception: its pictures, section 9).
+  can: `zh-CN`, `zh-TW`, `ja`, `ko`, `de`, `fr`, `es`, `pt-BR`, `ru`, `it`, `tr`.
+- `author` is the GitHub account that owns the plugin. Only that account can change the plugin
+  later, and the store's owner, who may update any plugin (to repair one, section 9) and add or
+  replace its pictures; `author` itself never changes.
 - `permissions` is a promise that the checks hold the code to. Declare only what you use; leave
   out what you do not (the defaults are none):
 
@@ -138,6 +139,8 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   from the browser, `http://192.168.1.20:8123/`, only the host is kept), and the plugin reads that
   host in `pf.settings` (`null` until typed). Beside it stands "This plugin sends requests to this
   address."
+- `methods` (PecoFence 0.5.7): what scripts and coding agents on the same computer may ask the
+  plugin to do, section 3.6. A plugin without it offers nothing.
 - Users see the permissions in plain words before they install. An update that asks for more
   (a new host, reading or writing the clipboard where it did not before, another `layer`,
   `background`, `notify` or `launch` turned on, a new program in `system` or `apps`, a new
@@ -161,7 +164,9 @@ interface is final.*
 
 `main.js` is plain JavaScript (ES2023, no modules). It runs once when the fence first shows, then
 lives on events and timers. There is no `require`, `fetch`, `setTimeout`, DOM, `eval` or
-`Function`. Everything goes through the global `pf`:
+`Function`. `console` (PecoFence 0.5.7): `console.log`, `info`, `warn`, `error` and `debug`
+write a line for the plugin's author (section 7.1); a plugin that calls it says `minPecoFence`
+`0.5.7` or asks `typeof console` first. Everything else goes through the global `pf`:
 
 ```js
 pf.on("start", draw);
@@ -186,7 +191,7 @@ These answer at once:
 | `pf.time.now()` | milliseconds since 1970, as `Date.now()` |
 | `pf.time.format(ms, kind)` | the time as PecoFence's own clock writes it, in the user's Windows region format: `time` (hours and minutes), `seconds` (with seconds), `date` (the long date with the weekday), `short` (the date of a narrow clock, such as `Wed, Nov 4`), `weekday`. Without `kind`, `short`; another kind gives `""` |
 | `pf.settings` | this fence's settings by `key` (the manifest's `default` where the user set nothing); replaced before each `settings` event |
-| `pf.lang` | the display language: `en`, `zh-CN`, `zh-TW`, `ja`, `ko`, `de`, `fr`, `es`, `pt-BR`, `ru` or `it`; it follows a change (the `lang` event) |
+| `pf.lang` | the display language: `en`, `zh-CN`, `zh-TW`, `ja`, `ko`, `de`, `fr`, `es`, `pt-BR`, `ru`, `it` or `tr`; it follows a change (the `lang` event) |
 | `pf.theme` | `light` or `dark` |
 | `pf.fence` | `{ id, width, height }`: the fence's id (text, the same for the fence's whole life) and the size of its content in pixels at 100 %; `width` and `height` change before each `resize` event |
 
@@ -212,7 +217,7 @@ thread:
 | `pf.sys.memory()` | | the physical memory in use in percent (a whole number, as Task Manager counts it), or `null` |
 | `pf.sys.drives()` | | `[{ letter, free, size }]`: each local drive with a disk in it (`letter` such as `"C"`), its free space and its size in bytes |
 | `pf.sys.ip()` | | the computer's IPv4 address on the network it is connected to (an adapter that is up and has a default gateway; Wi-Fi and cable before VPN), or `null` |
-| `pf.sys.network()` | | `[{ up, gateway, physical, addresses }]`: each network adapter, whether it is up, has a default gateway and is real hardware, and its IPv4 addresses |
+| `pf.sys.network()` | | `[{ up, gateway, physical, addresses, bytesReceived, bytesSent }]`: each network adapter, whether it is up, has a default gateway and is real hardware, its IPv4 addresses, and the bytes it received and sent since Windows started (PecoFence 0.5.7; `undefined` before, so show a speed only when both are numbers). The speed is the difference of two reads divided by the seconds between them; read at most once a second |
 | `pf.sys.battery()` | | `{ percent, plugged }`, or `null` on a computer without a battery |
 | `pf.sys.gpu()` | PecoFence 0.5.2 or later: on an older one `pf.sys.gpu` is `undefined`, so a plugin that also runs there checks it first | `[{ name, load, temperature }]`: each graphics card with its name (may be empty), the load of its busiest engine in percent (a whole number, 0 to 100, the figure Task Manager shows as GPU) since the last `sys.gpu` call of any plugin (the first call measures 250 ms), or `null` when Windows' performance counters cannot be read, and its temperature in whole degrees Celsius, or `null` when the driver tells none (most built-in graphics). An empty list on a computer without a graphics card (a virtual machine, a server) |
 | `pf.open(url)` | an `http` or `https` address whose host is in `network` or `links`, called while a `click` or `dblclick` handler runs | `null`: the page opens in the browser |
@@ -341,14 +346,14 @@ plugin stops for the third time within an hour.
 | `start` | the fence first shows, or the plugin starts again; always the first event | none |
 | `show`, `hide` | the fence shows again, or it is rolled up, hidden with the desktop, moved to another virtual desktop, or PecoFence pauses. A fence covered by a window still shows; a rolled fence whose title row shows the plugin's `caption` counts as shown, so its timers go on. A fence that starts hidden gets `hide` right after `start` | none |
 | `resize` | the fence's content changed size | `{ width, height }` (also in `pf.fence`) |
-| `click` | a click on a row or a cell with an `id` | `{ id }` |
-| `dblclick` | a double-click on a row with an `id`. On a button cell the second click sends `click`, then `dblclick` | `{ id }` |
-| `change` | a check box cell (`true` / `false`), a slider cell (0 to 1), a to-do row's box (`true` / `false`). PecoFence shows the new state at once. A `text` input's edit ended (Esc, Ctrl+Enter or a click elsewhere) | `{ id, value }`; for the input `{ id, text }`, lines broken by `\n` |
+| `click` | a click on a row or a cell with an `id` and, from PecoFence 0.5.7 on, on a button (an input of type `button` or `submit`), a piece of `spans` with an `id` and a step of a drawing with an `id`. A plugin without a handler for `dblclick` gets a `click` for every press, however quickly they follow one another (PecoFence 0.5.7; 0.5.6 and earlier dropped the second of two presses within Windows' double-click time on a plain row, a to-do and a piece of text, so a "+1" pressed four times quickly counted two) | `{ id }`; from 0.5.7 also where the click fell and the keys held, as `pointerdown` has them |
+| `dblclick` | a double-click on a row with an `id`. The plugin's handlers decide what a second quick press is. With a handler for `dblclick`, the second press on a plain row is `pointerdown`, `pointerup`, `dblclick` and no second `click`, and a to-do does not turn over at it: the DOM sends `click`, `click`, `dblclick`, and here a row that selects at `click` and opens at `dblclick` is not clicked twice. On a button cell the second click sends `click`, then `dblclick`, as the DOM does. Without a handler for `dblclick` there is no double-click and every press is a `click`: register `dblclick` only in a plugin that uses it (a counter, a stepper or a toggle with it would lose every second quick press) | `{ id }` |
+| `change` | the user changed a control; PecoFence shows the new state at once. Which control it was decides the data | a `text` input whose edit ended (Esc, Ctrl+Enter or a click elsewhere): `{ id, text }`, lines broken by `\n`, from 0.5.7 also `value` (the same text). The inputs of PecoFence 0.5.7 (section 3.3): a `checkbox` `{ id, checked }`; a `radio` `{ name, value, id }`; a `range` at the release `{ id, value, valueAsNumber }` (`value` is a text); a drop-down (`select`) and a `color` `{ id, value }`; a `date` and a `time` `{ id, value, text }` (the two are the same). A `number` box sends `text`, as every one-line box. The older spellings (section 3.3): a check box cell and a to-do row's box `{ id, value }`, `true` or `false`; a slider cell `{ id, value }`, 0 to 1, all the while it moves |
 | `submit` | Ctrl+Enter in a `text` input (after its `change`) | `{ id }` |
 | `enter`, `leave` | the pointer came onto or left a row with `hover: "event"` and an `id`; at most 10 a second (rows passed over meanwhile are left out); none while the fence is hidden | `{ row }`: the row's `id` |
 | `wheel` | the wheel turned over a row or cell with `wheel: true` (the fence does not scroll); at most 20 a second, none while the fence is hidden, the steps added up | `{ id, steps }`: whole steps, forward is positive |
 | `apps` | a program of `apps` started or ended, or came to the front or left it (looked at every 5 seconds). Only a change sends it: read `pf.apps.running()` and `pf.apps.front()` at the start | `{ running, front }` as `pf.apps.running()` and `pf.apps.front()` give them |
-| `text` | a one-line box closed with Enter or a click elsewhere (Esc sends nothing), or the note changed (edited, ticked, a to-do moved) | `{ id, text }`: the input's `id`, and the box's text or the note's whole text |
+| `text` | a one-line box closed with Enter or a click elsewhere (Esc sends nothing), or the note changed (edited, ticked, a to-do moved) | `{ id, text }`: the input's `id`, and the box's text or the note's whole text. From 0.5.7 a box also sends `value` (the same text), and a `number` box `valueAsNumber` (`null` for no number) and `valid` |
 | `settings` | the user changed this fence's settings | the new settings (also in `pf.settings`) |
 | `clipboard` | the clipboard changed, once per copy (100 ms after its last step), also when the plugin itself wrote it; not for content marked private; only with `clipboard` `read` or `readwrite` | none |
 | `theme` | the fence's text changed between light and dark (after a change of the theme or of the fence's color) | `"light"` or `"dark"` (also in `pf.theme`) |
@@ -362,6 +367,22 @@ plugin stops for the third time within an hour.
 | `pointer` | the pointer moved (with `pointer`): at most 30 a second, the moves in between left out; only while the fence shows | `{ x, y, monitor }` as `pf.pointer()` |
 | `focus` | the keyboard focus or the text caret moved (with `focus`); only while the fence shows | `{ focus, caret }` as `pf.focus()` and `pf.caret()` |
 | `dragend` | a drag out of a row with `drag` (section 3.3) ended (a click that does not move sends none) | `{ row, dropped }`: the row's `id`, and whether a target took it |
+| `reorder` | PecoFence 0.5.7: the user dragged a row with `draggable: true` to another place among the rows beside it (the rows of its container, or the top-level rows) and let go at a gap. PecoFence moves nothing itself: show the view in the new order | `{ id, before }`: the row's `id`, and the `id` of the row it stands before now (`null`: at the end) |
+| `input` | PecoFence 0.5.7: the text of an open `line` or `text` box changed under the user's hands (a key, a paste, a cut; not while the input method composes). As the DOM's `input` event, but paced: when the user types faster than the handler runs, the plugin gets the text after the last key, not one event a key. Sent only to a plugin with a handler for it | `{ id, value, text }`: the box's `id` and its text now (`value` and `text` are the same) |
+| `pointercancel` | PecoFence 0.5.7: the button was let go on a row or cell that a new view had taken away meanwhile. The press ends with this; no `click` follows, also not on what stands there now | `{ id }`: the `id` of what was pressed (a cell's, a row's, a piece's, a drawing step's); `{}` when it had none |
+| `pointerdown`, `pointerup` | PecoFence 0.5.7, the DOM's: the left button went down on a row, a cell, a piece of text or a step of a drawing with an `id`, and came up after such a press, also when the pointer has left the thing by then (then no `click` follows, as in the DOM). No `pointermove`. Sent only to a plugin with a handler for them | `{ id, offsetX, offsetY, button, ctrlKey, shiftKey, altKey }`: where the pointer is from the thing's top left, in px at 100 %; `button` is 0. From 0.5.7 `click` and `dblclick` carry the same fields beside `id` |
+| `contextmenu` | PecoFence 0.5.7, the DOM's: the fence's menu was opened on a row, by the right button or by the menu key. The menu shows as the view was at that moment; a plugin cannot stop it. Sent only to a plugin with a handler for it | `{ id }`: the `id` of the row under the pointer, or of the first row upward from it that has one; `null` when there is none |
+| `keydown` | PecoFence 0.5.7, the DOM's: a key went down while the fence has the keyboard (the user clicked it, or it came up by a shortcut). PecoFence has the first word: Esc while something is held (a press, a slider, a row that is dragged), Delete with a selection, Ctrl+F, Ctrl+V, Ctrl+Z, Ctrl+Y, Tab, F5, F6, the menu key, Shift+F10, F2 on the title row, a key pressed with Alt, and every key while the Peek is up are PecoFence's own and are not told; a modifier key alone tells nothing; an open text box takes its own keys. No `keyup`, no `code`. While a plugin has a handler for `keydown`, its fence's window has no input method (as a page has none outside a text field): letters arrive as keys; a text box still has it. Counts as the user's action, as a `click` | `{ key, ctrlKey, shiftKey, altKey, repeat }`: `key` is the character the key makes (Shift, Caps Lock and the keyboard's layout count; Ctrl does not: Ctrl+A is `"a"` with `ctrlKey`), `"Dead"` for a dead key, or the DOM's name: `Enter`, `Escape`, `Backspace`, `Tab`, `ArrowUp`, `ArrowDown`, `ArrowLeft`, `ArrowRight`, `Home`, `End`, `PageUp`, `PageDown`, `Insert`, `Delete`, `F1` to `F12`; `repeat` is `true` for a key that is held |
+
+**What the user does waits its turn (PecoFence 0.5.7).** `click`, `dblclick`, `change`, `text`,
+`submit`, `command`, `drop`, `dragend`, `enter`, `leave`, `wheel`, `pointer` and
+`pointercancel` come in the order the user did them. A run of them starts only while 50 ms are
+left of the 200 ms a second these events may use together; the others wait for the next second.
+So a handler that is slower than the user (30 ms for every turn of the wheel) makes the fence
+answer later, and the plugin is not stopped for it. While they wait, a newer `change` of the same
+`id` (a slider that is dragged) and a newer `pointer` take the place of the one before them, and
+the wheel's steps over one row are added up; at most 64 events wait, one that comes then is
+dropped. An event the plugin has no handler for (`pf.on`) starts no run and costs nothing.
 
 An error that escapes a handler or a timer ends that run, and the rest of that run is lost.
 PecoFence writes it to its log (the plugin, the event, the message and the first line of the
@@ -382,31 +403,85 @@ span that is not an object is left out whole); PecoFence's log names each such f
 is text (`"item:5"`, not `5`), `bold` is `true` or `false` (not `null`): a row whose `id` is left
 out is no longer clickable.
 
+**Write a new plugin's view with containers, inputs and styles.** A row is a text, an `input` (a
+box, a button, a check box, a slider, a drop-down), a picture, a chart, a drawing, or a container
+that lays out the rows in its `children`; how a row looks and where it stands is its `style`, in
+CSS's names (*Containers* below: they came with PecoFence 0.5.7, so such a plugin says
+`minPecoFence` `0.5.7`). Some of this had other spellings before: a row's `bold`, `color` and
+size names, a `todo` row, a cell's `check` and `slider`, `pane` and a top-level `follow`.
+PecoFence reads every one of them as before, and they stand together at the end of this section
+(*Older spellings PecoFence still reads*), each with what it equals in the new way. A row of
+`cells` stays the short way to a line of words and small buttons, and a container holds one.
+
 | Field | Meaning |
 |---|---|
 | `text`, `short` | the text, and a shorter one a `fit` row shows when `text` is too wide |
-| `size` | `small`, `normal`, `large`, `xlarge`, `huge`, or `fit` (scaled with the fence, as PecoFence's clock) |
-| `bold`, `color` | `color`: `red`, `green`, `orange`, `yellow`, `blue`, `purple`, `gray` or `#rrggbb` |
+| `size` | `"fit"`: the text is scaled with the fence, as PecoFence's clock. Any other size is `fontSize` in the row's `style` |
+| `draggable` | PecoFence 0.5.7, HTML's `draggable`: `true` lets the user drag the row up or down to another place among the rows beside it; a line shows the gap, Esc ends the drag, and a release at a gap sends `reorder` (section 3.2). The row and the rows it is ordered among need an `id` each. HTML's drag events are not sent. A row with `drag` as well is dragged out, not put in order |
+| `id` | makes the row clickable: `click` and `dblclick` get `{ id }`. Give every row its own `id`, every cell its own and every text box its own: when a new view comes between the press and the release, PecoFence finds what was pressed by its kind and its `id` in the new view (PecoFence 0.5.7; before, by its place in the view). Of two with one `id` it takes the one at the old place, else the first; the run check warns |
 | `icon`, `tip` | an emoji or a Segoe Fluent Icons character before the text; the tooltip (`\n` breaks a line) |
-| `id` | makes the row clickable: `click` and `dblclick` get `{ id }` |
-| `spans` | `[{ text, color, bold }]`, at most 64: pieces of one line in their own color and weight, in place of `text` |
+| `spans` | `[{ text, color, bold }]`, at most 64: pieces of one line in their own color and weight, in place of `text`; a piece that does not fit ends with "…". PecoFence 0.5.7: a piece also takes `id`, `href` and `style` (*A piece that takes a click* below) |
 | `blur` | `true`: the text or picture is blurred until the pointer is on it |
-| `todo` | `true` / `false`: a check box before the text; with an `id`, a click on the row sends `change` |
 | `separator` | `true`: a line across the fence |
 | `progress` | 0 to 1: a thin bar under the text |
 | `image`, `height` | a picture in the data files (PNG, JPEG, ...; at most 4096 pixels a side and 20 MB), drawn at most `height` DIPs tall (96 if not given) |
 | `cells` | a row of cells, at most 64 (below) |
-| `chart` | `{ values, color, height }`: a line chart of at most 1,000 numbers |
+| `children`, `style` | a container: the row holds rows and lays them out as a CSS flexbox. `style` is CSS in camelCase: on a text its colour, size and weight, on a container how it lays out its rows (*Containers* below, from PecoFence 0.5.7 on) |
+| `chart` | `{ values, color, height }`: a line chart of at most 1,000 numbers; from PecoFence 0.5.7 on also a chart by Chart.js's configuration, with axes (*Charts with axes* below) |
 | `canvas` | `{ height, draw }`: a drawing as wide as the fence (below) |
-| `input` | `{ type: "note", id }`, `{ type: "line", id, value, placeholder }` or `{ type: "text", id, lines, value, placeholder, max }` (below); `kind` is read as `type` too |
+| `input` | `{ type: "note", id }`, `{ type: "line", id, value, placeholder }`, `{ type: "text", id, lines, value, placeholder, max }`, a drop-down (`select`), one of HTML's `checkbox`, `range`, `radio`, `number`, `color`, `date`, `time`, or a button (`button`, `submit`), all below; `kind` is read as `type` too |
 | `menu` | entries as `view.menu` (below): a right-click on this row shows them in place of `view.menu`'s |
 | `hover` | `{ color, text }` (a cell may have it too): the color and text while the pointer is on it; on a row with an `id` also `"event"`: `enter` and `leave` |
 | `wheel` | `true`: the wheel over the row (also on a cell) sends `wheel` |
-| `pane` | any text: this row and the rows after it scroll, the rows above it stay in place |
-| `follow` | any text: the row after this one stays in view as rows are added (a log) |
+| `follow` | any text, on a row inside a region that scrolls: the region stays at its end while the row stands there, so a log stays at its newest line (*Regions that scroll* below) |
 | `drag` | one of `{ file }`, `{ text }` or `{ url }`: dragging the row carries that out of the fence, as a file, a text or a link (section 3.3 *Dragging out*) |
 
+A `color` or a `fill` that stands outside a `style` (a cell's, a piece's of `spans`, a chart's, a
+drawing step's) is `red`, `green`, `orange`, `yellow`, `blue`, `purple`, `gray` or `#rrggbb`.
+PecoFence 0.5.7 also reads there a colour that says how opaque it is: `#rrggbbaa`, `#rgba`,
+`rgba(0, 120, 212, 0.5)`, `rgb(0 120 212 / 50%)`. (The short opaque forms `#rgb` and `rgb()`
+with three parts are read only in a `style`.)
+
 Pictures, charts and drawings are at most 2,000 DIPs tall.
+
+**Heights and distances** (PecoFence 0.5.7). Which sizes a plugin's rows have goes by its
+`minPecoFence`. A plugin that says 0.5.6 or less keeps the sizes of 0.5.6 on a newer PecoFence
+too (the last sentence of this paragraph), drawn with the new look: its user sized the fence
+for them, and nothing in it gets taller or wraps earlier. A plugin that says 0.5.7 has the
+sizes of Windows' own controls (WinUI), described here; raising `minPecoFence` to 0.5.7
+therefore makes a view with boxes and to-dos taller (the store's to-do list with four entries:
+126 px before, 162 px after), so look at the fence again when you raise it.
+At the standard text size (14 px) a one-line box, a drop-down and a button are 32 px
+tall, and so is the line of HTML's `checkbox`, `radio`, `range` and `color` and a top-level
+`todo` row; a box of several lines is its lines with 6 px over them and 7 under them. A text
+stands 11 px inside a box's frame and 12 px inside a drop-down's and a button's, and a
+control's corners are round by 4 px. All of these grow and shrink with the fence's text size
+(12, 14, 18 or 24). At top level two rows of text stand 6 px apart; two rows of which at
+least one is a control (a box, a drop-down, a button, one of HTML's inputs, a container) stand
+8 px apart; `todo` rows that follow each other touch, and so do rows of `checkbox`, `radio`
+and `color` inputs, so a list of them has 32 px from line to line. Inside a container the
+rows touch: its `gap` is the only distance between them. A fence that is new takes, once, the
+height of the first rows its plugin shows and 16 px more (down to the end of the screen's
+work area at most); after that its height is the user's. On an older PecoFence a one-line box
+is about 27 px tall with its text 6 px in, the line of a `todo` row is as tall as its text, and
+every top-level row stands 6 px from the next.
+
+**A piece that takes a click** (PecoFence 0.5.7). A piece of `spans` with an `id` is the target
+of `click` (`{ id }`: give it an `id` no row has). A piece with `href` is a link, as an `a` of
+HTML: a click opens the address in the browser when it is http or https and its host is in
+`network` or `links`, the rule of `pf.open`; the checks fail an address whose host is not
+declared. A link is drawn in PecoFence's link colour and underlined unless its `style` says otherwise;
+under the pointer it stands on a faint plate without its underline, and it is paler while held.
+A piece's `style` takes `color`, `fontWeight`, `fontSize`, `fontStyle` and `textDecoration`
+(the table of properties below); `em` in its `fontSize` is the fence's text size. A row with
+such a piece is one text that wraps (no "…"), and a piece on two lines takes the click on both.
+At top level it is a container of itself, as a row with a `style`: say `minPecoFence` 0.5.7,
+and keep `hover` off that row.
+
+```js
+{ spans: [{ text: "Read " }, { text: "the manual", href: "https://example.com/manual" },
+  { text: " or ask", id: "ask" }, { text: " (new)", style: { fontStyle: "italic", color: "GrayText" } }] }
+```
 
 **Dragging out.** A row's `drag` starts when the user drags the row; PecoFence carries it and
 sends `dragend`. `file` is a data name of the plugin or, with `folders`, a path inside a folder
@@ -424,6 +499,13 @@ plain text, one line of at most 40 characters (longer is cut); an entry may have
 `checked: true` or `disabled: true`. Choosing one sends `command` with `{ id, via: "menu" }`. No
 permission is needed.
 
+From PecoFence 0.5.7 a menu takes up to 64 entries, and an entry may hold entries of its own:
+`{ title: "Sort by", submenu: [{ id: "name", title: "Name", checked: true }, { id: "date", title: "Date" }] }`
+(`submenu` is the word of Electron's menus). The entry with the submenu needs no `id`; the
+entries in it count toward the 64; a submenu has no submenu of its own. A choice in a submenu
+sends `command` as any other. An older PecoFence leaves an entry without an `id` out with
+everything in it, and every entry after the eighth.
+
 **The rolled title.** `pf.show({ rows, caption: "9:41" })` gives the text the fence's title row
 shows in place of its name while the fence is rolled up (the 时钟 plugin shows the time there, 倒数日
 the nearest date). One line of plain text, at most 24 characters (longer is cut); no `caption`, or an
@@ -438,13 +520,14 @@ A cell has any of:
 | `id` | the cell is a button: a click sends `click` with its `id` |
 | `text`, `icon` | the button's text, or an icon (an emoji or a Segoe Fluent Icons character) in its place |
 | `tip`, `color`, `bold`, `blur` | as for a row |
-| `check` | `true` / `false`: a check box, `text` its label; a click sends `change` |
 | `checked` | `true`: a button that is switched on (its plate stays in the accent color) |
-| `slider` | 0 to 1: a slider; moving it sends `change` |
 | `image`, `height` | a picture from the data files, at most `height` DIPs tall (96 if not given) |
 | `width`, `align` | a fixed width in DIPs, and where the text sits in it: `left`, `center` or `right` |
 | `fill` | `true`: the cell takes the width the other cells leave; text that does not fit ends with "…" |
 | `under` | `true`: the cell sits under the cell before it (two small buttons in a column) |
+
+A cell's `check` and `slider` are older spellings of the inputs `checkbox` and `range` (*Older
+spellings PecoFence still reads* below).
 
 A drawing's `draw` holds at most 1,000 steps, drawn in order, in DIPs from the canvas' top left:
 
@@ -455,8 +538,136 @@ A drawing's `draw` holds at most 1,000 steps, drawn in order, in DIPs from the c
 | a circle | `circle: [x, y, r]`, `color`, `fill`, `width` |
 | text | `text`, `at: [x, y]`, `color`, `size`, `bold` |
 | a picture | `image` (a data name), `at: [x, y, w, h]` |
+| a path | `path`: the `d` of SVG's `path` (every command; arcs too), `fill`, `fillRule`, `stroke`, `strokeWidth` |
+| a polygon, a polyline | `polygon` or `polyline`: SVG's `points`, as a text (`"0,40 20,0 40,40"`) or as numbers; the same fields |
+| an ellipse | `ellipse: [cx, cy, rx, ry]`; the same fields |
+| any step | `id`, `tip` (PecoFence 0.5.7): the step takes the pointer by itself, below |
 
-The two inputs:
+**SVG's shapes** (PecoFence 0.5.7; on an older PecoFence these steps draw nothing, the rest of the
+canvas shows). A path, a polygon, a polyline and an ellipse follow SVG: they are filled and have
+no outline; `fill: "none"` takes the fill away, `stroke` gives an outline of `strokeWidth` (1 if
+not given), `fillRule` is `"nonzero"` (the default) or `"evenodd"`. One difference: without
+`fill` they are filled in the fence's text colour, where SVG says black. A line, a rectangle and
+a circle keep their rule (an outline unless `fill` is given); `stroke` and `strokeWidth` are
+read on them too, as SVG's names of `color` and `width`. A canvas takes at most 64 KB of path
+text in all (a path past that is left out) and 4,096 numbers a polygon.
+
+An outline in `transparent` or `none` (`color` or `stroke`) does not show (PecoFence 0.5.7;
+before, it was drawn in the fence's text colour). A step's colour that PecoFence does not read
+is named once in its log (`canvas.color`, `canvas.stroke`, `canvas.fill`): such an outline or
+text is drawn in the fence's text colour, such a fill not at all, so a rectangle or a circle
+keeps its outline. `transparent` is not read as a `fill`.
+
+Every outline reads `strokeLinecap` (`"butt"`, `"round"`, `"square"`), `strokeLinejoin`
+(`"miter"`, `"round"`, `"bevel"`), `strokeDasharray` (a text or numbers, at most 16, in the
+drawing's units) and `strokeDashoffset`. A circle's dashes start at 3 o'clock and run clockwise,
+as SVG's, so a ring that is 65 % full is
+`{ circle: [50, 50, 36], stroke: "green", strokeWidth: 8, strokeDasharray: [0.65 * c, c] }` with
+`c` the circle's length (2π × 36).
+
+**Regions that scroll** (PecoFence 0.5.7). A container with a height and `overflowY: "auto"`
+scrolls its rows by itself:
+`{ id: "log", style: { height: 160, overflowY: "auto", flexDirection: "column" }, children: lines }`.
+The wheel over it moves its rows (three lines a notch) until it is at its end that way, then
+the fence; a thin thumb at its right edge shows the place and can be dragged. PecoFence keeps
+the place by the container's `id` over your new views (give it one) and holds it to the
+content when a view is shorter. A row with `follow` inside the region keeps the region at its
+end while it stands there: a log that grows stays at its newest line, and stops following when
+the user scrolls up. An open text box of the region scrolls with it (the small window that
+opens in the cases *The pointer* below names closes with its text instead). `overflowX: "auto"` scrolls sideways (a row of cards wider than the fence), with a
+thumb at the region's bottom edge: Shift and the wheel move it, and so does a mouse's tilt wheel
+or two fingers moved sideways on a touchpad; `overflow: "auto"` scrolls both ways. The thumb
+lies over the region's bottom 11 px and takes the clicks there, and a row's box in a container
+is its content's: give a sideways region that is one line tall a `paddingBottom` of 12 px, or
+its texts stand under the thumb. A region may
+stand inside another: the wheel moves the innermost one under the pointer that can still move
+that way, then the one it stands in, then the fence. A view has at most 8 regions; one more is
+cut where it overflows, as `"hidden"`, and the run check names it. `pane` at top level stays
+what it is. An older PecoFence has no regions, as it has no containers (*Containers* below).
+
+**Grid** (PecoFence 0.5.7). `display: "grid"` lays a container's rows out as a CSS grid:
+`{ style: { display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2 }, children: days }`
+is a month. A track list holds lengths (px, rem, em, %: `rem` means in a track what it means in
+`gap`), `fr`, `auto`, `min-content`, `max-content`, `minmax(least, most)` and `repeat()` with a
+count or with `auto-fill` (of tracks whose least size is a length). `gridAutoFlow` is `"row"`,
+`"column"`, `"dense"`, `"row dense"` or `"column dense"`. A side has at most 64 tracks: a list
+with more is not read, and `auto-fill` stops at 64. Named lines, areas, `fit-content()` and
+`auto-fit` are not read; the log names the property. An older PecoFence has no grid, as it has
+no containers (*Containers* below).
+
+**Gradients and transforms in a canvas** (PecoFence 0.5.7). A step's `fill` and `stroke` take a
+CSS gradient as a container's `backgroundImage` does; it runs over the step's own box. This is
+PecoFence's extension: SVG has paint servers there. On an older PecoFence such a `fill` is no
+colour, so a rectangle or a circle is drawn as an outline. A step's `transform` is SVG's
+attribute: `translate(x [y])`, `scale(x [y])`, `rotate(degrees [cx cy])` and
+`matrix(a b c d e f)`, several in a row, in the canvas' units; a step with an `id` answers the
+pointer where it is drawn (a text and a picture in their box before the transform). On an
+older PecoFence the step is drawn without it.
+
+**Groups in a canvas** (PecoFence 0.5.7). A step may hold steps, as SVG's `g`:
+`{ g: [ { circle: [0, 0, 12], fill: "red", id: "dot" }, { text: "3", at: [-4, -8] } ], transform: "translate(40 40)" }`.
+The group's `transform` turns all it holds; a step's own transform and the transforms of
+groups inside it come on top, the outermost first, and a step with an `id` in a group answers
+the pointer where it is drawn. Groups stand in groups four deep; the steps in groups count
+toward the canvas' 1,000 steps and 200 ids. A group's `opacity` (0 to 1) fades the group as a
+whole, and its `clipPath` cuts it to one of CSS's basic shapes:
+`inset(top right bottom left)` (one to four lengths as in CSS, and `round` with a radius),
+`circle(radius at x y)` (without a radius the nearer side, without a place the middle) and
+`path("M ...")`. The lengths are px or % and are measured from the box round what the group
+holds (the outlines of its shapes without the widths of their lines, a text's box, a
+picture's place), as CSS measures the clip of an element of an SVG; a path starts at that
+box's top left. Another shape (`ellipse()`, `polygon()`, `url()`) is not read: the group is
+drawn whole and PecoFence's log names `clipPath`. A step with an `id` in a group that is cut
+answers the pointer inside the box round the clip. A group that is cut or faded is a layer
+for PecoFence, and a canvas gets 8 of them: a group past the eighth is drawn without its clip
+and its fade, the log names it and the run check warns. A layer costs about 40 microseconds
+each time the view is drawn, on a PC without a graphics card: keep them few, and give a card
+its round corners with a container's `overflow: "hidden"` and `borderRadius`.
+On an older PecoFence a group is a step it does not know: nothing of it is drawn.
+
+**Charts with axes** (PecoFence 0.5.7). A `chart` with `data` is read as a part of
+[Chart.js](https://www.chartjs.org/docs/latest/)'s configuration, and each key has Chart.js's
+default:
+`{ chart: { type: "bar", data: { labels: ["Mon", "Tue"], datasets: [{ label: "CPU", data: [31, 58] }] }, options: { scales: { y: { max: 100 } } } }, style: { height: 120 } }`.
+What is read: `type` (`"line"`, which is the default here, or `"bar"`); `data.labels`; of up
+to eight datasets `label`, `data` (numbers; `null` leaves a gap), `borderColor`,
+`backgroundColor` (one colour, or a list with one a bar), `borderWidth` (3 for a line, 0 for
+bars) and `fill` (the area between a line and the axis' zero); `options.scales.x` and `.y`
+with `display`, `min`, `max` and `stacked`; `options.plugins.legend.display`. Several
+datasets of bars stand side by side in each label's place; with `stacked: true` on the x axis
+they stand in one place, and with it on the y axis each value starts where the ones before it
+ended, above zero and under it apart (both together are stacked bars; lines stack with the y
+axis alone). The legend names every dataset that has a `label`. The value axis is Chart.js's linear scale: a bar
+chart's axis reaches zero, the ticks are round numbers (at most eleven, and no more than have a
+line of text each), and `min` and `max` are ticks themselves. Where PecoFence differs from
+Chart.js: a colour the chart does not say is the theme's accent for one dataset and Chart.js's
+own seven colours in turn for several (the area under a line without `backgroundColor` is the
+line's colour at a quarter of its strength); the texts have PecoFence's
+sizes and colours; of the grid only the lines at the value axis' ticks are drawn; the labels under
+the chart are never turned, and every second, third and so on is left out until they fit; a
+line's points are drawn while they stand 8 px apart or more; nothing moves, and nothing inside the
+chart answers the pointer (the row's `id`, `tip` and `menu` do). Any other key
+(`options.animation`, a ninth dataset, another `type`) is not read and is named once in
+PecoFence's log as `chart.<path>`. The chart is as tall as the row's `style.height` says and 120
+px without one (`chart.height` is read as before); at most 1,000 values and labels are read. On
+an older PecoFence a chart without `values` draws nothing in its 40 px.
+
+**A shape that answers the pointer** (PecoFence 0.5.7). A step with an `id` is a target of its
+own, as an element of an SVG: a click on it sends `click` with its `id` (and `pointerdown`,
+`pointerup`), the pointer is a hand over it, and `tip` is its tooltip. The pointer is on a
+shape when it is inside its filled area or on its outline (within half the line's width; a
+dashed line counts in its gaps too); a text and a picture answer in their box. Where shapes
+overlap, the one drawn last answers. At most 200 steps of a canvas take an `id`; the canvas
+row's own `id` still answers everywhere else in the canvas. On an older PecoFence the whole
+canvas is one area.
+
+A text reads `textAnchor` (`"start"`, `"middle"`, `"end"`) and `dominantBaseline`
+(`"text-top"`, `"central"`, `"alphabetic"`, `"text-bottom"`): what of the text stands at `at`.
+One difference from SVG: without `dominantBaseline` the text hangs from its point (`"text-top"`),
+as it always did. A text with `textAnchor` is one line.
+
+The inputs (a row's `input`): a note, the boxes that are typed in, a drop-down, a button, and
+HTML's check box, slider, radio button, number box, colour, date and time:
 
 - `{ input: { type: "note", id } }` makes the fence a note, like PecoFence's own note fences.
   PecoFence draws the text, edits it in place when the user clicks it, keeps it with the fence in
@@ -464,24 +675,497 @@ The two inputs:
   user can tick without editing. The plugin gets every change as `text` with the whole text; it
   cannot set the text. The note takes the whole fence: other rows are not drawn.
 - `{ input: { type: "line", id, value, placeholder } }`: a row with the text `value` (the grey
-  `placeholder` while it is empty). A click on the row opens a one-line box over it, with the
-  input method, as a fence's name box; Enter or a click elsewhere sends `text`, Esc closes it
-  without.
+  `placeholder` while it is empty). A click on the row lets the user type in the box where it
+  stands on the fence, with the input method; Enter or a click elsewhere sends `text`, Esc
+  closes it without.
+- A `line` or `text` box with `autofocus: true` (PecoFence 0.5.7, HTML's `autofocus`) opens by
+  itself when it comes into the view: its `id` is new, or the view before had no `autofocus`
+  on it. Only in a view that the user's action made: a view shown in a `click`, `dblclick`,
+  `command` or `submit` handler (a button, a menu entry, a shortcut), never a timer's view or
+  the view kept from the last run. A box the user closed does not open again while the views
+  keep `autofocus`. From 0.5.7 the data of `text` and `change` of a box has `value` beside
+  `text`, and the plugin can hear the box while the user types (the event `input`).
+- `{ input: { type: "select", id, value, options: [{ value, label, disabled }] } }` (PecoFence
+  0.5.7): a drop-down, HTML's `select` with its `option`s written as an input type. The field
+  shows the `label` of the option whose `value` is the input's `value` (a `label` that is not
+  given is the `value`; nothing when no option has it) and a chevron. A click opens the options
+  as a list under the field, as wide as the field and in the fence's text, with a check mark
+  before the chosen one (the list opens over the field when the screen has more room there,
+  and scrolls when it is longer than the room). A click on an option, or Enter on the one the
+  keys stand on, chooses it: it shows in the field at once and sends `change` with
+  `{ id, value }`. ↑, ↓, Home and End go through the options, and a typed letter goes to the
+  next option that starts with it; Esc, Tab or a click elsewhere chooses nothing; a `disabled`
+  option cannot be chosen. One choice; typing does not filter the list. At most 200 options, a
+  label at most 80 characters. The plugin's new views are shown while the list is open; the
+  choice goes to the drop-down with this `id` in the view of that moment, and to none when it
+  is gone. An older PecoFence draws no control for it: the row shows its `text`.
 - `{ input: { type: "text", id, lines, value, placeholder, max } }`: a box `lines` lines tall (2 to
   12, 2 if not given) with `value`. A click opens it for editing: Enter breaks a line; Esc,
   Ctrl+Enter or a click elsewhere ends it and sends `change`, Ctrl+Enter also `submit`. At most
   `max` UTF-16 units (1 to 65,536, 65,536 if not given; an emoji takes two); the plugin keeps the
   text.
+- A `line`, `text` or `number` box or a drop-down with `readOnly: true` (PecoFence 0.5.7, HTML's
+  `readOnly`) shows its `value` in the frame of a box, without the fill and the strong bottom
+  line of a box to type in (a drop-down also without its arrow), and cannot be changed: it
+  does not answer the pointer, a click opens nothing and no event is sent. It is for a text the plugin makes and the user reads (a
+  translation, a result):
+  `{ input: { type: "text", id: "result", lines: 6, value: translated, readOnly: true } }`.
+  Write the `id` in the `input`, give the row itself none and leave `autofocus` off: a row
+  with an `id` of its own takes clicks, and a click on it, as `autofocus` does, opens the box
+  or the list. An older PecoFence does not know `readOnly`: there the box opens and sends its
+  `text` or `change`.
+- `{ input: { type: "button", id, value }, tip, style }` and `type: "submit"` (PecoFence 0.5.7,
+  HTML's `<input type="button">` and `<input type="submit">`): a button with the label `value`
+  (the row's `text` when `value` is empty). A click sends `click` with the button's `id` and
+  where it fell, as a click on a button cell does, and a second quick click sends `click`,
+  then `dblclick`. `submit` sends `click` as well; the event `submit` stays a text box's. The
+  `id` is the input's, or the row's when the input has none; a button without an `id` is drawn
+  and takes no click. *Buttons* below has the three kinds, their sizes and what a button's
+  `style` reads. An older PecoFence draws no button: the row shows its `text`.
+- HTML's input types `checkbox`, `range`, `radio`, `number`, `color`, `date` and `time` (PecoFence 0.5.7), with
+  HTML's attributes and the DOM's events. A number (`value`, `min`, `max`, `step`) may be written
+  as a number or as a text. The row's `text` is the label beside a check box, a radio button and
+  a colour. Show the new state yourself in the next view: PecoFence shows it at once, and your
+  view wins.
+  - `{ input: { type: "checkbox", id, checked }, text }`: a click turns the box over and sends
+    `change` with `{ id, checked }`. With `switch: true` (as WebKit's `<input type="checkbox"
+    switch>`) it is drawn as a switch, 40 by 20 as Windows' own, and sends the same; with
+    `disabled: true` too, the switch is pale and takes no click (`disabled` is read on a switch
+    alone). Without a `text` the cell ends where the switch ends, so it can stand at the right
+    edge of a column. Use a switch for a thing that is on or off (a light, a setting), not a
+    pair of buttons or a button that says "On".
+  - `{ input: { type: "range", id, min, max, step, value } }`: a slider (0 to 100 in steps of 1
+    if not given). It sends `input` from the press on while it moves (to a plugin that has a
+    handler for `input`) and `change` at the release, both with `{ id, value, valueAsNumber }`;
+    `value` is a text, as HTML's.
+  - `{ input: { type: "radio", name, value, checked }, text }`: of the radio buttons of one
+    `name` in the view one is chosen; when a view checks several, the last counts. A click
+    chooses it, lets the others of its name go and sends `change` with `{ name, value, id }`; a
+    click on the chosen one sends nothing. One without a `name` is a group of its own.
+  - `{ input: { type: "number", id, value, min, max, step } }`: a one-line box that takes
+    digits, a sign, a point and an exponent; the ↑ and ↓ keys go to the next step and stay inside
+    `min` and `max` (the box has no arrows to click, as a browser's has). What the user typed is not changed: `input` and `text` carry `value` (the
+    text), `valueAsNumber` (`null` for no number) and `valid` (`false` for no number, a number
+    outside `min` and `max`, or one off a `step`), as HTML reports validity.
+  - `{ input: { type: "color", id, value }, text }`: a swatch of `value` (`#rrggbb`). A click
+    opens Windows' colour dialog beside the fence; OK sends `change` with `{ id, value }`, Cancel
+    nothing. The plugin's new views are shown while the dialog is open. A known gap: the dialog
+    is Windows' own (light in dark mode, in Windows' language, larger than a small fence);
+    PecoFence has no colour flyout of its own yet.
+  - `{ input: { type: "date", id, value, min, max, placeholder } }`: a field that shows the
+    day as Windows' region writes it (`placeholder` when there is none), with a calendar
+    glyph at its right end. `value`, `min` and `max` are HTML's `YYYY-MM-DD`; an empty
+    `value` is no date, and a text that is no day of the calendar is read as none. A click
+    opens a calendar under the field, drawn by PecoFence in the fence's own text and colours
+    (after WinUI's CalendarDatePicker). A click on a day, or Enter or Space on the keys'
+    day, closes it and sends `change` with `{ id, value }` when the day is another than
+    before. The header shows the year's months and then the decade's years (Ctrl+↑ and
+    Ctrl+↓ too); the arrows, Page Up, Page Down and the wheel go a month, a year or a decade
+    back or on; Home and End go to the ends. Days outside `min` and `max` are struck
+    through and cannot be chosen. An input that has a value has a button that takes it away
+    (`change` with an empty `value`; Tab reaches it). Esc, a click elsewhere and another
+    window in front close the calendar and send nothing.
+  - `{ input: { type: "time", id, value } }`: a time of day. `value` is HTML's `HH:MM` in
+    24 hours; seconds are left out (PecoFence's log names them). The field shows the time as
+    Windows' region writes it. A click opens columns over the field (after WinUI's
+    TimePicker): hour, minute and, where the region's clock has 12 hours, AM and PM on the
+    side the region puts them. ↑, ↓, the wheel, a click on an item, a column's arrow buttons
+    and typed digits choose; ← and → change the column. The tick, Enter, Space or Alt+↓
+    sends `change` with `{ id, value }` when the time is another than before; the cross,
+    Esc and a click elsewhere send nothing.
+  Give a date and a time an `id`: the value goes back to the input of that id as the view
+  has it then (an input that is gone, has another type or is `readOnly` by then takes
+  nothing). The plugin's new views are shown while a flyout is open, and a view that has no
+  such input any more closes it. The week's first day, the names and the clock's form are
+  the region's; the calendar is the Gregorian one. A view cannot open a flyout (`autofocus`
+  is for the boxes that are typed in). With a screen reader running, under a high-contrast
+  theme, and for an input without an `id`, Windows' own date and time picker opens over
+  the field instead (its parts are typed or stepped, F4 drops its calendar; it stays light
+  in dark mode).
+  An older PecoFence draws none of them: a row with a `text` shows the text.
 
 While a note or a box is open, PecoFence holds back restarts and updates of the plugin
 until it closes.
 
+**Buttons** (PecoFence 0.5.7). An input of type `button` or `submit` is drawn as a button of
+Windows: `button` is the standard button (a light face with an edge), `submit` the button in
+the accent colour, HTML's default button of a form. A `button` whose `style` has
+`backgroundColor: "transparent"` is a tool button: nothing at rest, a tile under the pointer
+and while it is pressed (an icon in a toolbar, a cross in a box's corner, a quiet command at a
+row's end). PecoFence draws
+each kind's look at rest, under the pointer and pressed.
+
+```js
+{ style: { flexDirection: "row", justifyContent: "flex-end", gap: 8 }, children: [
+  { input: { type: "button", id: "cancel", value: "Cancel" } },
+  { input: { type: "submit", id: "save", value: "\uE74E Save" } },
+] },
+// A round tool button with an icon alone, 32 across, its icon 16:
+{ input: { type: "button", id: "next", value: "\uE893" }, tip: "Next",
+  style: { backgroundColor: "transparent", width: 32, height: 32, borderRadius: 16, fontSize: 16 } },
+// A quiet command at a row's end: a tool button with an icon and words, the lightest thing in its row:
+{ style: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [
+  { input: { type: "checkbox", id: "show", checked: true }, text: "Show entries" },
+  { input: { type: "button", id: "clear", value: "\uE74D Delete all" }, style: { backgroundColor: "transparent" } },
+] },
+```
+
+- **Its size.** A button is 32 px tall and as wide as its label with 12 px at each side; a
+  label that is one icon (a character of Segoe Fluent Icons) makes a square of 32. `width` and
+  `height` in px in its `style` give it a size of its own, and `borderRadius` its corners (half
+  its side: a round button). At top level a button stands at the left, where the texts
+  start; in a container with `flexDirection: "row"` it stands beside the others.
+- **An icon in the label.** A label that starts with a character of Segoe Fluent Icons (U+E000
+  to U+F8FF) and goes on with text shows the icon, 8 px, then the text: `"\uE74E Save"`. A
+  label that is one icon is drawn in the middle of the button, and `fontSize` in px in the
+  `style` is the icon's size. The label's typeface, size and weight are the fence's.
+- **Its tip.** A button's `tip` shows 6 px over the button when another part of the view
+  starts within 44 px under it, and under the pointer otherwise, as any tip.
+- **Other ways to a button**: a cell with an `id` in a row of `cells`, and a text with an `id`
+  and a `backgroundColor`, `border`, `borderRadius` and `padding` of its own (a chip, a card,
+  a segment), which shows PecoFence's plate under the pointer and while pressed.
+- **A command cell gets a button's shape by itself** (PecoFence 0.5.7, whatever the plugin's
+  `minPecoFence`; an older PecoFence shows the bare word). A cell with an `id` that is a
+  command standing for itself wears a quiet plate at rest, painted inside the cell's bounds,
+  so no row grows: one line of at most 16 characters (8 when one of them is Chinese, Japanese
+  or Korean; spaces count), without a `color`, without `fill`, in a row that has no `id` of its
+  own and holds another cell. A list's entry, a cell of a clickable row, a coloured word in a
+  sentence, a `check`, a `slider`, a picture, a cell with `blur` and a cell with a `hover`
+  stay as they are, and a cell with `checked: true` keeps its accent plate. A cell
+  that is one glyph or sign has nothing at rest and a square of at most 28 px under the
+  pointer. To keep the shape off a cell, write `appearance: "none"` in it (CSS's name). A
+  command that fills its row (`fill: true`) stays a bare word: make it an input of type
+  `button` where it should read as one.
+
+**One way for each kind of command.** The main action of a view is a button in the accent colour
+(`submit`), at most one a view: the round one in a text box's corner that sends what was typed,
+or the one that starts and pauses. A secondary action is a quiet button (`button` with
+`backgroundColor: "transparent"`): a glyph alone where the sign says it all (refresh, copy, an
+arrow), a glyph and a word else. A way out to the web is a link (a piece of `spans` with `href`),
+not a button.
+
+**A button in a box's corner** (PecoFence 0.5.7). A text box's frame is its whole box:
+`paddingLeft` and `paddingRight` in the box's `style` lie inside the frame and keep the text
+that far from it (when that is more than a box's own 11 px). `paddingRight` in px holds while
+the box is open too, and what is painted over the box (a row with `position: "absolute"`)
+shows through the open box and takes its click. So a button can stand in the corner:
+
+```js
+{ style: { flexDirection: "column" }, children: [
+  { input: { type: "text", id: "source", lines: 6, value: source }, style: { paddingRight: 32 } },
+  { input: { type: "button", id: "clear", value: "\uE894" }, tip: "Clear",
+    style: { position: "absolute", top: 4, right: 4, width: 24, height: 24,
+             backgroundColor: "transparent", fontSize: 12 } },
+] }
+```
+
+A click on the view while one of its boxes is open closes the box first: the plugin gets the
+box's `text` or `change` with what was typed, then the `click`.
+
+The round button that sends what was typed is in the accent colour only while the box has
+text. While the box is empty, show the same sign as a button without an `id` (it is drawn and
+takes no click) with `backgroundColor: "transparent"`, and draw the view again from the
+`input` handler when the box goes from empty to not empty or back:
+
+```js
+{ input: text.trim() ? { type: "submit", id: "send", value: "\uE724" } : { type: "button", value: "\uE724" },
+  style: { position: "absolute", right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14,
+           ...(!text.trim() && { backgroundColor: "transparent" }) } }
+```
+
+**Containers (from PecoFence 0.5.7 on; say `minPecoFence` `0.5.7`).** A row with the key `children` is a
+container: it shows the rows in `children` and places them as a CSS flexbox does. A row's `style`
+holds CSS properties, in camelCase or with CSS's dashes. Containers nest, 8 levels deep; a view
+has at most 1,000 rows inside containers.
+
+```js
+pf.show({ rows: [
+  { text: "Devices", style: { fontWeight: "bold" } },
+  { style: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, children: [
+    { id: "card:k8", hover: "event", tip: "Keychron K8",
+      style: { flex: "1 1 180px", minWidth: 0, flexDirection: "column", gap: 6, padding: 12,
+               borderRadius: 10, border: "1px solid ButtonBorder" },
+      children: [
+        { text: "Keychron K8",
+          style: { fontWeight: "bold", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } },
+        { text: "15 %", style: { color: "red", fontSize: "0.85rem" } },
+        // A button: HTML's input type, drawn as a button of Windows (*Buttons* above).
+        { input: { type: "button", id: "details:k8", value: "Details" },
+          style: { alignSelf: "flex-start" } },
+      ] },
+  ] },
+] });
+```
+
+What trips an author first:
+
+- **Nothing inherits.** A node has only its own `style`. `color`, `fontSize`, `fontWeight`, `textAlign`,
+  `whiteSpace`, `textOverflow` go on the text itself; on a container they do nothing.
+- **Equal columns and columns that shrink need `minWidth: 0`**, as in a browser: a text is by
+  itself never narrower than its longest word. Seven equal columns: each `{ flex: 1, minWidth: 0 }`.
+- **An ellipsis needs three properties on the same text**: `overflow: "hidden"`, `whiteSpace: "nowrap"`,
+  `textOverflow: "ellipsis"`.
+- **A text box has a width of its own** (160 px) and does not shrink below it without
+  `minWidth: 0`. A picture and a canvas need `style.width`; a canvas keeps exactly that width.
+- **A container's default direction is `row`**, as CSS; the view itself is a column. A percentage of
+  a height needs a container with a height.
+- **A button inside a container** is an input of type `button` or `submit`, as above (*Buttons*).
+  A text with an `id` and its own `backgroundColor`, `border`, `borderRadius` and `padding` takes
+  clicks too (a chip, a segment); its border stands at the edge of its box, in line with the left
+  edge of a text over or under it. A row of `cells` is a third way: a container holds one as
+  the top level does (below).
+- **Rows in a container touch.** A row's box is its content's, with nothing round it: give the
+  container a `gap` (8 px between controls and 6 px between texts are what top-level rows have).
+
+What a container holds:
+
+| Row inside a container | What counts | Its box |
+|---|---|---|
+| a text | `text`, `icon`, `bold`, `size`, `color`, `id`, `tip`, `menu`, `todo`, `progress`, `spans`, `blur`, `style` | the text and its `padding`, nothing round it: a column of texts needs a `gap` (6 px is the distance of top-level rows). A text with an `id` and no background, border or padding of its own shows its plate under the pointer 6 px past its sides and 3 px over and under it |
+| a text box, a number box, a drop-down, a date, a time | `input` of type `line`, `text`, `number`, `select`, `date` or `time`, `tip`, `style` | its frame, 160 px wide by itself; `paddingLeft` and `paddingRight` of a `line` or `text` box lie inside the frame (*A button in a box's corner* above) |
+| a button | `input` of type `button` or `submit`, `id`, `tip`, `style` | the button (*Buttons* above) |
+| a check box, a radio button, a slider, a colour | `input` of type `checkbox`, `radio`, `range` or `color`, `text` (its label), `tip`, `style` | as a row of cells: as wide as its container gives it |
+| a row of cells | `cells`, `id`, `tip`, `menu`, `wheel`, `drag`, `style` | as wide as its container gives it; its cells stand as in a top-level row |
+| a picture | `image`, `height`, `id`, `tip`, `menu`, and `style.width` | the picture in its own ratio, in the middle of the box |
+| a chart | `chart`, `id`, `tip`, `menu`, `style` | drawn in the box (200 px wide by itself) |
+| a canvas | `canvas`, `id`, `tip`, `menu`, and `style.width` | drawn in the box; step (0, 0) is its top left |
+| a container | `children`, `style`, `id`, `tip`, `menu`, `hover: "event"` | its rows; a rule line is `{ style: { height: 1, backgroundColor: "GrayText" }, children: [] }` |
+
+A top-level row with a `style` and no `children` is read as a column container of that one row, so
+`style` means the same everywhere. `pane` and `follow` work on a top-level container as on any
+top-level row.
+
+| Where | Properties | Values |
+|---|---|---|
+| any node | `display` | `"flex"`, `"none"` (not shown, takes no room), and from PecoFence 0.5.7 `"grid"` (*Grid* below) |
+| container | `flexDirection` | `"row"` (the default), `"column"`, `"row-reverse"`, `"column-reverse"` |
+| container | `flexWrap` | `"nowrap"`, `"wrap"`, `"wrap-reverse"` |
+| container | `gap`, `rowGap`, `columnGap` | lengths; `gap: "8px 4px"` is the row gap, then the column gap |
+| container | `alignItems`, `justifyContent`, `alignContent` | `"flex-start"`, `"flex-end"`, `"center"`, `"stretch"`, `"space-between"`, `"space-around"`, `"space-evenly"`, `"start"`, `"end"`, `"normal"` |
+| any node | `padding` and its four sides | lengths; the shorthand of one to four values |
+| any node | `border`, `borderWidth`, `borderStyle`, `borderColor`, `borderRadius`, `backgroundColor` | `"1px solid #ccc"`; a width in px; `"solid"`, `"none"`; colours; a radius in px. One border for all four sides |
+| any node | `backgroundImage` | PecoFence 0.5.7: a CSS gradient over the background colour: `"linear-gradient(90deg, #22c55e, #ef4444)"` (an angle in `deg` or `turn`, or `to` a side or a corner; a corner counts as 45° between its sides) or `"radial-gradient(circle at 25% 75%, #fff, #000)"` (`circle` or the default ellipse, `at` a place; it reaches the farthest corner, other sizes are not read). Two to eight colour stops, each with or without a place in percent. A text on a gradient has no halo |
+| any child | `flex`, `flexGrow`, `flexShrink`, `flexBasis` | as CSS, the shorthand too (not on a canvas) |
+| any child | `width`, `height`, `minWidth`, `maxWidth`, `minHeight`, `maxHeight` | lengths, `"auto"` |
+| any child | `alignSelf` | as `alignItems`, and `"auto"` |
+| any child | `margin` and its four sides | lengths, `"auto"` |
+| any child | `position` | `"static"`, `"relative"`: read, they move nothing. PecoFence 0.5.7: `"absolute"` with `top`, `right`, `bottom`, `left` (or `inset`): the row takes no room among the others and stands against its own container's box (CSS takes the nearest positioned one). It is painted after the rows in the flow and is found first by the pointer. No `zIndex` |
+| any child | `aspectRatio` | PecoFence 0.5.7: a number or `"16 / 9"`: with one side given, the other follows |
+| grid container | `gridTemplateColumns`, `gridTemplateRows`, `gridAutoColumns`, `gridAutoRows`, `gridAutoFlow`, `justifyItems` | PecoFence 0.5.7, *Grid* below |
+| grid child | `gridColumn`, `gridRow`, `justifySelf` | PecoFence 0.5.7: a line (`2`; negative from the end), `"span 2"`, `"1 / 3"`, `"2 / span 2"` |
+| a text | `textAlign` | `"left"`, `"center"`, `"right"`, `"start"`, `"end"` |
+| a text | `color`, `fontSize`, `fontWeight` | a colour; a length; `"normal"`, `"bold"` or a number (600 and more is bold). They win over the row's `color`, `size`, `bold` |
+| a text | `fontStyle`, `textDecoration` | `"normal"`, `"italic"`; `"none"`, `"underline"`, `"line-through"`, or the two lines together (`"underline line-through"`). No `fontFamily`: the typeface stays the fence's |
+| a text | `overflow`, `whiteSpace`, `textOverflow` | `"visible"`, `"hidden"`; `"normal"`, `"nowrap"`; `"clip"`, `"ellipsis"` |
+| container | `overflow`, `overflowY`, `overflowX` | PecoFence 0.5.7: `"visible"` (what overflows is painted and can be clicked), `"hidden"` (cut at the container's edge, round with `borderRadius`, for the eye and for the pointer), and `"auto"` or `"scroll"`: a region that scrolls by itself (*Regions that scroll* below), up and down with `overflowY`, sideways with `overflowX`, both ways with `overflow` |
+
+- **Lengths**: a number or `"12px"` (a px is a DIP), `"1.2rem"` (the fence's text size, which the
+  user sets: 12, 14, 18 or 24), `"1.2em"` (the text's own font size; in `fontSize` itself and on
+  anything that is not a text, the fence's text size), `"50%"`. From 0 to 10,000; a negative
+  length is not read.
+- **Colours in `style`**: `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()` and `rgba()`, `transparent`;
+  the seven colour names `red`, `green`, `orange`, `yellow`, `blue`, `purple` and `gray` (the
+  theme's shades, which change between light and dark);
+  and CSS's system colours, which go with the fence's text (the first value with dark text,
+  the second with light text): `ButtonFace` (a standard button's face: white at 70 %, white
+  at 6 %), `ButtonBorder` (its edge: black at 6 %, white at 7 %), `SelectedItem` (the subtle
+  fill: of the chosen one of several chips on the plate, and of a tray that holds a raised
+  choice: black at 3.5 %, white at 6 %), `Scrollbar` (the empty part of a bar that shows how
+  full something is: white at 50 %, white at 16 %, faint so that the fill is what is read),
+  `SelectedItemText` and `CanvasText` (the fence's text colour), `GrayText` (its grey,
+  secondary text; the same as a row's `color: "gray"`) and `AccentColor` (the theme's accent). A card or a group drawn with
+  `ButtonFace` and `ButtonBorder` stands a step off the fence's plate, as a button does, and
+  keeps the plate's own colour under it in dark. All of these are see-through: write them,
+  not fixed greys, so a card looks right on every fence. A segmented choice (one of two to
+  five words): a tray `{ flexDirection: "row", padding: 3, borderRadius: 6, height: 32,
+  backgroundColor: "SelectedItem" }` whose children are the segments, each a container with an
+  `id`, `flex: 1`, `flexDirection: "column"`, `alignItems: "center"`, `padding: "1px 0"`,
+  `borderRadius: 4` and `border: "1px solid transparent"`, which holds its word and under it a
+  short line `{ style: { width: 16, height: 3, borderRadius: 2, backgroundColor: "transparent" },
+  children: [] }`. The chosen segment has `backgroundColor: "ButtonFace"`, `border: "1px solid
+  ButtonBorder"` and its line in `AccentColor`; the words of the others are `color: "GrayText"`.
+  The line is what tells the chosen one from the one under the pointer at a glance (in the dark
+  looks their plates are nearly alike). Keep one font weight for all, so no word moves when the
+  choice does.
+  A bar that shows how full something is: `{ style: { height: 4, borderRadius: 2,
+  backgroundColor: "Scrollbar", overflow: "hidden" }, children: [{ style: { width: "40%",
+  height: 4, backgroundColor: "AccentColor" }, children: [] }] }`, on whose ground the
+  accent's fill has 3 : 1 and more in every look (a row's own `progress` bar has the same
+  ground); the other system colours are too faint for it or are text. Write secondary text
+  with `color: "gray"` or `GrayText`, never a grey of your own: PecoFence makes it as strong
+  as the fence's plate needs, and puts a backing behind the rows of a fence with grey text
+  where the wallpaper under it is too bright or too dark for that text.
+  Other colour names and `hsl()` are not known.
+- **A property or value PecoFence does not know is left out**, as CSS does, and PecoFence's log
+  names it once (`style.aspectRatio`); the rest of the style counts.
+
+**The pointer.** A click goes to the row under the pointer or, when that row has no `id`, to the
+nearest container above it that has one: a card with an `id` is clicked anywhere on it, a
+button inside it by itself. That row shows PecoFence's hover and pressed plate. `tip` and `menu`
+are found the same way. A container with an `id` and `hover: "event"` sends `enter` and `leave` with
+`{ row: id }` as the pointer comes onto it and leaves it. What overflows its container is painted
+and can be clicked there, unless the container cuts it (`overflow: "hidden"`, a region that
+scrolls). A text box is typed in where it stands: it goes with its row when the fence's
+width changes or its rows scroll (the fence's own rows, or a region with `overflowY: "auto"`),
+keeps the keyboard there, and comes back into view at the next letter or caret key; it closes
+with its text when a new view has no such box. In a Peek, while a screen reader runs and while
+Windows' text cursor indicator is on, the small window of 0.5.6 opens over the box, and that one
+closes with its text when the box under it moves.
+
+A container may hold a row of `cells`: the row is as wide as its container gives it, its cells
+stand as in a top-level row, and cells that do not fit go on to a new line. A row with a `slider`
+or a `fill` cell is the exception, at top level too: that cell takes the width the other cells
+leave, so the row stays on one line, and cells past the fence's edge are not drawn. `wheel` and `drag`
+work on a row in a container and on a container: the wheel goes to the row under the pointer when
+it has `wheel: true`, else to the first container around it that has; over a cell without
+`wheel` it goes to a container around the cell's row.
+
+**Not inside a container in this version**: a note, `hover` with a colour or text (and
+any `hover` on a row that is not a container), a picture or canvas without
+`style.width`. A top-level container that holds one of these, or more rows or levels than the
+limits, is not shown: one grey line stands in its place and says why, the rest of the view
+shows, and the run check fails. `separator`, `pane` and `size: "fit"` inside a container, and
+`follow` outside a region that scrolls, are left out and named in the log. Not there yet
+either: `order`, `zIndex`, borders per side.
+
+**An older PecoFence** does not know `children` and would show the view without what is in its
+containers. So a plugin whose view has a container says `minPecoFence` `0.5.7`: older versions
+then refuse to install or update it. PecoFence 0.5.7 shows no view with a container from a plugin
+that declares less and says so in the fence; the run check fails such a plugin.
+
+**Older spellings PecoFence still reads.** These came before containers, HTML's inputs and
+`style`. PecoFence reads each as it always did, also beside the new ones in one view, and what
+a plugin written with them shows does not change. A plugin that is to run on a PecoFence before
+0.5.7 is written with them; a new plugin takes the new way.
+
+| Older spelling | What it does | The new way | Where the two differ |
+|---|---|---|---|
+| a row's `bold: true` | the row's text in bold | `style: { fontWeight: "bold" }` | nothing in the text; a `style` wins where a row has both. At top level a row with a `style` is a container of itself: it needs 0.5.7, stands 8 px from the rows beside it where a plain text stands 6 px, and takes no `hover`. Texts that belong together go into one container with a `gap` |
+| a row's `color` | the row's text in `red`, `green`, `orange`, `yellow`, `blue`, `purple`, `gray` or `#rrggbb`, from 0.5.7 also in a colour with alpha | `style: { color }` | a `style` reads the same names and forms, and `#rgb`, `rgb()`, `transparent` and the system colours (`GrayText`, `AccentColor`) besides |
+| a row's `size`: `small`, `normal`, `large`, `xlarge`, `huge` | the text at 0.86, 1, 1.3, 1.7 and 2.4 times the fence's text size | `style: { fontSize: "0.86rem" }`, `"1rem"`, `"1.3rem"`, `"1.7rem"`, `"2.4rem"` | nothing: `rem` is the fence's text size. `size: "fit"` is no older spelling: no `style` scales a text with the fence |
+| a row's `todo`: `true` or `false` | a check box before the text; with an `id`, a click on the row turns it over and sends `change` with `{ id, value }` | `{ input: { type: "checkbox", id, checked }, text }` | `change` carries `checked` where the to-do's carries `value`. The text of a ticked to-do turns grey by itself; a check box's label keeps its colour |
+| a cell's `check`: `true` or `false` | a check box in a row of `cells`, the cell's `text` its label; a click sends `change` with `{ id, value }` | a `checkbox` input in a container with `flexDirection: "row"` | `change` carries `checked` where the cell's carries `value` |
+| a cell's `slider`: 0 to 1 | a slider that takes the width the other cells of its row leave; it sends `change` with `{ id, value }` all the while it moves | `{ input: { type: "range", id, min: 0, max: 1, step: 0.01, value }, style: { flex: 1 } }` in a container | a `range` sends `input` while it moves (to a plugin with a handler for it) and `change` once, at the release; `value` is a text and `valueAsNumber` the number, between the input's own `min` and `max` |
+| `pane` on a top-level row (any text) | this row and the rows after it scroll, the rows above it stay in place | a region that scrolls under the rows that stay: a container with a height and `overflowY: "auto"` (*Regions that scroll* above) | a pane takes what is left of the fence's height by itself, and a view is split once; a region has the height its `style` says, stands anywhere, and a view has up to 8 |
+| `follow` on a top-level row (any text) | the row after this one stays in view as rows are added (a log) | `follow` on a row inside a region that scrolls | at top level it is the fence's own rows that move to keep that row in view; inside a region it is the region, which stops following when the user scrolls up |
+
 ### 3.4 Limits
 
 Each fence has its own engine: 8 MB of memory, 50 ms of JavaScript per run (a start, an event, a
-timer or an answer, with the Promise jobs it queues), and 200 ms of JavaScript per second. A
+timer or an answer, with the Promise jobs it queues), and 200 ms of JavaScript per second for the
+starts, the timers, the answers and the events that are not the user's doing. What the user does
+has 200 ms a second of its own and waits when they are used up (section 3.2). A
 plugin past a limit is stopped: the fence shows why and a 重新启动 button. It starts again by itself after 5 seconds; after its third stop within an hour, only
 重新启动 starts it. Do slow work in small steps over timers.
+
+### 3.5 What came with which release
+
+A plugin that uses one of these writes the release, or a later one, as `minPecoFence` (section 2),
+unless the line says what an older PecoFence does with it. The lines stand in the order of this
+guide: `pf`, the events, a row's fields, the inputs, containers and their styles, the canvas, the
+charts. Containers came with 0.5.7 themselves, so a line about something inside a container has
+no older PecoFence to speak of.
+
+| Field, event or function | PecoFence | An older PecoFence |
+|---|---|---|
+| `pf.sys.gpu()` | 0.5.2 | `pf.sys.gpu` is `undefined`: check it first |
+| `methods` in `plugin.json` and `pf.methods.handle` (section 3.6) | 0.5.7 | does not read `methods` and has no `pf.methods`: ask `if (pf.methods)` first |
+| `console` in `main.js`: `log`, `info`, `warn`, `error`, `debug` | 0.5.7 | has no `console`, and a bare call throws: ask `typeof console !== "undefined"` first |
+| the event `input` (a box's text while the user types); `value` in `text` and `change` | 0.5.7 | sends no `input`; `text` and `change` carry `text` only |
+| the event `keydown` | 0.5.7 | never sends it |
+| the events `pointerdown`, `pointerup`, `contextmenu`; `offsetX`, `offsetY` and the keys in `click` | 0.5.7 | sends none of the three; `click` has `{ id }` |
+| the event `pointercancel` | 0.5.7 | never sends it |
+| a `click` for every press in a plugin without a handler for `dblclick`; with one, the second quick press on a plain row is `dblclick` and no second `click` (section 3.2) | 0.5.7 | drops the second of two quick presses on a plain row, a to-do and a piece of text, whatever the handlers |
+| the user's events wait their turn (section 3.2) | 0.5.7 | runs each at once and stops a plugin whose runs pass 200 ms a second |
+| a press finds its row, cell or text box by kind and `id` in a new view | 0.5.7 | finds it by its place in the view |
+| `draggable` on a row and the event `reorder` | 0.5.7 | the row cannot be dragged |
+| `id`, `href` and `style` on a piece of `spans` | 0.5.7 | shows the pieces as plain pieces: no click, no link, no style |
+| `submenu` in a menu entry; 64 menu entries | 0.5.7 | leaves the entry with the submenu out, and every entry after the eighth |
+| a colour with alpha in `color` and `fill` | 0.5.7 | does not read the colour: the text or the shape has the fence's own |
+| a command cell's button shape; `appearance: "none"` on a cell (*Buttons*, section 3.3) | 0.5.7 | shows the bare word; `appearance` is not read |
+| the controls' sizes and the distances between rows (*Heights and distances*, section 3.3) | 0.5.7 | a one-line box is about 27 px tall, and every top-level row stands 6 px from the next |
+| a new fence takes the height of its plugin's first rows | 0.5.7 | the fence stays 280 by 240 px until the user sizes it |
+| a `line` or `text` box is typed in where it stands on the fence | 0.5.7 | opens a small window with Windows' edit control over the box: it stays where the row was when a new view moves the row, and a word an input method is still composing is lost when a press closes it |
+| `autofocus` on a `line` or `text` box | 0.5.7 | the box opens by a click only |
+| the input type `select` (a drop-down) | 0.5.7 | draws no control: the row shows its `text` |
+| `switch` and `disabled` on a `checkbox` | 0.5.7 | draws a check box, which takes a click also where `disabled` is set |
+| the input types `checkbox`, `range`, `radio`, `number`, `color` | 0.5.7 | draws no control: the row shows its `text`; an input whose `value` is written as a number is left out whole |
+| the input types `date` and `time` | 0.5.7 | draws no field; a date with `min` or `max` is left out whole (the row is blank) |
+| the input types `button` and `submit` (*Buttons*, section 3.3) | 0.5.7 | draws no button: the row shows its `text` |
+| `readOnly` on a box or a drop-down | 0.5.7 | the box opens, can be typed in and sends its events |
+| containers: a row's `children` and `style` (section 3.3) | 0.5.7 | shows the view without what is in them: `minPecoFence` must say 0.5.7 |
+| a row of `cells`, `wheel` and `drag` inside a container | 0.5.7 | (containers need 0.5.7 themselves) |
+| `display: "grid"` and the grid properties | 0.5.7 | (containers need 0.5.7 themselves) |
+| `overflowY: "auto"` or `"scroll"` on a container: a region that scrolls; `follow` inside it | 0.5.7 | (containers need 0.5.7 themselves) |
+| `overflowX: "auto"` or `"scroll"`: a region that scrolls sideways; a region inside a region | 0.5.7 | (containers need 0.5.7 themselves) |
+| `overflow: "hidden"` on a container | 0.5.7 | (containers need 0.5.7 themselves) |
+| `position: "absolute"` with `top`, `right`, `bottom`, `left`, `inset`; `aspectRatio` | 0.5.7 | (containers need 0.5.7 themselves) |
+| `backgroundImage` (a gradient) in a `style` | 0.5.7 | (containers need 0.5.7 themselves) |
+| `fontStyle` and `textDecoration` in a `style` | 0.5.7 | (containers need 0.5.7 themselves) |
+| `paddingLeft` and `paddingRight` inside a text box's frame; a row painted over an open box | 0.5.7 | (containers need 0.5.7 themselves) |
+| the system colours `SelectedItem`, `SelectedItemText` and `Scrollbar` | 0.5.7 | (containers need 0.5.7 themselves) |
+| a canvas step `path`, `polygon`, `polyline`, `ellipse` | 0.5.7 | draws nothing for the step |
+| `stroke`, `strokeWidth`, line ends, joins and dashes in a canvas | 0.5.7 | a plain outline in `color` and `width` |
+| an outline in `transparent` or `none` in a canvas | 0.5.7 | draws it in the fence's text colour |
+| `textAnchor` and `dominantBaseline` on a canvas text | 0.5.7 | the text hangs from its point |
+| a gradient in a canvas step's `fill` or `stroke` | 0.5.7 | the step's fill is not read (a rectangle is an outline) |
+| `transform` on a canvas step | 0.5.7 | draws the step without it |
+| `g` in a canvas: a step that holds steps, with its `transform`, `clipPath` and `opacity` | 0.5.7 | draws nothing of the group |
+| `id` and `tip` on a canvas step | 0.5.7 | the whole canvas is one area |
+| a `chart` with `data` (Chart.js's configuration: axes, bars, a legend) | 0.5.7 | nothing is drawn in the chart's 40 px |
+| `bytesReceived` and `bytesSent` of an adapter of `pf.sys.network()` | 0.5.7 | the two fields are missing (`undefined`) |
+
+### 3.6 Methods for scripts and agents
+
+From PecoFence 0.5.7 on a plugin can offer methods to other programs of the same user: a script or
+a coding agent asks for one with `pecofence-cli plugin call`, and the plugin's own code answers.
+Offer one where a program has a use for it (add a task to the list, read the note), not for every
+button.
+
+```json
+"methods": [{
+  "name": "add", "mutates": true,
+  "description": "Adds a task at the end of the list and returns it.",
+  "inputSchema": {
+    "type": "object", "required": ["text"], "additionalProperties": false,
+    "properties": { "text": { "type": "string", "description": "The task, one line", "default": "Call the bank" } }
+  },
+  "outputSchema": { "type": "object", "properties": { "id": { "type": "integer" }, "text": { "type": "string" } } }
+}]
+```
+
+```js
+if (pf.methods) {
+  pf.methods.handle("add", ({ text }) => {
+    if (list.length >= 200) throw Object.assign(new Error("The list is full"), { code: "full" });
+    return add(text);
+  });
+}
+```
+
+- All five fields are needed. A `name` has up to 64 letters, digits, `_` and `-`, a letter first,
+  each name once. The `description` is in English, for the agent that reads it, and says everything
+  the method changes and gives back. `mutates` is `true` when a call can change something.
+- The schemas are JSON Schema, of which PecoFence checks `type`, `properties`, `required`,
+  `additionalProperties` (`true` or `false`), `items`, `enum`, `minimum` and `maximum`. `title`,
+  `description`, `default` and `examples` are for the reader. Any other keyword (`$ref`, `oneOf`,
+  `pattern`, `maxLength`) is refused with the plugin: check such things in the handler. `{}` takes
+  any value.
+- Register each method once while `main.js` runs, or in the page's script for a web plugin (its
+  `main.js` gets no call). The handler gets the arguments, already checked, and returns a JSON value
+  or a Promise of one, `null` when there is nothing to say. An error it throws reaches the caller
+  with its message and its `code`.
+- A call is no click of the user: `pf.open`, `pf.launch` and what else needs a click are refused, and
+  every other permission is that of `plugin.json`.
+- Any program that runs under the user's account can call. A method never gives a `secret` setting
+  to the caller (rule 5.4).
+- A call can come while the fence is rolled up or hidden, and one before the last has been answered.
+  `pf.after` and `pf.every` stand still in a hidden fence without `background`: do not wait for one.
+- `pecofence-plugin-check` calls every method of a light plugin once with small arguments (`default`,
+  the first of `examples` or `enum`, else the least of the type); `tools/web-check.py` wants a
+  handler in the page for every method.
+
+PecoFence's guide has the rest: `docs/PLUGIN-METHODS.md` in its repository.
 
 ## 4. The web layer: `index.html`
 
@@ -579,7 +1263,8 @@ plugin past a limit is stopped: the fence shows why and a 重新启动 button. I
    `README.md` what is sent and to which host or local service. Never send the user's files,
    file names, folder contents, clipboard, typed text, computer details, what plays or which
    programs run, the screen, the camera, the microphone, the position or where the pointer and
-   the focus are, unless that is the plugin's stated purpose.
+   the focus are, unless that is the plugin's stated purpose. A method (section 3.6) says in its
+   description what it gives back, and never gives a `secret` setting.
 5. **Leave the system alone.** `pf.run` starts only the programs in `system`, for the purpose
    `README.md` states. No changes to autostart, scheduled tasks, services, the firewall, security
    software or system settings; no administrator rights; no ending other programs.
@@ -607,16 +1292,60 @@ weather every 30 minutes, a computer's state every 2 to 5 seconds.
 
 ## 7. Develop and try it on your PC
 
-1. Install PecoFence (`minPecoFence` or later).
-2. Make a test feed (`index-3.json` and `index.json`, as the store publishes them) and serve it on
-   this computer only:
+Load the folder while you write (7.1). Before the pull request, go once through a test feed
+(7.2): that is how a user gets the plugin.
+
+### 7.1 Load the folder while you write
+
+1. Install PecoFence 0.5.7 or later (a web plugin loads from 0.5.6 on).
+2. Settings › 小工具 › 加载本地插件… (Load a local plugin…) and pick the plugin's folder, the one
+   with `plugin.json`, `main.js` (a web plugin: its page) and `README.md`. PecoFence shows what
+   `plugin.json` declares and asks once; a fence with the plugin appears. The folder is used where
+   it is; nothing is copied.
+3. A light plugin starts again when you save. Save `main.js`: the fence shows the new view within
+   about a second, also when the editor or a coding agent's file tool saves by writing another
+   file and moving it over `main.js`. Save a `plugin.json` that asks for no more (another `version`, a name, a
+   setting): it is taken at once. One that asks for more (a new permission, another `author`)
+   stops the plugin and its fence says so: load the folder again and answer the question. A
+   `main.js` that does not run leaves the fence saying 插件停止了 with the error; the next save
+   runs it again.
+   A web plugin's files are read each time its page loads, and nothing is watched: after a change
+   start PecoFence again, or let the page call `location.reload()`.
+4. Read what went wrong: right-click the fence › 打开插件日志 (Open the plugin's log). The file is
+   `<config folder>\local-plugin-logs\<id>.log` (`pecofence-cli status` names the config folder),
+   a line an entry with the time; a coding agent reads the file itself. It has:
+   - what `main.js` wrote with `console.log`, `console.info`, `console.warn`, `console.error`
+     or `console.debug` (the arguments joined by a space, objects as JSON, an error with its
+     stack, at most 2,000 characters a line);
+   - an error that escaped a handler, a timer or a Promise, with its line;
+   - a field of a view that was left out because its type was wrong (`pf.show: bold has the wrong
+     type and is left out, the rest shows`);
+   - a `pf` call that was refused or failed, and why;
+   - each start, and each stop by PecoFence with its reason (a run over 50 ms, more than 200 ms of
+     a second, more than 8 MB, an error in `main.js`).
+
+   Over 256 KB the file loses its older half. `pecofence-cli fence get <title>` reports what the
+   fence shows now as `script.output`, also when the plugin stopped or cannot run.
+5. `console` is there in the light layer from 0.5.7 on. A plugin that calls it says
+   `"minPecoFence": "0.5.7"`, or asks first at each call (`if (typeof console !== "undefined")`):
+   0.5.6 and earlier have no `console` and a bare call throws. Only a plugin loaded from a folder
+   has the log file; installed from the store its lines are kept nowhere, and each call still
+   costs run time, so leave none in a timer or another path that runs often.
+6. A folder cannot be loaded with the id of a plugin that is installed from the store: uninstall
+   that one first, or use another id while you try. 移除 in the plugin's details removes its
+   fences, its data and its log; your folder stays.
+
+### 7.2 Try it as the store delivers it
+
+1. Make a test feed (`index-3.json` and `index.json`, as the store publishes them) and serve it
+   on this computer only:
 
    ```powershell
    python tools\build-index.py --out C:\pf-feed --plugin plugins\my-plugin
    python -m http.server 8731 --bind 127.0.0.1 --directory C:\pf-feed
    ```
 
-3. In another window start a separate test instance that reads the feed (the feed has no
+2. In another window start a separate test instance that reads the feed (the feed has no
    signature; PecoFence accepts that only in a test instance and only from `http://127.0.0.1:`):
 
    ```powershell
@@ -625,13 +1354,16 @@ weather every 30 minutes, a computer's state every 2 to 5 seconds.
    & "$env:LOCALAPPDATA\Programs\PecoFence\pecofence.exe"
    ```
 
-4. Settings › 小工具 lists your plugin: install it. After a change, run step 2 again with a higher
+3. Settings › 小工具 lists your plugin: install it. After a change, run step 1 again with a higher
    `version`; the test instance updates it. The feed's `serial` is the number of commits in your
    clone (a shallow clone needs `--serial <n>`); the test instance refuses a feed with a lower
    serial than the last one it read, so after a reset of your branch give `--serial` a higher one.
-5. Look at it in the light and dark theme, in a narrow (300 px) and a wide fence, in English and
+
+### 7.3 Look at it and take the pictures
+
+1. Look at it in the light and dark theme, in a narrow (300 px) and a wide fence, in English and
    Chinese.
-6. Take the two pictures (section 1), `screenshot.png` with PecoFence in English and
+2. Take the two pictures (section 1), `screenshot.png` with PecoFence in English and
    `screenshot.zh.png` with PecoFence in Chinese: the fence with content in it, cut to the
    fence's rectangle, in the size section 1 names. A fence of 427 x 267 px at 150 % scale is the
    size itself, as are 512 x 320 at 125 % and 640 x 400 at 100 %.
@@ -651,7 +1383,7 @@ python3 tools/web-check.py plugins/my-plugin                # index.html: sectio
 `pecofence-plugin-check` answers `pf.http` with "offline" unless you give it answers:
 `--fixture answers.json` with `{ "https://wttr.in/": { "status": 200, "body": "..." } }` (the
 longest address that starts the request's address wins). It clicks every row and cell with an
-`id`, chooses each menu entry (a row's too), sends each command, `enter`, `leave`, `wheel`,
+`id` (the rows inside containers too), chooses each menu entry (a row's too), sends each command, `enter`, `leave`, `wheel`,
 `change` and `submit` where the view has them, drops what `drop` takes (the file `notes.txt`, a
 text, a link), drags out each row with a `drag` (a drag PecoFence would refuse fails the check)
 and sends `dragend`, and sends one `media` and one `apps` event to a plugin with them. Its fence
@@ -660,7 +1392,15 @@ the plugin writes there is kept for the run, a change outside it rejects), every
 dialog is cancelled, a song plays, and no program of `apps` runs. A `device` setting is `null`, as
 after an install, unless you type one: `--settings '{"host": "192.168.1.20"}'`; a `lan` request
 to another address rejects. `tools/web-check.py` takes `--settings` too and answers a page the
-same way. Each check ends with `RESULT: PASS` or `RESULT: FAIL`; paste the last lines into the
+same way. It reads every `pf.show` as PecoFence does and fails a view with a
+container when `minPecoFence` is under `0.5.7`, and a container PecoFence would not show (section
+3.3 *Containers*). It also lists what PecoFence leaves out of a view, one `WARN: left out of a
+view:` line each: a key it does not know (of the view, a row, a cell, a piece, an input, a
+drawing step or a menu entry), a field of the wrong type, a style property or value it does not
+read, with the place and, where one is near, the name that was meant (`rows[2].cells[0].onClick
+is not a name PecoFence knows: did you mean "id", with pf.on("click", ...)?`). These lines do
+not fail the check, and each is something the fence does not show: leave none.
+Each check ends with `RESULT: PASS` or `RESULT: FAIL`; paste the last lines into the
 pull request.
 Then read your code once more against section 5: for every network call, link, clipboard access,
 program, folder, folder write, local service, drop, drag, launcher item, media call and program
@@ -685,6 +1425,12 @@ you watch, point to the manifest entry that allows it.
   reads each picture's
   type, size and weight (`tools/check.py --pictures`), nothing is run and nothing is reviewed
   (a picture is not code), and the owner merges it by hand, like a `libraries.json` change.
+- The store's owner may update any plugin, another author's too: to repair one that broke with a
+  new PecoFence or breaks a rule, or to bring its look up to date. Such a pull request raises the
+  version and leaves `author` as it is, and the README's change line says what changed and that
+  the store's owner did it (`1.0.2: ..., by the store's maintainer`). The checks, the review and
+  the merge run as for the author's own pull request, and PecoFence installs it as any update of
+  that plugin.
 - A library (Chart.js, Day.js, marked, ...) goes into `libraries.json` with a pull request that
   changes only that file: `{ "name", "version", "url", "sha256" }`, the address a `.js` file of an
   npm package on `cdn.jsdelivr.net/npm/` or `unpkg.com/`, or of a project's release on GitHub, and
@@ -696,7 +1442,9 @@ you watch, point to the manifest entry that allows it.
 
 ## 10. Reports and removal
 
-Report a plugin that breaks these rules with the *Report a plugin* issue form. A plugin found to
+Report a plugin that breaks these rules with the *Report a plugin* issue form. A fault the
+store's owner can repair is repaired with an update of the plugin (section 9), and its README's
+change line says so. A plugin found to
 break a hard rule is listed in `disabled.json`; it then shows as disabled in the list, and
 PecoFence turns it off (also PecoFence 0.5.0, whose `index.json` lists a plugin it cannot
 install as a stand-in carrying the take-down). The signed `index-3.json` and `index.json` carry a
