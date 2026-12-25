@@ -1,0 +1,6 @@
+{
+  "id": "bad-container", "version": "1.0.0", "api": 1, "layer": "light",
+  "name": { "en": "Bad: a container under 0.5.7" },
+  "description": { "en": "Test plugin for the checks: its view has a container and it declares PecoFence 0.5.6." },
+  "author": "DayuanJiang", "minPecoFence": "0.5.6", "permissions": {}
+}

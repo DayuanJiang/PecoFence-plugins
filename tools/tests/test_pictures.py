@@ -97,7 +97,9 @@ case("another account adds only the picture: the usual rules", "must be higher t
 case("the author replaces only the picture without a new version: the usual rules", "must be higher than 1.0.0", "someone", True, picture)
 case("the author replaces the picture with a new version", "PASS", "someone", True, picture_and_version)
 case("the owner changes the picture and the code: the usual rules", "must be higher than 1.0.0", OWNER, True, picture_and_code)
-case("the owner changes another author's code with a new version: refused", "only someone can change this plugin", OWNER, True,
+case("the owner changes another author's picture and code with a new version: an update by the owner", "PASS", OWNER, True,
+     lambda root: (picture_and_code(root), raised(root)))
+case("another account changes the picture and the code with a new version: refused", "can change this plugin", "stranger", True,
      lambda root: (picture_and_code(root), raised(root)))
 case("a picture of another size fails", f"the store's pictures are {SIZE[0]} x {SIZE[1]} px", OWNER, True,
      lambda root: (root / "screenshot.zh.png").write_bytes(png(320, 360)))
