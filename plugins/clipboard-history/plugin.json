@@ -1,6 +1,6 @@
 {
   "id": "clipboard-history",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 1,
   "layer": "light",
   "name": {
@@ -23,7 +23,7 @@
     "it": "Ciò che copi (testi, file e immagini), il più recente in alto. Un clic lo ricopia, fissa ciò che vuoi tenere, sfoca tutto durante una diretta."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "clipboard": "readwrite",
     "background": true
