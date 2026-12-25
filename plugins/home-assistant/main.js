@@ -1,7 +1,7 @@
 // Home Assistant: the states of the Home Assistant whose address the user typed in the fence's
 // settings (`device`; port 8123 of permissions.local.lan), with a long-lived access token
-// (`secret`). Sensors show their value, lights and switches turn on or off with a click. Read
-// every 30 s and after each click.
+// (`secret`). The names stand at the left and the values in line at the right; a light or a
+// switch has a switch there that turns it on or off. Read every 30 s and after each turn.
 "use strict";
 const T = {
   en: { address: "Type the address of Home Assistant in this fence's plugin settings.", token: "Type a long-lived access token in the plugin settings (Home Assistant: your profile, Security).", loading: "Reading Home Assistant…", denied: "Home Assistant did not take the token. Check it in the plugin settings.", off: "Home Assistant does not answer at {0}. Click to try again.", on: "On", offState: "Off", none: "No entities to show.", many: "Home Assistant has too many entities to read at once. List the ones to show in the plugin settings." },
@@ -26,7 +26,7 @@ const base = () => "http://" + pf.settings.host + ":8123";
 const auth = () => ({ Authorization: "Bearer " + pf.settings.token, "Content-Type": "application/json" });
 
 function draw() {
-  const rows = [];
+  const rows = [], lines = [];
   if (problem) rows.push({ id: "retry", text: problem, color: "gray" });
   else if (!states) rows.push({ text: t.loading, color: "gray" });
   else if (!states.length) rows.push({ text: t.none, color: "gray" });
@@ -36,9 +36,20 @@ function draw() {
     const toggle = TOGGLES.includes(kind) && (s.state === "on" || s.state === "off");
     const unit = (s.attributes && s.attributes.unit_of_measurement) || "";
     const value = toggle ? (s.state === "on" ? t.on : t.offState) : s.state + (unit ? " " + unit : "");
-    // A light or switch: a button that stays lit while it is on.
-    const cell = toggle ? { id: "toggle:" + s.entity_id, text: value, checked: s.state === "on" } : { text: value, color: "gray" };
-    rows.push({ cells: [{ text: name, fill: true }, cell] });
+    // A light or switch: a switch at the column's right end, where the values end too, and
+    // before it, 6 px away, the word for its state in grey (a thumb's place alone is read
+    // slower than "Off").
+    lines.push({ text: name, style: { minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } });
+    lines.push(toggle
+      ? { style: { justifySelf: "end", flexDirection: "row", alignItems: "center", gap: 6 }, children: [
+          { text: value, color: "gray", style: { flex: "none", fontSize: 12 } },
+          { input: { type: "checkbox", switch: true, id: "toggle:" + s.entity_id, checked: s.state === "on" }, tip: value, style: { flex: "none" } },
+        ] }
+      : { text: value, color: "gray", style: { textAlign: "right" } });
+  }
+  if (lines.length) {
+    // Every line 32 px tall, the height of a row with a control.
+    rows.push({ style: { display: "grid", gridTemplateColumns: "1fr max-content", gridAutoRows: 32, alignItems: "center", columnGap: 12 }, children: lines });
   }
   pf.show({ rows });
 }
@@ -67,11 +78,14 @@ async function load() {
   draw();
 }
 
-pf.on("click", async (e) => {
-  if (e.id === "retry") return load();
+pf.on("click", (e) => { if (e.id === "retry") load(); });
+// A switch turned: the view keeps its new state, the device is told, and its answer is read.
+pf.on("change", async (e) => {
   if (!e.id || !e.id.startsWith("toggle:")) return;
-  const body = JSON.stringify({ entity_id: e.id.slice(7) });
-  await pf.http.post(base() + "/api/services/homeassistant/toggle", { headers: auth(), body }).catch(() => null);
+  const id = e.id.slice(7), known = (states || []).find((s) => s.entity_id === id);
+  if (known) { known.state = e.checked ? "on" : "off"; draw(); }
+  const body = JSON.stringify({ entity_id: id });
+  await pf.http.post(base() + "/api/services/homeassistant/" + (e.checked ? "turn_on" : "turn_off"), { headers: auth(), body }).catch(() => null);
   load();
 });
 pf.on("settings", load);
