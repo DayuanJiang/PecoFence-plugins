@@ -46,6 +46,10 @@
   // 翻页钟（flipTo）与流体形变（morphTo）自带结构级跳字动画，
   // 「跟随样式」时不再叠加外层 slot-auto；其余样式统一由 slot-auto 驱动，避免覆盖内层色彩动效。
   const STYLE_OWN_ANIM = ["flip", "morph"];
+  // 鼠标中键：单击切无壁纸模式，长按切悬浮显示，双击切暂停/继续自动轮播。
+  // 长按阈值 600ms，避免误触；双击窗口 320ms，单击延迟这么久再执行以区分双击。
+  const MIDDLE_HOLD_MS = 600;
+  const MIDDLE_DOUBLE_MS = 320;
   const pad2 = (n) => (n < 10 ? "0" + n : String(n));
   const pf = window.pf;
 
@@ -178,6 +182,13 @@
   let cache = null;
   let weather = null;
   let hostTheme = "dark";
+  // 鼠标停在栅栏内时，悬浮透明度变化会让宿主重算明暗并补发 theme 事件。
+  // 这类瞬时翻转不该和悬浮过渡抢第一帧（颜色会从默认亮色起步，看起来像闪一下），
+  // 先只记下值，等指针离开再按真实 theme 落位。
+  let pointerInsideStage = false;
+  // 宿主可能在 pointerenter 之前先投递 theme；延后一帧再决定是否淡入淡出，
+  // 让 pointerenter/:hover 有机会表明这是悬浮中间态，而不是一次真实主题切换。
+  let pendingThemeVisual = null;
   let themeFadeTimer = null;
   let themeFadeArmedAt = 0;
   // 壁纸取色探针：同一张图只发一次探针，避免 applyLook()/复核反复重入时堆积 Image 对象。
@@ -319,11 +330,23 @@
       "亮度": "lum", "明度": "lum", "lum": "lum",
       "融合度": "mix", "融合": "mix", "mix": "mix",
     };
+    // 材质取色写在同一个 text 设置里（宿主最多 20 项，不能再加独立设置项）：
+    // auto 有壁纸取壁纸主色否则取主题色 / wallpaper 始终取壁纸 / theme 始终取主题。
+    const toneChoices = {
+      "自动": "auto", "auto": "auto",
+      "壁纸": "wallpaper", "wallpaper": "wallpaper",
+      "主题": "theme", "theme": "theme",
+    };
     for (const pair of raw.split(/[;；,，]/)) {
       const idx = pair.search(/[=＝:：]/);
       if (idx < 0) continue;
       const k = pair.slice(0, idx).trim().toLowerCase();
-      const v = Number(pair.slice(idx + 1).trim());
+      const valText = pair.slice(idx + 1).trim().toLowerCase();
+      if (k === "材质取色" || k === "platetone") {
+        out.plateTone = toneChoices[valText] || "auto";
+        continue;
+      }
+      const v = Number(valText);
       const key = aliases[k];
       if (!key || !Number.isFinite(v)) continue;
       if (key === "hueShift") out.hueShift = Math.max(0, Math.min(180, v));
@@ -388,16 +411,22 @@
   }
 
   function effectiveTheme() {
-    if (!cfg || !cfg.wallpaper || wpLuminance === null) return hostTheme;
+    if (!cfg || !cfg.wallpaper || cfg.noWallpaper) return hostTheme;
     const L = cfg.look || {};
     const overallPct = Math.max(0, Math.min(100, Math.round(Number(L.widgetAlpha === undefined ? 100 : L.widgetAlpha) || 0)));
     const wallpaperPct = Math.max(0, Math.min(100, Math.round(Number(L.wallpaperAlpha === undefined ? 100 : L.wallpaperAlpha) || 0)));
-    // 壁纸对最终观感的贡献 = 整体不透明度 × 壁纸自身不透明度；材质单独盖在上面，
-    // 它自己的浓度不参与这里（材质不透明度只改变叠加色，不改变底层亮度占比）。
     const wpAlpha = (overallPct / 100) * (wallpaperPct / 100);
-    const hostLum = hostTheme === "dark" ? 0.14 : 0.86;
-    const combinedLum = wpLuminance * wpAlpha + hostLum * (1 - wpAlpha);
-    return combinedLum > 0.58 ? "light" : "dark";
+    // 插件壁纸可见时，明暗只由插件自己的壁纸决定。宿主在动态壁纸下会把「静止透明」
+    // 的栅栏当成桌面图标来采样，用它采样到的桌面亮度翻转插件主题；但这里实际画的是
+    // 插件自己的壁纸与 blend 底板，跟着宿主翻就会出现亮底暗字的白雾，悬浮又翻回去。
+    // 壁纸完全不可见时才回退到宿主主题（无壁纸模式 / 壁纸透明度 0）。
+    if (wpAlpha <= 0.02) return hostTheme;
+    // 取色失败也保持自身壁纸的判定：用上次成功值，从未成功过就冻结在当前判定上。
+    // 只有真正没有壁纸时上面才回退宿主，绝不让宿主的 theme 在采样空窗期翻白底板。
+    const lum = wpLuminance !== null ? wpLuminance : lastWpLuminance;
+    const eff = lum !== null ? (lum > 0.58 ? "light" : "dark") : (lastWpTheme || "dark");
+    lastWpTheme = eff;
+    return eff;
   }
 
   function targetFg() {
@@ -510,7 +539,22 @@
       body.style.setProperty("--fx-base", toneFg);
       body.style.setProperty("--fx-hi", hiRgb1);
       body.style.setProperty("--fx-hi-2", hiRgb2);
+    }
+    // 壁纸融合渐变专用：直接取壁纸主色（不受 textTone / hueShift 影响），
+    // 没壁纸或壁纸是灰阶时写入 0 标记，CSS 回退到 --fx-hi，保持可读。
+    if (cfg.wallpaper && wpHsl) {
+      const [wh, ws] = wpHsl;
+      const wall1 = hslToRgb(wh, Math.max(0.5, Math.min(1, ws)), 0.62);
+      const wall2 = hslToRgb((wh + 0.5) % 1, Math.max(0.5, Math.min(1, ws)), 0.62);
+      body.style.setProperty("--wall-h", String(Math.round(wh * 360)));
+      body.style.setProperty("--wall-1", `rgb(${wall1[0]}, ${wall1[1]}, ${wall1[2]})`);
+      body.style.setProperty("--wall-2", `rgb(${wall2[0]}, ${wall2[1]}, ${wall2[2]})`);
     } else {
+      body.style.removeProperty("--wall-h");
+      body.style.removeProperty("--wall-1");
+      body.style.removeProperty("--wall-2");
+    }
+    if (!cfg.wallpaper || !wpHsl || !vivid) {
       body.style.removeProperty("--accent-base");
       body.style.removeProperty("--accent");
       body.style.removeProperty("--fg");
@@ -538,6 +582,14 @@
     const body = document.body;
     // 先处理「过渡类卡住」：摘类后颜色会直接落位，不需要重写任何变量。
     const unstuck = disarmThemeFadeIfStuck();
+    // 同时收尾早已到时却没 painted 的壁纸切换，避免下一次出帧时先露出旧图切片。
+    const wallpaperUnstuck = finishStaleWallpaperFx();
+    // 悬浮期间宿主因底板透明度变化补发的 theme 是中间态：只更新权威值，不改画面。
+    // 否则 pointerenter 时这里会把亮色底板直接写进去，悬浮第一帧就是一片白。
+    if (pointerInsideStage || stage.matches(":hover")) {
+      syncHostTheme();
+      return unstuck || wallpaperUnstuck;
+    }
     const themeChanged = syncHostTheme();
     const eff = effectiveTheme();
     const stale =
@@ -545,7 +597,7 @@
       body.dataset.host !== eff ||
       body.dataset.fg !== (eff === "dark" ? "light" : "dark") ||
       body.dataset.lum !== (luminanceOfHex(targetFg()) > 0.55 ? "light" : "dark");
-    if (!themeChanged && !stale) return unstuck;
+    if (!themeChanged && !stale) return unstuck || wallpaperUnstuck;
     if (themeChanged) {
       armThemeFade();
     } else {
@@ -563,12 +615,15 @@
   function applyLook() {
     const L = cfg.look;
     const body = document.body;
-    const hasPlate = ["glass", "liquid", "blend", "obsidian", "aurora"].includes(L.background);
+    const hasPlate = ["glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon"].includes(L.background);
     const lv = levels();
     body.dataset.colorfx = L.colorFx || "static";
     applyColors();
     body.dataset.font = L.font;
     body.dataset.bg = L.background;
+    // 材质取色源：auto = 有壁纸时跟壁纸主色，否则跟主题强调色；
+    // 可在「采色微调」里追加 `材质取色=壁纸|主题|自动` 覆盖。
+    body.dataset.platetone = parseToneSpec().plateTone || "auto";
     body.dataset.timesize = String(cfg.timeSize == null ? 100 : cfg.timeSize);
     const platePct = Math.max(0, Math.min(100, Math.round(Number(L.plateAlpha) || 0)));
     const plateK = platePct / 100;
@@ -584,9 +639,25 @@
     body.style.setProperty("--wp-opacity", String(wpPct / 100));
     body.style.setProperty("--plate-opacity", String(plateK));
     body.style.setProperty("--plate-k", String(plateK));
+    // 液态玻璃的边缘折射强度跟随材质浓度：0 = 完全不折射，也无需创建滤镜。
+    if (L.background === "liquid") syncLiquidRefract(plateK);
     // --plate-alpha / --plate-pct 仍表示材质浓度（百分比），供各材质的 color-mix 用。
     body.style.setProperty("--plate-pct", platePct + "%");
     body.style.setProperty("--plate-alpha", platePct + "%");
+    // 悬浮过渡时长（毫秒）：0 = 即时。CSS 用它做 .bg-layer / .wallpaper / .plate 的 opacity 过渡。
+    const hoverMs = Math.max(0, Math.min(2000, Math.round(Number(cfg.hoverMs) || 0)));
+    body.style.setProperty("--hover-ms", hoverMs + "ms");
+    // 悬停时的三组透明度（材质2 / 壁纸2 / 整体2），由设置页「背景透明度」的 7 个参数提供。
+    const hPlate = Math.max(0, Math.min(100, Math.round(Number(cfg.hoverPlate === undefined ? 100 : cfg.hoverPlate) || 0)));
+    const hWp = Math.max(0, Math.min(100, Math.round(Number(cfg.hoverWallpaper === undefined ? 100 : cfg.hoverWallpaper) || 0)));
+    const hOverall = Math.max(0, Math.min(100, Math.round(Number(cfg.hoverOverall === undefined ? 100 : cfg.hoverOverall) || 0)));
+    body.style.setProperty("--hover-plate-opacity", String(hPlate / 100));
+    body.style.setProperty("--hover-wp-opacity", String(hWp / 100));
+    body.style.setProperty("--hover-bg-alpha", String(hOverall / 100));
+    // 只有悬停值真的不同于常态的层，才参与悬停过渡（避免无变化的层也被提升为合成层重绘）。
+    body.dataset.hoverplate = hPlate !== platePct ? "1" : "0";
+    body.dataset.hoverwp = hWp !== wpPct ? "1" : "0";
+    body.dataset.hoverbg = hOverall !== bgPct ? "1" : "0";
     stage.style.setProperty("--plate-pct", platePct + "%");
     body.dataset.plate = platePct === 0 ? "0" : "on";
     // 圆角只作用于插件自绘的底板与壁纸层；默认 8px 对齐宿主默认主题，
@@ -596,6 +667,9 @@
     const padPx = Math.max(0, Math.min(400, Math.round(Number(L.pad) || 0)));
     stage.style.setProperty("--pad-x", padPx + "px");
     stage.style.setProperty("--pad-y", padPx + "px");
+    // 悬浮/主题事件会重入 applyLook。若上一轮切换早已到时却因不出帧仍留着切片，
+    // 先固化到目标图，避免在这一帧看到旧图切片、再闪到新图。
+    finishStaleWallpaperFx();
     applyWallpaper();
     // 填充方式立即生效：auto 由 updateWallpaperFit() 按图片/窗口比例算，其余直接采用。
     body.dataset.wpfit = L.wallpaperFit && L.wallpaperFit !== "auto" ? L.wallpaperFit : "cover";
@@ -611,6 +685,7 @@
     body.dataset.infolayout = "custom";
     body.classList.toggle("nobg", !hasPlate);
     body.dataset.shadow = String(L.shadow);
+    syncHoverOpaque();
     syncColorFx();
     fit();
   }
@@ -623,6 +698,8 @@
       clearInterval(fxTimer);
       fxTimer = null;
     }
+    // 扫光类要重新量一次整行几何：从 static/其它动效切过来时还没有 --fx-span。
+    syncFxGeometry();
     const kind = cfg && cfg.look && cfg.look.colorFx;
     if (kind !== "random") {
       stage.style.removeProperty("--fx-hue");
@@ -637,6 +714,29 @@
     };
     step();
     fxTimer = setInterval(step, 2200);
+  }
+
+  // 扫光类动效必须按「整行时间」一条色带流动，而不是每个小点/每个字各自扫一遍。
+  // CSS 无法让子元素的 background-size 参考父元素，这里把整行宽度与每个画字元素的
+  // 横向偏移写成 CSS 变量：所有元素共用同一条 2×行宽的渐变，公用同一个 --fx-shift 时间轴。
+  const FX_SWEEP_KINDS = ["flow", "aurora", "metallic", "rainbowwave", "rgbwave", "wallblend"];
+  const FX_GLYPH_SEL = [
+    ".fx-text-overlay", ".flip-text", ".plain-colon",
+    // 给所有点/段都写偏移，而不只是当前亮起的：数字变化后新亮起的单元不必等下一次几何同步。
+    ".dot-digit i", ".dot-colon i", ".seg-digit i", ".seg-colon i",
+    ".flip-colon i", ".morph-colon i",
+  ].join(",");
+  function syncFxGeometry() {
+    const kind = cfg && cfg.look && cfg.look.colorFx;
+    if (!FX_SWEEP_KINDS.includes(kind)) return;
+    const base = timeEl.getBoundingClientRect();
+    if (!base.width) return;
+    timeEl.style.setProperty("--fx-span", Math.round(base.width * 2) + "px");
+    timeEl.querySelectorAll(FX_GLYPH_SEL).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      el.style.setProperty("--fx-x", Math.round(base.left - r.left) + "px");
+    });
   }
 
   // —— iOS 26 液态玻璃光学折射：用圆角矩形 SDF 法线贴图驱动 SVG feDisplacementMap ——
@@ -734,6 +834,8 @@
     svg.appendChild(defs);
     document.body.appendChild(svg);
     lgDispNode = disp;
+    // CSS 默认指向 index.html 里的静态滤镜作为兜底；动态 SDF 滤镜就绪后改用它。
+    stage.style.setProperty("--liquid-filter", "url(#peco-liquid-refract)");
     return lgDispNode;
   }
 
@@ -749,6 +851,10 @@
   let wallpaperRatio = 0;
   let wpLuminance = null;
   let wpHsl = null;
+  // 取色探针失败时保留的上一次成功结果：壁纸存在但暂时取不到色，明暗仍只由自身壁纸决定，
+  // 不能回退到宿主主题（Windows 换壁纸/久置后宿主会补发 theme，回退就会把底板翻白）。
+  let lastWpLuminance = null;
+  let lastWpTheme = null;
   let wallpaperSeq = 0;
   let wallpaperFadeTimer = null;
   // 壁纸预加载：动画层切片必须等图片真正 decode 后再开始播放，
@@ -816,9 +922,18 @@
   let pendingAddFolder = false;
   let pendingNextWallpaper = false;
   let pendingToggleRotate = false; // 右键「暂停轮播」/「选来源」可能早于配置读取完成
+  let pendingToggleNoWallpaper = false; // 右键「无壁纸模式」可能早于配置读取完成
+  let pendingToggleHoverOpaque = false; // 右键「悬浮时壁纸不透明」可能早于配置读取完成
+  let pendingRemoveSource = null; // 右键「来源管理」移除来源可能早于配置读取完成
+  let pendingMoveSource = null; // 右键「排序」可能早于配置读取完成
+  let pendingSetOrder = null; // 右键「顺序切换」可能早于配置读取完成
+  let pendingSetShadow = null; // 右键「阴影」选择可能早于配置读取完成
   let pendingSelectSource = null;
   let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
+  let wallpaperDenied = []; // 宿主拒绝访问的来源（手填路径未授权），只用于提示用户重新选一次
+  let sourceCounts = []; // 每个来源枚举到的图片数（-1=未枚举），右键管理页显示用
+  let imageSourceIdx = []; // 每张图来自哪个来源（folderImages 的下标对应），菜单显示当前来源用
   let folderIndex = 0;
   let rotateTimer = null;
   let rotateSec = 0;
@@ -826,6 +941,19 @@
   // 插件是否在显示状态：宿主 hide 时停掉所有动画与昂贵的定时器，show 时恢复。
   // AGENTS.md section 5：隐藏/收起的栅栏应停止动画与定时器，避免静止时持续耗电。
   let pluginShown = true;
+
+  // 静默态（occluded）：停掉纯视觉开销，但时钟 tick 照常走、时间始终准确——
+  // 所以用户切回来时 display 已是真值，没有任何一位需要「补跳」。
+  // 省掉的是纯视觉开销：跳字 rAF、镂空重绘、色相定时器、壁纸轮播、天气轮询。
+  //
+  // 双重适配：静默态由两个信号源按 OR 合并，任一为真即进入：
+  // - hostOccluded：新宿主发来的 occluded 事件，能精确识别「栅栏被最大化窗口盖住」；
+  // - localHidden ：页面自身的可见性信号（visibilitychange / pagehide），所有宿主都有。
+  // 新宿主两条都生效 → 覆盖更全、更省电；旧宿主没有 occluded 事件，靠 localHidden
+  // 兜底，切桌面/最小化/页面隐藏时照样省电，时钟与全部功能始终正常。
+  let hostOccluded = false;
+  let localHidden = false;
+  let occluded = false;
 
   // ===== 壁纸切换动效引擎 =====
   // 依据 PersonalSlideshow 源码分析：40 种切换归约为 4 类遮罩原语
@@ -1015,6 +1143,9 @@
     });
   }
   let wpFxTimer = null;
+  // 切换按墙钟时间应结束的时刻。WebView 长时间不出帧时 setTimeout 也会被节流，
+  // 单靠定时器清不掉残留的动画切片；用户重新悬浮/聚焦/可见时按这个时刻兜底收尾。
+  let wpFxDueAt = 0;
   let wpFxWrap = null;
   let wpFxPendingSrc = "";
   // 正在播放的切换最终要落到哪张图。setWallpaperUrl 必须认得这个目标：
@@ -1024,6 +1155,116 @@
   // 视觉上就是完全没有过渡。约一半的切换会撞上这个分支。
   let wpFxTargetSrc = "";
   let wallpaperCurSrc = "";
+  // 壁纸层显示/隐藏（无壁纸模式、清空壁纸）的淡入淡出：
+  // 以前直接 data-wallpaper 0/1 切 display:none/block，观感是「壁纸瞬间消失/出现」。
+  // 现在先通过 --wp-show 过渡 opacity，等淡出结束再真正清 URL 并隐藏。
+  const WP_TOGGLE_MS = 420;
+  let wpWasHidden = false;
+  let wpToggleTimer = null;
+  let wpCleanupTimer = null;
+  let wpShowSeq = 0;
+
+  function cancelWpTimers() {
+    wpShowSeq++;
+    if (wpToggleTimer) {
+      clearTimeout(wpToggleTimer);
+      wpToggleTimer = null;
+    }
+    if (wpCleanupTimer) {
+      clearTimeout(wpCleanupTimer);
+      wpCleanupTimer = null;
+    }
+  }
+
+  function finishWpCleanup(seq) {
+    if (seq !== wpShowSeq) return;
+    const body = document.body;
+    body.classList.remove("wp-toggling");
+    body.style.removeProperty("--wp-show");
+  }
+
+  // 从显示状态淡出：先保留 URL 与 display，等 opacity 到 0 后再收尾清空。
+  function hideWallpaperLayer(clearUrl) {
+    const body = document.body;
+    if (wpToggleTimer) return; // 淡出已在进行，不重置计时
+    if (wallpaperFadeTimer) {
+      clearTimeout(wallpaperFadeTimer);
+      wallpaperFadeTimer = null;
+    }
+    finishWallpaperFx();
+    wpWasHidden = true;
+    const displayed = body.dataset.wallpaper === "1";
+    const showVal = body.style.getPropertyValue("--wp-show").trim();
+    if (!displayed || showVal === "0") {
+      cancelWpTimers();
+      stage.style.removeProperty("--wallpaper-url");
+      stage.style.removeProperty("--wallpaper-next-url");
+      wallpaper.classList.remove("crossfade");
+      wallpaperCurSrc = "";
+      body.dataset.wallpaper = "0";
+      body.classList.remove("wp-toggling");
+      body.style.removeProperty("--wp-show");
+      if (clearUrl && cfg && cfg.noWallpaper) {
+        wallpaperUrlPath = "";
+        wallpaperUrl = "";
+      }
+      return;
+    }
+    cancelWpTimers();
+    const seq = wpShowSeq;
+    body.classList.add("wp-toggling");
+    body.style.setProperty("--wp-show", "1");
+    void wallpaper.offsetWidth;
+    body.style.setProperty("--wp-show", "0");
+    wpToggleTimer = setTimeout(() => {
+      wpToggleTimer = null;
+      if (seq !== wpShowSeq) return;
+      stage.style.removeProperty("--wallpaper-url");
+      stage.style.removeProperty("--wallpaper-next-url");
+      wallpaper.classList.remove("crossfade");
+      wallpaperCurSrc = "";
+      body.dataset.wallpaper = "0";
+      body.classList.remove("wp-toggling");
+      body.style.removeProperty("--wp-show");
+      if (clearUrl && cfg && cfg.noWallpaper) {
+        wallpaperUrlPath = "";
+        wallpaperUrl = "";
+      }
+    }, WP_TOGGLE_MS + 60);
+  }
+
+  // 从隐藏/淡出状态切回显示：恢复层显示并淡入。
+  // 注意：显示中重复调用（applyLook 重入等）不能打断正在进行的淡入。
+  function showWallpaperLayer() {
+    const body = document.body;
+    const withFade = wpWasHidden;
+    wpWasHidden = false;
+    if (!withFade) {
+      body.dataset.wallpaper = "1";
+      return;
+    }
+    const fadingOut = wpToggleTimer !== null;
+    cancelWpTimers();
+    const seq = wpShowSeq;
+    body.dataset.wallpaper = "1";
+    if (fadingOut) {
+      // 淡出中途切回：保留当前中间值直接反向淡入。
+      body.classList.add("wp-toggling");
+      body.style.setProperty("--wp-show", "1");
+    } else {
+      // 已完全隐藏：先以 0 显示并强制一次样式落地，再开启过渡走到 1。
+      body.classList.remove("wp-toggling");
+      body.style.setProperty("--wp-show", "0");
+      void wallpaper.offsetWidth;
+      body.classList.add("wp-toggling");
+      body.style.setProperty("--wp-show", "1");
+    }
+    wpCleanupTimer = setTimeout(() => {
+      wpCleanupTimer = null;
+      finishWpCleanup(seq);
+    }, WP_TOGGLE_MS + 80);
+  }
+
   function fxCurrentSpec() {
     const store = typeof window !== "undefined" ? window.PecoStore : null;
     const raw = cfg && cfg.look ? cfg.look.wallpaperFx : "";
@@ -1032,6 +1273,7 @@
   }
   function finishWallpaperFx() {
     if (wpFxTimer) { clearTimeout(wpFxTimer); wpFxTimer = null; }
+    wpFxDueAt = 0;
     if (wpFxWrap) {
       // 连击时不能把动画层直接丢掉再硬切 pending 图——那会让画面从中间态瞬间跳到整张图，
       // 看起来就是「闪到下一张」。先把每格动画快进到末态（切片已铺满/已收拢），
@@ -1054,6 +1296,16 @@
     pruneDecodedState();
     return src;
   }
+
+  // 只有在切换早已到时、却因页面不出帧而仍留着动画切片时才收尾。
+  // 正常播放中的切换不动，避免把刚开播的过渡硬切掉。
+  function finishStaleWallpaperFx() {
+    if (!wpFxWrap || !wpFxDueAt) return false;
+    if (performance.now() < wpFxDueAt) return false;
+    finishWallpaperFx();
+    return true;
+  }
+
   function playWallpaperFx(oldSrc, newSrc, spec) {
     let preset;
     if (spec.fx === "fade") preset = WP_FX_PRESETS[16];
@@ -1066,6 +1318,7 @@
     }
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const total = reduce ? 1 : spec.duration;
+    wpFxDueAt = performance.now() + total + 80;
     // 1=fadeOut 旧图收拢（切片用旧图），0=fadeIn 新图展开（切片用新图）。
     // 切片用哪张图，就必须保证那张图此刻已经 decode 完成；否则长时间空闲后
     // 解码缓存被回收，切片会空白到图重新加载完，视觉上等同于没有动效。
@@ -1115,6 +1368,7 @@
     if (wpFxTimer) clearTimeout(wpFxTimer);
     wpFxTimer = setTimeout(() => {
       wpFxTimer = null;
+      wpFxDueAt = 0;
       if (wpFxWrap === wrap) { wpFxWrap = null; wrap.remove(); }
       wpFxPendingSrc = "";
       wpFxTargetSrc = "";
@@ -1139,6 +1393,8 @@
       wallpaperRatio = 0;
       wpLuminance = null;
       wpHsl = null;
+      lastWpLuminance = null;
+      lastWpTheme = null;
       probeSrc = "";
       probeOk = false;
       if (probeTimer) {
@@ -1149,12 +1405,8 @@
         clearTimeout(wallpaperFadeTimer);
         wallpaperFadeTimer = null;
       }
-      finishWallpaperFx();
-      wallpaperCurSrc = "";
-      stage.style.removeProperty("--wallpaper-url");
-      stage.style.removeProperty("--wallpaper-next-url");
-      wallpaper.classList.remove("crossfade");
-      body.dataset.wallpaper = "0";
+      // 先淡出，过渡结束后再清 URL 与 data-wallpaper。
+      hideWallpaperLayer(true);
       return;
     }
     const next = `url("${src}")`;
@@ -1186,7 +1438,7 @@
         playWallpaperFx(wallpaperCurSrc, src, fxCurrentSpec());
       }
     }
-    body.dataset.wallpaper = "1";
+    showWallpaperLayer();
     // 取色探针：onload / onerror / 超时三路必须落到同一个收尾函数上。
     // 旧版只有 onload —— 图片加载失败（或 WebView 既不 load 也不 error）时
     // wpLuminance / wpHsl 永远停在上一张图的旧值，effectiveTheme() 再也不会重新评估，
@@ -1215,11 +1467,12 @@
         const prof = sampleImageProfile(probe);
         wpLuminance = prof ? prof.lum : null;
         wpHsl = prof ? prof.hsl : null;
+        if (wpLuminance !== null) lastWpLuminance = wpLuminance;
       } else {
-        // 取不到色就退回「只按宿主明暗判定」，绝不能沿用上一张图的旧值。
+        // 取色失败：保留上一次成功的亮度，主题继续由自身壁纸决定。
+        // 宿主在 Windows 换壁纸/久置后会补发 theme，此时回退宿主会把底板翻成白色，
+        // 悬浮后取色重试成功才翻回暗色。probeOk=false 会让后续 applyWallpaper() 重试。
         wallpaperRatio = 0;
-        wpLuminance = null;
-        wpHsl = null;
       }
       updateWallpaperFit();
       const nextHsl = wpHsl ? wpHsl.join(",") : "";
@@ -1262,10 +1515,30 @@
     return v.length > max ? v.slice(0, max - 1) + "…" : v;
   }
   let lastWallpaperPost = "";
+  // 当前壁纸相对所属来源根目录的子目录（多级用 › 连接；直接位于根目录时为空）。
+  // 菜单据此显示「Wallhaven › 风景」：选了父文件夹也能看出图片实际在哪个子文件夹。
+  function subDirOf(all, srcIdx) {
+    if (!Number.isFinite(srcIdx) || srcIdx < 0 || srcIdx >= all.length) return "";
+    const root = all[srcIdx];
+    const img = folderImages[folderIndex] || "";
+    if (!root || !img) return "";
+    // 单图来源没有子目录。
+    if (root.startsWith("data:") || PIC_EXT.test(root)) return "";
+    const nr = normPath(root);
+    const ni = String(img).replace(/\//g, "\\");
+    if (!nr || ni.toLowerCase().indexOf(nr + "\\") !== 0) return "";
+    const parts = ni.slice(nr.length + 1).split("\\");
+    if (parts.length <= 1) return "";
+    return clipName(parts.slice(0, parts.length - 1).join(" › "), 18);
+  }
   function notifyWallpaper() {
     if (!pf || typeof pf.post !== "function") return;
     let name = "", current = "", index = 0, total = 0;
     let sources = [];
+    let deniedIndices = [];
+    let counts = [];
+    let currentSource = -1;
+    let currentSub = "";
     if (cfg && cfg.wallpaper) {
       const all = parseWallpaperEntries(cfg.wallpaper);
       const active = get("wallpaperSource");
@@ -1279,7 +1552,19 @@
         index = folderIndex + 1;
       }
       // 右键菜单「壁纸来源」用的短名：每条路径的末段（文件夹名/文件名）。
-      sources = all.map((p) => clipName(p.split(/[\\/]/).pop() || p, 12));
+      // 菜单宽度足够，保留 24 个字符，避免「wallpaper - nsfw」这类名字被截成「wallpaper - …」。
+      sources = all.map((p) => clipName(p.split(/[\\/]/).pop() || p, 24));
+      // 管理页用的标记：哪些来源被宿主拒绝（⚠）、每个来源有多少张图。
+      const deniedSet = new Set(wallpaperDenied.map(normPath));
+      deniedIndices = all
+        .map((p, i) => (deniedSet.has(normPath(p)) ? i : -1))
+        .filter((i) => i >= 0);
+      counts = all.map((p, i) => (Number.isFinite(sourceCounts[i]) ? sourceCounts[i] : -1));
+      // 当前显示的图来自哪个来源：菜单用它显示「当前壁纸所在文件夹」。
+      currentSource = active >= 0 && active < all.length
+        ? active
+        : (Number.isFinite(imageSourceIdx[folderIndex]) ? imageSourceIdx[folderIndex] : -1);
+      currentSub = subDirOf(all, currentSource);
     }
     const payload = {
       type: "peco-clock:wallpaper",
@@ -1291,6 +1576,18 @@
       sources: sources,
       active: get("wallpaperSource"),
       paused: get("autoRotatePaused") === true,
+      noWallpaper: !!(cfg && cfg.noWallpaper),
+      hoverOpaque: !!(cfg && cfg.hoverOpaque),
+      order: cfg && cfg.look ? cfg.look.wallpaperOrder : "random",
+      shadow: cfg && cfg.look ? String(cfg.look.shadow) : "3",
+      deniedIndices: deniedIndices,
+      counts: counts,
+      currentSource: currentSource,
+      currentSub: currentSub,
+      // 宿主只允许读「用户为这个插件选过的目录」。手填路径会被拒，
+      // 此时必须明确告诉用户去选一次，不能静默当成没有壁纸。
+      denied: wallpaperDenied.length,
+      deniedNames: wallpaperDenied.map((p) => clipName(p.split(/[\\/]/).pop() || p, 10)),
     };
     const stamp = JSON.stringify(payload);
     if (stamp === lastWallpaperPost) return;
@@ -1358,12 +1655,68 @@
     }
   }
 
+  // 宿主禁止插件自动弹目录框，用户手填的路径又不在「已选目录」里，
+  // 所以只能给一条可点击的提示：由用户主动选一次文件夹完成授权。
+  function syncAuthHint() {
+    let hint = document.getElementById("wp-auth-hint");
+    if (!wallpaperDenied.length) {
+      if (hint) hint.remove();
+      return;
+    }
+    if (!hint) {
+      hint = document.createElement("button");
+      hint.id = "wp-auth-hint";
+      hint.type = "button";
+      hint.addEventListener("click", () => void authorizeNextWallpaperFolder());
+      (document.body || document.documentElement).appendChild(hint);
+    }
+    // 只列出未授权的文件夹名（末段），说明要点几次；宿主按目录授权，一个目录要选一次。
+    const names = wallpaperDenied.map((p) => clipName(p.split(/[\\/]/).pop() || p, 12));
+    hint.textContent = names.length > 2
+      ? names.length + " 个文件夹未授权：" + names.slice(0, 2).join("、") + " 等（点此逐个授权）"
+      : names.join("、") + " 未授权（点此逐个授权）";
+  }
+
+  // 授权提示专用：选中一个目录完成授权。已配置的来源不改动、不切来源，始终保持「全部来源」，
+  // 这样一次授权成功后重新列举，提示就自动指向下一个未授权目录，直到全部授权完。
+  async function authorizeNextWallpaperFolder() {
+    if (pickingWallpaper || !pf || !pf.folder || typeof pf.folder.pick !== "function") return;
+    pickingWallpaper = true;
+    try {
+      const picked = await pf.folder.pick();
+      if (typeof picked !== "string" || !picked) return; // 取消对话框
+      const norm = normPath(picked);
+      const entries = parseWallpaperEntries(cfg && cfg.wallpaper);
+      if (!entries.some((e) => normPath(e) === norm)) {
+        cfg.wallpaper = entries.concat(picked).join(";");
+        cfg.wallpaperKind = "folder";
+        cfg.wallpaperPicked = true;
+      }
+      set("wallpaperSource", -1);
+      wallpaperAuthPath = picked;
+      wallpaperUrlPath = "";
+      wallpaperUrl = "";
+      wallpaperRatio = 0;
+      save();
+      await loadWallpaperList(cfg.wallpaper);
+      await applyWallpaper();
+      notifyWallpaper();
+    } catch (e) {
+      // 取消或失败：保留原设置，提示仍在。
+    } finally {
+      pickingWallpaper = false;
+    }
+  }
+
   // 支持多壁纸文件与多文件夹混合（用 ";" 分隔）：逐条解析并递归展开目录，合并进 folderImages。
-  // 只读已授权目录：未授权（例如手填路径、换机器后授权失效）就静默跳过，绝不自动弹系统
-  // 目录选择框——授权只能由用户在右键菜单里主动选图/选文件夹时发生。
+  // 只读已授权目录：未授权（例如手填路径、换机器后授权失效）就跳过该来源，但必须提示用户，
+  // 绝不自动弹系统目录选择框——授权只能由用户在右键菜单里主动选图/选文件夹时发生。
   // 右键可只用其中某一个来源：wallpaperSource>=0 时只展开该条，-1 时展开全部。
-  async function loadWallpaperList(raw) {
+  async function loadWallpaperList(raw, randomize) {
     folderImages = [];
+    wallpaperDenied = [];
+    sourceCounts = [];
+    imageSourceIdx = [];
     folderIndex = 0;
     const all = parseWallpaperEntries(raw);
     const active = get("wallpaperSource");
@@ -1372,25 +1725,41 @@
     if (!entries.length) return;
     const out = [];
     const seenFiles = new Set();
-    for (const entry of entries) {
+    for (let ei = 0; ei < entries.length; ei++) {
+      const entry = entries[ei];
+      const srcIdx = active >= 0 && active < all.length ? active : ei;
+      const before = out.length;
       if (entry.startsWith("data:") || PIC_EXT.test(entry)) {
         addWallpaperPicture(out, seenFiles, entry);
       } else if (pf && pf.folder && typeof pf.folder.list === "function") {
         try {
           await collectWallpaperPictures(entry, out, seenFiles);
         } catch (e) {
-          // 未授权目录静默跳过：多路径里其它可用来源照常轮播。
-          // 需要访问该目录时，请用户在右键菜单里主动选一次图片/文件夹完成授权。
+          // 宿主只允许读用户为这个插件选过的目录：手填路径会被拒。
+          // 多路径里其它可用来源照常轮播，但必须记下被拒来源并提示用户去授权。
+          wallpaperDenied.push(entry);
         }
       }
+      // 记下本轮新增的每张图属于哪个来源，菜单据此显示「当前壁纸所在文件夹」。
+      for (let k = before; k < out.length; k++) imageSourceIdx[k] = srcIdx;
+      // 计数挂在「全部来源」里的索引上；只选中单一来源时，其它条目为 -1（未枚举）。
+      sourceCounts[srcIdx] = out.length - before;
     }
     folderImages = out;
+    // 插件启动时随机选一张：随机顺序下不要把每次启动都固定在第一张。
+    // 其它重载（换来源、改设置等）保持原有索引语义，避免管理壁纸时画面乱跳。
+    if (randomize && out.length > 1 && cfg && cfg.look && cfg.look.wallpaperOrder === "random") {
+      folderIndex = Math.floor(Math.random() * out.length);
+    }
+    syncAuthHint();
   }
 
   // 轮播定时器：只要解析出的图片数量 >= 2 就生效，参数没变不重置倒计时。
   // 右键「暂停自动轮播」只停掉自动定时器；双击 / 右键「下一张」仍可手动切换。
   function syncRotateTimer() {
-    const rawSec = cfg && cfg.wallpaper ? cfg.look.wallpaperInterval : "off";
+    // 无壁纸模式：轮播定时器一并停掉，不让后台继续解码看不见的图。
+    const hidden = !!(cfg && cfg.noWallpaper);
+    const rawSec = cfg && cfg.wallpaper && !hidden ? cfg.look.wallpaperInterval : "off";
     const sec = Number(rawSec);
     const paused = get("autoRotatePaused") === true;
     const want = !paused && Number.isFinite(sec) && sec >= 5 && folderImages.length >= 2 ? sec : 0;
@@ -1402,6 +1771,8 @@
 
   async function nextWallpaper(auto) {
     if (!cfg || folderImages.length < 2) return;
+    // 无壁纸模式：图不可见，切换没有意义；索引保持不动，切回壁纸模式后照常轮播。
+    if (cfg.noWallpaper) return;
     if (cfg.look.wallpaperOrder === "random") {
       // 随机模式下尽量不连续抽到同一张；多次抽不中时兜底换成下一张。
       let next = folderIndex;
@@ -1419,6 +1790,79 @@
     void auto;
   }
 
+  // 右键「来源管理› 移除」：从壁纸来源列表里删掉第 N 条，其余保留；
+  // 删的是当前选中的来源时回到「全部」，删除项之后的索引左移一位。
+  async function removeWallpaperSource(index) {
+    if (!cfg) return;
+    const n = Number(index);
+    const entries = parseWallpaperEntries(cfg.wallpaper);
+    if (!Number.isFinite(n) || n < 0 || n >= entries.length) return;
+    entries.splice(n, 1);
+    if (!entries.length) {
+      // 最后一条被移除：等价于「清除壁纸」。
+      await clearWallpaper();
+      return;
+    }
+    cfg.wallpaper = entries.join(";");
+    const active = get("wallpaperSource");
+    cfg.wallpaperSource = active === n ? -1 : (active > n ? active - 1 : active);
+    cfg.wallpaperPicked = true;
+    wallpaperUrlPath = "";
+    wallpaperUrl = "";
+    wallpaperRatio = 0;
+    wallpaperAuthPath = "";
+    folderIndex = 0;
+    save();
+    await loadWallpaperList(cfg.wallpaper);
+    await applyWallpaper();
+    notifyWallpaper();
+  }
+
+  // 右键「排序」：把第 N 条来源上移或下移一位，当前选中的来源跟着走。
+  async function moveWallpaperSource(index, dir) {
+    if (!cfg) return;
+    const n = Number(index);
+    const step = dir === "down" ? 1 : -1;
+    const entries = parseWallpaperEntries(cfg.wallpaper);
+    const j = n + step;
+    if (!Number.isFinite(n) || n < 0 || n >= entries.length || j < 0 || j >= entries.length) return;
+    const tmp = entries[n];
+    entries[n] = entries[j];
+    entries[j] = tmp;
+    cfg.wallpaper = entries.join(";");
+    const active = get("wallpaperSource");
+    if (active === n) cfg.wallpaperSource = j;
+    else if (active === j) cfg.wallpaperSource = n;
+    cfg.wallpaperPicked = true;
+    wallpaperUrlPath = "";
+    wallpaperUrl = "";
+    wallpaperRatio = 0;
+    wallpaperAuthPath = "";
+    folderIndex = 0;
+    save();
+    await loadWallpaperList(cfg.wallpaper);
+    await applyWallpaper();
+    notifyWallpaper();
+  }
+
+  // 右键「文件夹操作 › 顺序切换」：随机 ↔ 顺序。
+  function setWallpaperOrder(value) {
+    if (!cfg) return;
+    cfg.look.wallpaperOrder = value === "sequence" ? "sequence" : "random";
+    save();
+    notifyWallpaper();
+  }
+
+  // 右键「阴影」页：无 / 柔和 / 明显 / 描边（只改文字阴影，不动其它外观）。
+  function setShadow(value) {
+    if (!cfg) return;
+    const v = ["0", "1", "2", "3"].includes(String(value)) ? String(value) : "3";
+    cfg.look.shadow = v;
+    save();
+    document.body.dataset.shadow = v;
+    notifyWallpaper();
+  }
+
   async function clearWallpaper() {
     if (!cfg) return;
     cfg.wallpaper = "";
@@ -1426,7 +1870,9 @@
     cfg.wallpaperPicked = false;
     cfg.wallpaperSource = -1;
     folderImages = [];
+    wallpaperDenied = [];
     folderIndex = 0;
+    syncAuthHint();
     wallpaperUrlPath = "";
     wallpaperUrl = "";
     wallpaperAuthPath = "";
@@ -1434,13 +1880,149 @@
     await applyWallpaper();
   }
 
+  // —— 中键/右键快捷操作的屏幕提示（toast）——
+  // 插件没有窗口外的系统通知，操作后给一条 1.5 秒的胶囊提示，让状态切换可见。
+  let mkeyToastEl = null;
+  let mkeyToastText = null;
+  let mkeyToastBar = null;
+  let mkeyToastTimer = null;
+  let mkeyHoldShowTimer = null;
+
+  function ensureMkeyToast() {
+    if (mkeyToastEl) return;
+    const el = document.createElement("div");
+    el.id = "mkey-toast";
+    el.className = "mkey-toast";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    const bar = document.createElement("i");
+    bar.className = "mkey-progress";
+    bar.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "mkey-text";
+    el.appendChild(bar);
+    el.appendChild(text);
+    (document.body || document.documentElement).appendChild(el);
+    mkeyToastEl = el;
+    mkeyToastText = text;
+    mkeyToastBar = bar;
+  }
+
+  function showMkeyToastMessage(text, hold) {
+    ensureMkeyToast();
+    if (mkeyToastTimer) {
+      clearTimeout(mkeyToastTimer);
+      mkeyToastTimer = null;
+    }
+    if (mkeyHoldShowTimer) {
+      clearTimeout(mkeyHoldShowTimer);
+      mkeyHoldShowTimer = null;
+    }
+    mkeyToastEl.classList.remove("show", "is-hold");
+    mkeyToastBar.style.transition = "none";
+    mkeyToastBar.style.transform = "scaleX(0)";
+    mkeyToastText.textContent = text;
+    // 强制一次样式计算，让重复提示也能重新播放入场动画。
+    void mkeyToastEl.offsetWidth;
+    mkeyToastEl.classList.add("show");
+    if (hold) {
+      mkeyToastEl.classList.add("is-hold");
+      mkeyToastBar.style.transition = "transform " + Math.max(80, MIDDLE_HOLD_MS - 160) + "ms linear";
+      mkeyToastBar.style.transform = "scaleX(1)";
+      return;
+    }
+    mkeyToastTimer = setTimeout(() => {
+      mkeyToastTimer = null;
+      mkeyToastEl.classList.remove("show");
+    }, 1600);
+  }
+
+  function hideMkeyHold() {
+    if (mkeyHoldShowTimer) {
+      clearTimeout(mkeyHoldShowTimer);
+      mkeyHoldShowTimer = null;
+    }
+    if (!mkeyToastEl || !mkeyToastEl.classList.contains("is-hold")) return;
+    mkeyToastEl.classList.remove("show", "is-hold");
+    mkeyToastBar.style.transition = "none";
+    mkeyToastBar.style.transform = "scaleX(0)";
+  }
+
+  function showShortcutResult(kind, on) {
+    const zh = activeLang() === "zh";
+    let text;
+    if (kind === "noWallpaper") {
+      text = zh ? (on ? "无壁纸模式 · 已开启" : "无壁纸模式 · 已关闭")
+        : (on ? "Wallpaper · Hidden" : "Wallpaper · Shown");
+    } else if (kind === "hover") {
+      text = zh ? (on ? "悬浮显示 · 已开启" : "悬浮显示 · 已关闭")
+        : (on ? "Hover display · On" : "Hover display · Off");
+    } else {
+      text = zh ? (on ? "▶ 自动轮播播放中" : "⏸ 自动轮播已暂停")
+        : (on ? "▶ Slideshow playing" : "⏸ Slideshow paused");
+    }
+    showMkeyToastMessage(text, false);
+  }
+
   // 右键「暂停 / 继续自动轮播」：只翻转标志并重排定时器，不动壁纸本身。
   function toggleAutoRotate() {
     if (!cfg) return;
-    set("autoRotatePaused", get("autoRotatePaused") !== true);
+    const paused = get("autoRotatePaused") !== true;
+    set("autoRotatePaused", paused);
     save();
     syncRotateTimer();
     notifyWallpaper();
+    showShortcutResult("rotate", !paused);
+  }
+
+  // 右键「无壁纸模式」：在「壁纸模式 ↔ 无壁纸模式」间快速切换。
+  // 只隐藏壁纸层的显示；已选路径、来源选择与轮播索引全部保留，
+  // 切回壁纸模式时重新解析同一张图并立即恢复，不需要重新选图。
+  async function toggleNoWallpaper() {
+    if (!cfg) return;
+    cfg.noWallpaper = cfg.noWallpaper !== true;
+    // 已经解析好的 URL / 路径先保留：淡出用当前 DOM 图完成，淡出结束后再按 noWallpaper 状态释放；
+    // 淡出途中切回也能立即复用，不必重新向宿主解析。
+    if (cfg.noWallpaper) finishWallpaperFx();
+    save();
+    showShortcutResult("noWallpaper", cfg.noWallpaper);
+    await applyWallpaper();
+  }
+
+  // 「悬浮显示」：把开关写到 body.dataset.hoveropaque，悬停时的三组透明度由 CSS 变量
+  // （--hover-plate-opacity / --hover-wp-opacity / --hover-bg-alpha）决定，不改动常态设置。
+  let hoverFadeTimer = null;
+  function syncHoverOpaque() {
+    const body = document.body;
+    const on = cfg && cfg.hoverOpaque === true;
+    body.dataset.hoveropaque = on ? "1" : "0";
+    if (on) {
+      if (hoverFadeTimer) {
+        clearTimeout(hoverFadeTimer);
+        hoverFadeTimer = null;
+      }
+      // 开启（以及悬停期间）保持过渡能力。
+      body.dataset.hoverfade = "1";
+      return;
+    }
+    if (body.dataset.hoverfade !== "1" || hoverFadeTimer) return;
+    // 关闭后延迟移除过渡能力：让悬停透明度平滑回到常态，再撤掉 will-change 合成层。
+    const ms = Math.max(0, Math.min(2000, Math.round(Number(cfg && cfg.hoverMs) || 0)));
+    hoverFadeTimer = setTimeout(() => {
+      hoverFadeTimer = null;
+      if (cfg && cfg.hoverOpaque === true) return;
+      document.body.dataset.hoverfade = "0";
+    }, ms + 100);
+  }
+
+  // 右键「悬浮显示」：开启后指针停在栅栏上时按悬停三值显示，移开恢复常态三值。
+  function toggleHoverOpaque() {
+    if (!cfg) return;
+    cfg.hoverOpaque = cfg.hoverOpaque !== true;
+    save();
+    syncHoverOpaque();
+    notifyWallpaper();
+    showShortcutResult("hover", cfg.hoverOpaque);
   }
 
   // 右键「壁纸来源」：index=-1 用全部来源；>=0 只用 cfg.wallpaper 里的第 N 条。
@@ -1465,6 +2047,13 @@
     decodeEpoch++;
     pruneDecodedState();
     syncRotateTimer();
+    // 无壁纸模式：整层隐藏（data-wallpaper=0），不丢已选路径与轮播索引。
+    if (cfg && cfg.noWallpaper) {
+      wallpaperAuthPath = "";
+      setWallpaperUrl("");
+      notifyWallpaper();
+      return;
+    }
     const path = currentWallpaperPath();
     if (!path) {
       wallpaperAuthPath = "";
@@ -1695,13 +2284,65 @@
     punchAnimUntil = 0;
     for (const slot of digitSlots) {
       if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
-      if (slot._glyphRAF) { cancelAnimationFrame(slot._glyphRAF); slot._glyphRAF = null; }
+      if (slot._glyphRAF) clearGlyphMorph(slot); // 连 SVG 置换滤镜一起摘掉，别把形变冻结在半路
       if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
     }
     if (fxTimer) { clearInterval(fxTimer); fxTimer = null; }
     if (themeFadeTimer) { clearTimeout(themeFadeTimer); themeFadeTimer = null; }
     if (document.body) document.body.classList.remove("theme-transition");
     themeFadeArmedAt = 0;
+  }
+
+  // 进入遮挡静默态：先把正在跳的每一位收尾到「当前真值」，再停掉纯视觉开销。
+  // 注意 tick 不停、时间不停——这与 hide 的整条停掉是两回事。
+  function enterOccluded() {
+    if (occluded) return;
+    occluded = true;
+    for (const slot of digitSlots) settleDigit(slot, slot.dataset.value || "0");
+    stopVisualAnimations();
+    // 壁纸轮播与切换动画、天气轮询也停掉；都是用户在遮挡期间看不到的开销。
+    if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+    // 有正在播放的切换动画时走干净收尾：把切片快进到末态并提交目标图，
+    // 不能只 clearTimeout——否则 pending 图不落地，壁纸会停在半途。
+    finishWallpaperFx();
+    if (weather) weather.stop();
+    if (document.body) document.body.classList.add("is-occluded");
+  }
+
+  // 退出遮挡：display 已是真值，renderTime 比对相同直接 return，不会补跳。
+  // 只把被停掉的视觉开销恢复，下一次整秒该跳的位照常跳。
+  function leaveOccluded() {
+    if (!occluded) return;
+    occluded = false;
+    // 遮挡期间 WebView 可能一直不出帧，theme-transition 会停在旧色上。趁 transition
+    // 还被 is-occluded 全局禁用时先摘掉卡住的过渡类，再恢复动画，避免第一帧闪回旧色。
+    disarmThemeFadeIfStuck();
+    finishStaleWallpaperFx();
+    if (document.body) document.body.classList.remove("is-occluded");
+    // 遮挡期间宿主可能翻过主题（例如桌面壁纸自动更换）：露出时直接落位当前权威判定，
+    // 不挂 theme-transition，避免第一帧从旧色插值到新色。
+    syncHostTheme();
+    if (cfg) applyColors();
+    syncColorFx();
+    syncRotateTimer();
+    if (weather) weather.start();
+    renderTime();
+  }
+
+  // 统一静默态同步：两个信号源（宿主 occluded 事件 + 本地页面可见性）按 OR 合并。
+  // 幂等：want 与当前一致时不动；force=true 用于 show 之后——show 分支会恢复视觉开销，
+  // 若此刻仍应静默，需要 leave→enter 重新套回。leave 用的是已落位真值的 dataset.value，
+  // 所以这一进一出不会触发任何跳动。
+  function syncQuiet(force) {
+    const want = hostOccluded || localHidden;
+    if (!want) {
+      if (occluded) leaveOccluded();
+    } else if (!occluded) {
+      enterOccluded();
+    } else if (force) {
+      leaveOccluded();
+      enterOccluded();
+    }
   }
 
   function punchRoundedRect(ctx, x, y, w, h, r) {
@@ -1949,6 +2590,7 @@
 
     updateWallpaperFit();
     renderPunchMask();
+    syncFxGeometry();
   }
 
   // —— 四种数字样式：结构只建一次，之后逐位更新，避免整块重建打断动效 ——
@@ -2258,7 +2900,7 @@
     slot._glyphRAF = null;
     const snap = slot.querySelector(".glyph-morph-snap");
     if (snap) snap.remove();
-    slot.classList.remove("glyph-morphing");
+    slot.classList.remove("glyph-morphing", "glyph-flow");
     slot.style.removeProperty("--gm-t");
     slot.style.removeProperty("filter");
     if (slot._gmFilter) {
@@ -2267,12 +2909,15 @@
     }
   }
 
-  function glyphMorph(slot) {
-    // 旧字快照已由 setDigit 在字形更新后插入；这里驱动逐像素位移场。
-    if (!slot.querySelector(".glyph-morph-snap")) return;
-    slot.classList.add("glyph-morphing");
+  // 位移场驱动：有旧字快照时做「旧字淡出 / 新字淡入 + 逐点扭曲」；
+  // 没有快照时（flip 翻页、morph 骨骼插值）只把置换场压在样式自带动画上，
+  // 让翻页/骨骼形变本身也像流体一样被逐点扭曲——两种动效叠加，而不是互相顶掉。
+  function glyphMorph(slot, amp) {
+    const hasSnap = !!slot.querySelector(".glyph-morph-snap");
+    slot.classList.add(hasSnap ? "glyph-morphing" : "glyph-flow");
     const f = slot._gmFilter || createGMFilter(slot);
     slot.style.setProperty("filter", "url(#" + f.id + ")");
+    const strength = amp || 30;
     const start = performance.now();
     const dur = 560;
     function frame(now) {
@@ -2280,7 +2925,7 @@
       const e = easeInOut(t);
       slot.style.setProperty("--gm-t", e.toFixed(4));
       // 置换强度走钟形：首尾归零，收尾不留残余扭曲。
-      f.disp.setAttribute("scale", (Math.sin(Math.PI * e) * 30).toFixed(1));
+      f.disp.setAttribute("scale", (Math.sin(Math.PI * e) * strength).toFixed(1));
       // 噪声场随进度平移，形变像流体流过字形，而不是原地抖动。
       f.flow.setAttribute("dx", (-46 * e).toFixed(1));
       f.flow.setAttribute("dy", (18 * e).toFixed(1));
@@ -2297,15 +2942,21 @@
   // 内层字形自带的常驻动画（火焰、灯管、彩虹、全息等）照常播放，
   // 用户选的 motion 也不会被样式自己的 animation 覆盖掉。
   function applySlotMotion(slot) {
+    // 遮挡静默态不挂任何跳字动画类：设置变更的 applyAll() 是异步的，可能在进入遮挡
+    // 之后才跑到，若不拦住会把刚收尾干净的 slot 重新挂上动画类。CSS 侧另有 is-occluded
+    // 兜底暂停关键帧，这里从源头保证遮挡期间不产生动画。
+    if (occluded) return;
     const m = cfg.motion || "auto";
-    for (const name of MOTIONS) slot.classList.remove("slot-" + name);
-    slot.classList.remove("slot-auto");
+    for (const cls of Array.from(slot.classList)) {
+      if (cls.indexOf("slot-") === 0) slot.classList.remove(cls);
+    }
     const fd = slot.querySelector(".face-digit");
     if (fd) fd.classList.remove("anim");
     const fx = slot.querySelector(".fx-text-overlay");
     if (fx) fx.classList.remove("anim");
-    // 真实字形形变由 JS 的快照扫出驱动，不挂 slot 级 CSS 动画类。
-    if (m === "glyphmorph" && !["morph", "flip", "dot", "segment"].includes(cfg.style)) return;
+    // 笔画形变由 JS 的字形快照 + 置换场驱动，不挂 slot 级 CSS 动画类；
+    // morph（32 点骨骼插值）与 flip（翻页结构动画）自带形变，再叠加会互相盖掉。
+    if (m === "glyphmorph") return;
     // 先回流再挂类，保证同一类连续触发时动画能重播。
     void slot.offsetWidth;
     if (m === "auto" || m === "glyphmorph") {
@@ -2315,12 +2966,66 @@
     slot.classList.add("slot-" + m);
   }
 
+  // 遮挡静默落位：把字符直接写字形，不启动任何动画。进入遮挡时先对正在跳的位
+  // 调用它做「动画收尾」（cancel rAF/timer、摘掉置换滤镜与旧字快照），遮挡期间
+  // 每秒的时间更新也走它。这样 dataset.value 始终等于真值，恢复时不会补跳。
+  function settleDigit(slot, ch) {
+    if (!slot) return;
+    if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
+    if (slot._glyphRAF) clearGlyphMorph(slot); // 连 SVG 置换滤镜一起摘掉，别把形变冻在半路
+    if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
+    // 翻页动画若停在半路，落位时把四片文本都对齐到终字并摘掉 go 类。
+    if (cfg.style === "flip") {
+      slot.classList.remove("go");
+      for (const sel of [".flip-top .flip-text", ".flip-bottom-new .flip-text",
+                         ".flip-top-old .flip-text", ".flip-bottom .flip-text"]) {
+        const t = slot.querySelector(sel);
+        if (t) t.textContent = ch;
+      }
+    } else if (cfg.style === "morph") {
+      // 骨骼形变若停在插值中途，直接把点集与两条 path 落到目标字形。
+      slot._pts = (MORPH_PTS[ch] || MORPH_PTS["0"]).map((p) => [p[0], p[1]]);
+      const d = morphPath(slot._pts);
+      const path = slot.querySelector(".morph-path:not(.morph-path-ghost)");
+      const ghost = slot.querySelector(".morph-path-ghost");
+      if (path) path.setAttribute("d", d);
+      if (ghost) ghost.setAttribute("d", d);
+    } else if (cfg.style === "dot") {
+      setDot(slot, ch);
+    } else if (cfg.style === "segment") {
+      setSegment(slot, ch);
+    } else {
+      const d = slot.querySelector(".face-digit");
+      const fxText = slot.querySelector(".fx-text-overlay");
+      if (fxText) fxText.textContent = ch;
+      if (d) d.textContent = ch;
+    }
+    // 清掉所有跳字类，避免切回时定格在半途的姿态；字形本身由上面的写入落位。
+    // 不按 MOTIONS 枚举：历史配置可能留下数组之外的 slot-* 值（如旧版 flip/morph）。
+    for (const cls of Array.from(slot.classList)) {
+      if (cls.indexOf("slot-") === 0) slot.classList.remove(cls);
+    }
+    slot.classList.remove("glyph-morphing", "glyph-flow");
+    const fd = slot.querySelector(".face-digit");
+    if (fd) fd.classList.remove("anim");
+    const fx = slot.querySelector(".fx-text-overlay");
+    if (fx) fx.classList.remove("anim");
+    slot.dataset.value = ch;
+  }
+
   function setDigit(slot, ch) {
     if (!slot || slot.dataset.value === ch) return;
-    // morph/flip/dot/segment 有独立结构绘制或自身物理动画，glyphmorph 仅对文本字形样式启用。
-    const glyph = (cfg.motion || "auto") === "glyphmorph" && !["morph", "flip", "dot", "segment"].includes(cfg.style);
+    // 遮挡静默通道：时间照常走，但只落字不播动效。
+    if (occluded) { settleDigit(slot, ch); return; }
+    // 点阵/七段也是「笔画」：快照复制整块 slot 的 DOM，位移场同样能扭曲它们的亮起单元。
+    // flip（翻页）与 morph（骨骼形变）自带形变：不再整块排除，改为「不加旧字快照，
+    // 只把逐点置换场压在样式自己的动画上」，让笔画形变和翻页/骨骼形变同时生效。
+    const glyphOn = (cfg.motion || "auto") === "glyphmorph";
+    const glyphSnap = glyphOn && !["morph", "flip"].includes(cfg.style);
+    const glyphFlow = glyphOn && !glyphSnap;
+    if (glyphFlow) clearGlyphMorph(slot);
     // 改动字形前先存一份「真实字形」HTML；更新完成后再插回做扫出层。
-    const glyphHTML = glyph ? captureGlyphHTML(slot) : null;
+    const glyphHTML = glyphSnap ? captureGlyphHTML(slot) : null;
     if (cfg.style === "dot") {
       setDot(slot, ch);
       applySlotMotion(slot);
@@ -2340,9 +3045,12 @@
       if (d) d.textContent = ch;
       applySlotMotion(slot);
     }
-    if (glyph) {
+    if (glyphSnap) {
       insertGlyphSnap(slot, glyphHTML);
-      glyphMorph(slot);
+      glyphMorph(slot, 30);
+    } else if (glyphFlow) {
+      // 样式自身已有形变，置换强度减半，避免盖住翻页/骨骼插值的辨识度。
+      glyphMorph(slot, 15);
     }
     slot.dataset.value = ch;
     schedulePunchAnim(560);
@@ -2364,13 +3072,16 @@
     ensureStructure();
     const d = new Date();
     // 环形表盘 / 进度条样式：秒进度写进 CSS 变量，由 CSS 绘制。
-    const p = (d.getSeconds() + d.getMilliseconds() / 1000) / 60;
-    dial.style.setProperty("--p", String(p));
-    bar.style.setProperty("--p", String(p));
     const h = d.getHours(); // 固定 24 小时制
     const lv = levels();
     const chars = (pad2(h) + pad2(d.getMinutes()) + (lv.seconds ? pad2(d.getSeconds()) : "")).split("");
     digitSlots.forEach((slot, i) => setDigit(slot, chars[i] || "0"));
+    // 宿主 PR #336 每秒复核遮挡，露出来一定会发 occluded:false：被盖住时只静默落字，
+    // 跳过表盘进度、日期/农历/时段等看不见的视觉写入。leaveOccluded() 会补一次完整渲染。
+    if (occluded) return;
+    const p = (d.getSeconds() + d.getMilliseconds() / 1000) / 60;
+    dial.style.setProperty("--p", String(p));
+    bar.style.setProperty("--p", String(p));
 
     const en = activeLang() === "en";
     const mdEn = lv.date ? MONTH_EN[d.getMonth()] + " " + d.getDate() : "";
@@ -2466,8 +3177,9 @@
       renderTime();
       // 颜色复核降为低频兜底（每 6 秒一次）：主题事件、show、visibilitychange、
       // focus、matchMedia 都已直接驱动 applyLook()。这里只防宿主把 theme 事件整条吞掉
-      // 的极端情况；6 秒足够让漏掉的颜色自己恢复，又不会每秒做一次比对。隐藏时完全跳过。
-      if (++reconcileTick % 6 === 0) reconcileLook();
+      // 的极端情况；6 秒足够让漏掉的颜色自己恢复，又不会每秒做一次比对。
+      // 遮挡静默时彻底跳过：宿主每秒复核遮挡并在露出时发事件，leaveOccluded() 会落位颜色。
+      if (!occluded && ++reconcileTick % 6 === 0) reconcileLook();
     }
     armTick();
   }
@@ -2481,9 +3193,7 @@
     // 旧 timeSize 已并入「外观尺寸」(cornerRadius) 里的「时间大小」；旧 timeLevel/dateLevel/wxLevel 早已移除。
     city: "wx.city",
     background: "look.background",
-    plateAlpha: "look.plateAlpha",
-    wallpaperAlpha: "look.wallpaperAlpha",
-    widgetAlpha: "look.widgetAlpha",
+    alphaSpec: "alphaSpec",
     wallpaperFit: "look.wallpaperFit",
     wallpaperInterval: "look.wallpaperInterval",
     wallpaperOrder: "look.wallpaperOrder",
@@ -2494,7 +3204,6 @@
     shadow: "look.shadow",
     textTone: "look.textTone",
     toneSpec: "look.toneSpec",
-    wallpaperPath: "wallpaper",
   };
 
   function applyHostSettings(settings) {
@@ -2505,43 +3214,26 @@
     for (const key of Object.keys(HOST_MAP)) {
       let value = settings[key];
       if (value === undefined || value === null) continue;
-      // 右键菜单选过图后，宿主设置页里的旧值（含空值）不能再覆盖它；
-      // 只有当用户在设置页填了一个新值时才改回按路径加载。
-      if (key === "wallpaperPath") {
-        // 右键菜单选过图/文件夹后，宿主设置页里的空值不覆盖它（除非用户先前在输入框填过路径又清空）。
-        if (get("wallpaperPicked") && (!value || value === seen[key])) {
-          seen[key] = value;
-          continue;
-        }
-        if (value === seen[key]) continue;
-        seen[key] = value;
-        wallpaperAuthPath = "";
-        set("wallpaperKind", "file");
-        set("wallpaperPicked", false);
-        set("wallpaperSource", -1); // 设置页改了路径，旧的来源选择作废
-        folderImages = [];
-        folderIndex = 0;
-        wallpaperUrlPath = "";
-        wallpaperUrl = "";
-        set("wallpaper", String(value || "").trim());
-        changed = true;
-        continue;
-      }
       if (key === "background") {
         if (value === "wallpaper") value = "host";
-        if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "none"].includes(value)) value = "host";
+        if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"].includes(value)) value = "host";
       }
-      if (key === "plateAlpha") {
-        const n = Number(value);
-        value = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 45;
-      }
-      if (key === "wallpaperAlpha") {
-        const n = Number(value);
-        value = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 100;
-      }
-      if (key === "widgetAlpha") {
-        const n = Number(value);
-        value = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 100;
+      if (key === "alphaSpec") {
+        // 一个输入框 7 个参数：常态材质/壁纸/整体（0~100）、过渡（毫秒）、悬停材质2/壁纸2/整体2。
+        const store = typeof window !== "undefined" ? window.PecoStore : null;
+        const alpha = store && store.parseAlphaSpec
+          ? store.parseAlphaSpec(value)
+          : { plate: 100, wallpaper: 100, overall: 100, fade: 180, plate2: 100, wallpaper2: 100, overall2: 100 };
+        value = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
+          "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade +
+          "; 材质2=" + alpha.plate2 + "; 壁纸2=" + alpha.wallpaper2 + "; 整体2=" + alpha.overall2;
+        if (cfg.look.plateAlpha !== alpha.plate) { cfg.look.plateAlpha = alpha.plate; changed = true; }
+        if (cfg.look.wallpaperAlpha !== alpha.wallpaper) { cfg.look.wallpaperAlpha = alpha.wallpaper; changed = true; }
+        if (cfg.look.widgetAlpha !== alpha.overall) { cfg.look.widgetAlpha = alpha.overall; changed = true; }
+        if (cfg.hoverMs !== alpha.fade) { cfg.hoverMs = alpha.fade; changed = true; }
+        if (cfg.hoverPlate !== alpha.plate2) { cfg.hoverPlate = alpha.plate2; changed = true; }
+        if (cfg.hoverWallpaper !== alpha.wallpaper2) { cfg.hoverWallpaper = alpha.wallpaper2; changed = true; }
+        if (cfg.hoverOverall !== alpha.overall2) { cfg.hoverOverall = alpha.overall2; changed = true; }
       }
       if (key === "cornerRadius") {
         // 「外观尺寸」= 圆角=8; 边距=0; 时间大小=100。纯数字写法按旧的「圆角半径」解析。
@@ -2562,7 +3254,7 @@
           if (get("timeSize") !== t) { set("timeSize", t); changed = true; }
         }
       }
-      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic"].includes(value)) value = "static";
+      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"].includes(value)) value = "static";
       if (key === "textTone" && !["vivid", "auto", "transparent"].includes(value)) value = "vivid";
       if (key === "wallpaperOrder" && !["sequence", "random"].includes(value)) value = "sequence";
       if (key === "wallpaperFx") {
@@ -2586,13 +3278,124 @@
     return changed;
   }
 
+  // 右键菜单由宿主弹出：Chromium 在右键按下时也可能让 .stage 进入 :active，
+  // 从而误触发液态玻璃的按压动画。改为只认左键按下的 .pressed 类。
+  function bindPressEffect() {
+    stage.addEventListener("pointerdown", (e) => {
+      if (e && e.button !== 0) return;
+      stage.classList.add("pressed");
+    });
+    const release = () => stage.classList.remove("pressed");
+    stage.addEventListener("pointerup", release);
+    stage.addEventListener("pointercancel", release);
+    stage.addEventListener("pointerleave", release);
+    window.addEventListener("blur", release);
+  }
+
+  // 中键快捷：单击（<600ms）切无壁纸模式，长按（≥600ms）切悬浮显示，双击切暂停/继续轮播。
+  // 单击动作延迟 320ms 再执行：窗口内再次按下并抬起则改判为双击，避免先切一次无壁纸。
+  // 宿主会把 WM_MBUTTONDOWN/UP 转给网页层并捕获鼠标，因此在 window 上收 pointerup；
+  // 同时阻止中键默认的自动滚动（auxclick / mousedown）。
+  // 反馈：按住 160ms 后显示长按进度条（短按不闪），每次操作执行后显示结果胶囊提示。
+  function bindMiddleShortcuts() {
+    let pointerId = null;
+    let downAt = 0;
+    let timer = null;
+    let longFired = false;
+    let singleTimer = null;
+    let doubleCandidate = false;
+    const clearSingle = () => {
+      if (singleTimer) clearTimeout(singleTimer);
+      singleTimer = null;
+    };
+    const clearHoldShow = () => {
+      if (mkeyHoldShowTimer) {
+        clearTimeout(mkeyHoldShowTimer);
+        mkeyHoldShowTimer = null;
+      }
+    };
+    const cancel = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      clearHoldShow();
+      hideMkeyHold();
+      pointerId = null;
+      downAt = 0;
+      longFired = false;
+    };
+    stage.addEventListener("pointerdown", (e) => {
+      if (!e || e.button !== 1) return;
+      if (e.cancelable) e.preventDefault();
+      if (pointerId !== null) cancel();
+      // 上一次短按的单击动作还没执行：这次若是短按就是双击。
+      // 第二次按下立即清除待执行的单击计时器，避免按住超过 320ms 时误触发「切无壁纸」。
+      doubleCandidate = singleTimer !== null;
+      if (doubleCandidate) clearSingle();
+      pointerId = e.pointerId;
+      downAt = performance.now();
+      longFired = false;
+      clearHoldShow();
+      mkeyHoldShowTimer = setTimeout(() => {
+        mkeyHoldShowTimer = null;
+        if (pointerId === null || longFired) return;
+        showMkeyToastMessage(activeLang() === "zh" ? "长按 · 悬浮显示" : "Hold · Hover display", true);
+      }, 160);
+      timer = setTimeout(() => {
+        timer = null;
+        if (pointerId === null) return;
+        clearHoldShow();
+        longFired = true;
+        doubleCandidate = false;
+        toggleHoverOpaque();
+      }, MIDDLE_HOLD_MS);
+    });
+    const finish = (e) => {
+      if (!e || e.button !== 1 || e.pointerId !== pointerId) return;
+      if (e.cancelable) e.preventDefault();
+      const held = performance.now() - downAt;
+      const wasLong = longFired;
+      const dbl = doubleCandidate;
+      cancel();
+      doubleCandidate = false;
+      if (wasLong || held >= MIDDLE_HOLD_MS) return;
+      if (dbl) {
+        toggleAutoRotate();
+        return;
+      }
+      if (singleTimer) clearSingle();
+      singleTimer = setTimeout(() => {
+        singleTimer = null;
+        doubleCandidate = false;
+        toggleNoWallpaper();
+      }, MIDDLE_DOUBLE_MS);
+    };
+    window.addEventListener("pointerup", finish, true);
+    window.addEventListener("pointercancel", (e) => {
+      if (e && e.pointerId === pointerId) {
+        cancel();
+        doubleCandidate = false;
+      }
+    }, true);
+    window.addEventListener("blur", cancel);
+    stage.addEventListener("mousedown", (e) => {
+      if (e && e.button === 1 && e.cancelable) e.preventDefault();
+    });
+    stage.addEventListener("auxclick", (e) => {
+      if (e && e.button === 1 && e.cancelable) e.preventDefault();
+    });
+  }
+
   // —— 布局监听（页面内无点击交互，时间固定 24 小时制）——
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
   window.addEventListener("resize", fit);
+  bindPressEffect();
+  bindMiddleShortcuts();
 
   // 多图/文件夹模式下支持双击切换下一张壁纸（单张或无壁纸时不触发）。
   document.addEventListener("dblclick", (e) => {
+    if (e && e.button !== 0) return; // 中键双击走暂停轮播，不切壁纸
     if (!cfg || !cfg.wallpaper) return;
+    if (cfg.noWallpaper) return; // 无壁纸模式：看不到图，不响应双击切图
     if (!folderImages || folderImages.length < 2) return;
     if (e && typeof e.preventDefault === "function") e.preventDefault();
     nextWallpaper(false);
@@ -2607,12 +3410,24 @@
       pf.on("theme", (t) => {
         const next = t === "dark" ? "dark" : "light";
         if (next === hostTheme) return;
+        const prevEff = cfg ? effectiveTheme() : null;
         hostTheme = next;
-        if (cfg) {
-          armThemeFade();
-          applyLook();
-          fit();
-        }
+        if (pendingThemeVisual) clearTimeout(pendingThemeVisual);
+        // 宿主通常是「鼠标进入 → 重绘 → set_theme」，但 WebView 的事件顺序并不保证。
+        // 延后一帧，让 pointerenter / :hover 先有机会落地；悬浮中间态不播颜色过渡。
+        pendingThemeVisual = setTimeout(() => {
+          pendingThemeVisual = null;
+          // 遮挡时不做视觉更新：宿主每秒复核遮挡，露出时 leaveOccluded() 会统一落位。
+          if (occluded || pointerInsideStage || stage.matches(":hover")) return;
+          if (cfg) {
+            // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook：
+            // 动态壁纸频繁翻转宿主主题时，重跑会让壁纸反复 decode、可能再引入闪帧。
+            if (effectiveTheme() === prevEff) return;
+            armThemeFade();
+            applyLook();
+            fit();
+          }
+        }, 60);
       });
     }
     if (pf && typeof pf.on === "function") {
@@ -2632,9 +3447,27 @@
           else pendingNextWallpaper = true;
         } else if (m.type === "peco-clock:clear-wallpaper") {
           if (cfg) clearWallpaper();
+        } else if (m.type === "peco-clock:remove-source") {
+          if (cfg) removeWallpaperSource(m.index);
+          else pendingRemoveSource = m.index;
+        } else if (m.type === "peco-clock:move-source") {
+          if (cfg) moveWallpaperSource(m.index, m.dir);
+          else pendingMoveSource = { index: m.index, dir: m.dir };
+        } else if (m.type === "peco-clock:set-order") {
+          if (cfg) setWallpaperOrder(m.value);
+          else pendingSetOrder = m.value;
+        } else if (m.type === "peco-clock:set-shadow") {
+          if (cfg) setShadow(m.value);
+          else pendingSetShadow = m.value;
         } else if (m.type === "peco-clock:toggle-auto-rotate") {
           if (cfg) toggleAutoRotate();
           else pendingToggleRotate = true;
+        } else if (m.type === "peco-clock:toggle-no-wallpaper") {
+          if (cfg) toggleNoWallpaper();
+          else pendingToggleNoWallpaper = true;
+        } else if (m.type === "peco-clock:toggle-hover-opaque") {
+          if (cfg) toggleHoverOpaque();
+          else pendingToggleHoverOpaque = true;
         } else if (m.type === "peco-clock:select-source") {
           if (cfg) selectWallpaperSource(m.index);
           else pendingSelectSource = m.index;
@@ -2656,7 +3489,7 @@
       onUpdate: renderWeather,
     });
 
-    if (cfg.wallpaper) await loadWallpaperList(cfg.wallpaper);
+    if (cfg.wallpaper) await loadWallpaperList(cfg.wallpaper, true);
     applyAll();
     if (pendingWallpaperPick) {
       pendingWallpaperPick = false;
@@ -2677,6 +3510,34 @@
     if (pendingToggleRotate) {
       pendingToggleRotate = false;
       toggleAutoRotate();
+    }
+    if (pendingToggleNoWallpaper) {
+      pendingToggleNoWallpaper = false;
+      toggleNoWallpaper();
+    }
+    if (pendingToggleHoverOpaque) {
+      pendingToggleHoverOpaque = false;
+      toggleHoverOpaque();
+    }
+    if (pendingRemoveSource !== null) {
+      const idx = pendingRemoveSource;
+      pendingRemoveSource = null;
+      removeWallpaperSource(idx);
+    }
+    if (pendingMoveSource !== null) {
+      const mv = pendingMoveSource;
+      pendingMoveSource = null;
+      moveWallpaperSource(mv.index, mv.dir);
+    }
+    if (pendingSetOrder !== null) {
+      const v = pendingSetOrder;
+      pendingSetOrder = null;
+      setWallpaperOrder(v);
+    }
+    if (pendingSetShadow !== null) {
+      const v = pendingSetShadow;
+      pendingSetShadow = null;
+      setShadow(v);
     }
     if (pendingSelectSource !== null) {
       const idx = pendingSelectSource;
@@ -2701,27 +3562,45 @@
           applyAll();
         }
       });
+      // 新宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来（PR #336 还会每秒复核一次，
+      // 覆盖最大化窗口还原、Peek、栅栏移动等不改变前台窗口的情况）。
+      // 与页面可见性按 OR 合并——旧宿主不发这个事件，靠 visibilitychange 兜底。
+      // 静默期间时钟 tick 继续静默走字，所以恢复瞬间没有积压的时间差、无需补跳。
+      pf.on("occluded", (d) => {
+        hostOccluded = !!(d && d.occluded === true);
+        syncQuiet();
+      });
       pf.on("show", () => {
         pluginShown = true;
         // 恢复隐藏期间暂停的 CSS 关键帧，再把秒针调度接回来并立刻补一帧时间。
         if (document.body) document.body.classList.remove("is-hidden");
+        disarmThemeFadeIfStuck();
         armTick();
         renderTime();
         const changed = syncHostTheme();
         if (changed) armThemeFade();
         applyLook();
         fit();
+        // hide 时停掉了轮播，这里按当前间隔重新起算。
+        syncRotateTimer();
         // hide 时停掉了「随机换色」定时器与镂空动画，这里恢复。
         syncColorFx();
         if (cfg && cfg.look && cfg.look.textTone === "transparent" && document.body.clientWidth > 4) {
           renderPunchMask();
         }
         weather.refresh(false);
+        syncQuiet(true);
       });
       pf.on("hide", () => {
         pluginShown = false;
         stopTick();
         stopVisualAnimations();
+        // 收起期间不轮播：后台换图既浪费解码，也会让展开后的第一帧仍是旧图（视觉上闪一下）。
+        // 展开时 show 分支会按当前间隔重新起算，不会漏掉轮播。
+        if (rotateTimer) { clearInterval(rotateTimer); rotateTimer = null; }
+        // 隐藏会让正在播放的切换动画停在中途（切片停在半截、主背景还是旧图），
+        // 直接快进并固化到目标图，保证展开时第一帧就是最终图。
+        finishWallpaperFx();
         if (document.body) document.body.classList.add("is-hidden");
       });
     }
@@ -2731,7 +3610,11 @@
       const onScheme = () => {
         const next = mq.matches ? "dark" : "light";
         if (next === hostTheme) return;
+        const prevEff = cfg ? effectiveTheme() : null;
         hostTheme = next;
+        // 自身壁纸可见时 effectiveTheme 不随 hostTheme 变化，不必重跑 applyLook；
+        // 遮挡时留给 leaveOccluded() 落位，避免 WebView 无帧期间挂住过渡类。
+        if (cfg && (occluded || effectiveTheme() === prevEff)) return;
         armThemeFade();
         applyLook();
         fit();
@@ -2740,25 +3623,44 @@
       else if (mq.addListener) mq.addListener(onScheme);
     }
     window.addEventListener("focus", () => {
+      // 长时间没有帧时，theme-transition 可能还挂在旧颜色上；先把卡住的过渡摘掉，
+      // 再按当前 host 判定落位，避免鼠标/焦点回来那一帧闪一下再补播颜色过渡。
+      reconcileLook();
       const changed = syncHostTheme();
       if (changed) armThemeFade();
       applyLook();
     });
+    // 栅栏是 WS_EX_NOACTIVATE，鼠标移进去不会给页面 focus；这是“久置后第一次悬浮”
+    // 唯一可靠的进入信号。reconcileLook() 会摘掉卡住的过渡类并校正旧颜色，平时无开销。
+    stage.addEventListener("pointerenter", () => {
+      pointerInsideStage = true;
+      reconcileLook();
+    });
+    stage.addEventListener("pointerleave", () => {
+      pointerInsideStage = false;
+      // 悬浮中间态已结束；按当前权威宿主主题校正一次，颜色变化不与透明度变化抢帧。
+      reconcileLook();
+    });
+    // 本地可见性信号：所有宿主都有，是静默态的第二信号源。
+    // 旧宿主不发 occluded 事件，靠这里兜底——页面不可见（切桌面/最小化/标签失焦）时
+    // 同样进入静默态省视觉开销，但时钟继续走，切回来是真值、无补跳。
     document.addEventListener("visibilitychange", () => {
+      localHidden = !!document.hidden;
       if (!document.hidden) {
         // 页面重新可见 = 用户又能看到这个 fence，自愈式恢复（防止宿主漏发 show 导致时钟冻结）。
         pluginShown = true;
         if (document.body) document.body.classList.remove("is-hidden");
+        disarmThemeFadeIfStuck();
         armTick();
         const changed = syncHostTheme();
         if (changed) armThemeFade();
         applyLook();
         fit();
         syncColorFx();
+        syncQuiet(true);
       } else {
-        stopTick();
-        stopVisualAnimations();
-        if (document.body) document.body.classList.add("is-hidden");
+        // 不再 stopTick：静默态要求时钟照常走，停的只是视觉开销。
+        syncQuiet();
       }
     });
     window.addEventListener("beforeunload", () => window.PecoStore.flushNow());

@@ -11,11 +11,12 @@
   // places / host 是插件自己的缓存。
   const DEFAULTS = {
     style: "flip", // dot/serif/sketch/flip/segment/neon/terminal/ring/bar/gradient/outline/calendar/morph/extrude/glass/fire/ice/rainbow/longshadow/hologram
-    motion: "auto", // auto 跟随样式 | fade | pop | roll | slide | blur | glitch | wave | elastic | dissolve | tumble | ripple | swing | flip3d | bounce | squash | spiral | sheen | magnet | focus | glyphmorph（笔画形变）
+    motion: "glyphmorph", // auto 跟随样式 | fade | pop | roll | slide | blur | glitch | wave | elastic | dissolve | tumble | ripple | swing | flip3d | bounce | squash | spiral | sheen | magnet | focus | glyphmorph（笔画形变）
     // 信息排版综合规格：语言=自动/中文/英文; 行数=1~3; 日期/天气总开关; 整体布局=1~4; 信息顺序=1~2; 徽章=0/1
     infoLayout: "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0",
     timeSize: 100, // 时间大小：铺满可用空间后的百分比 20~100。旧版 small/medium/large 迁移为 62/80/100。
     displaySpec: "显示秒=1; 时段=2; 年份=1; 月日=1; 星期=1; 农历=1; 节气=1; 天气=1; 温度=1; 高低温=1; 城市=1; 体感=1; 湿度空气=1",
+    alphaSpec: "材质=100; 壁纸=100; 整体=100; 过渡=180; 材质2=100; 壁纸2=100; 整体2=100", // 背景透明度：常态 3 值 + 过渡 + 悬停 3 值
     mode: "card", // 已固定完整卡片；保留字段只为兼容旧配置，不再有设置项
     hour12: false, // 兼容旧配置的历史字段：已固定 24 小时制，渲染时忽略此项
     wallpaper: "", // 壁纸路径：单个图片文件，或右键选中的图片文件夹
@@ -23,25 +24,31 @@
     wallpaperPicked: false, // true = 当前路径来自右键菜单选择，宿主设置里可能有旧值但不要覆盖
     wallpaperSource: -1, // 右键选中的壁纸来源索引：-1=全部；>=0=cfg.wallpaper 里的第 N 条（文件夹/图片）
     autoRotatePaused: false, // 右键「暂停/继续自动轮播」开关；true=暂停自动轮播（双击/右键下一张仍可用）
-    wx: { city: "北京" },
+    noWallpaper: false, // 右键「无壁纸模式」快速开关；true=隐藏壁纸显示，已选路径/来源/轮播索引全部保留
+    hoverOpaque: false, // 右键「悬浮时壁纸不透明」开关；true=指针停在栅栏上时壁纸临时 100% 不透明，移开恢复设置
+    hoverMs: 180, // 「悬浮显示」的淡入淡出时长（毫秒，0=即时）
+    hoverPlate: 100, // 悬停时材质不透明度（0~100）
+    hoverWallpaper: 100, // 悬停时壁纸不透明度（0~100）
+    hoverOverall: 100, // 悬停时整体背景不透明度（0~100）
+    wx: { city: "阜阳" },
     look: {
-      background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | none 纯文字
-      plateAlpha: 45, // 材质层不透明度 0~100（盖在壁纸上面）
+      background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | porcelain 陶瓷釉面 | metal 拉丝金属 | fabric 织物纹理 | neon 霓虹玻璃 | none 纯文字
+      plateAlpha: 100, // 材质层不透明度 0~100（盖在壁纸上面）
       wallpaperAlpha: 100, // 壁纸层不透明度 0~100
       widgetAlpha: 100, // 背景整体不透明度 0~100（壁纸与材质一起淡出，文字不受影响）
-      wallpaperFit: "auto", // auto 按比例自动 | cover 铺满 | contain 完整 | stretch 拉伸 | tile 平铺 | center 原尺寸
-      wallpaperInterval: "off", // off | 300/900/1800/3600/10800/21600/43200/86400 秒；仅文件夹模式生效
-      wallpaperOrder: "sequence", // sequence 顺序 | random 随机；自动轮播/双击/右键下一张都遵循
+      wallpaperFit: "cover", // auto 按比例自动 | cover 铺满 | contain 完整 | stretch 拉伸 | tile 平铺 | center 原尺寸
+      wallpaperInterval: "900", // off | 300/900/1800/3600/10800/21600/43200/86400 秒；仅文件夹模式生效
+      wallpaperOrder: "random", // sequence 顺序 | random 随机；自动轮播/双击/右键下一张都遵循
       cornerRadius: "8", // 插件自绘底板/壁纸的圆角像素；0=直角，默认 8 对齐宿主默认主题
       pad: 0, // 内容边距（像素，四边同值）。默认 0：空白完全由用户自己留，不随字号缩放。
       // 壁纸切换动效：动效=随机/关闭/淡入/0-39；曲线=随机/5 种；时长=1000-15000ms（默认 5000）。
       // 40 种预设归约为 4 类遮罩原语，见 app.js 的 WP_FX_PRESETS。
       wallpaperFx: "动效=随机; 曲线=随机; 时长=5000",
-      colorFx: "static", // static | breathe | flow | hue | pulse | flicker | shift | random | chromatic | aurora | rainbowwave | metallic（12 种，见 plugin.json）
+      colorFx: "rainbowwave", // static | breathe | flow | hue | pulse | flicker | shift | random | chromatic | aurora | rainbowwave | metallic | rgbwave | rgbpulse | wallglow | wallblend（16 种，见 plugin.json）
       font: "sans", // 30 种，见 plugin.json
-      shadow: "2", // "0" 无 | "1" 柔和 | "2" 强 | "3" 描边
+      shadow: "3", // "0" 无 | "1" 柔和 | "2" 强 | "3" 描边
       textTone: "vivid", // vivid 壁纸醒目主色 | auto 跟随明暗 | transparent 数字透明
-      toneSpec: "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65",
+      toneSpec: "色相偏移=45; 饱和度=55; 亮度=64; 融合度=65; 材质取色=自动",
     },
     places: {}, // 城市名 → { label, latitude, longitude }
     host: {}, // 上次见到的宿主插件设置，用来判断宿主是否改过
@@ -69,6 +76,45 @@
     else if (WP_FX_EASES.includes(ease)) out.ease = ease;
     const dur = parseInt(pick("时长|duration|dur"), 10);
     if (Number.isFinite(dur) && dur >= 1000 && dur <= 15000) out.duration = dur;
+    return out;
+  }
+
+  // 「背景透明度」设置项：一个输入框 4 个参数：材质=100; 壁纸=100; 整体=100; 过渡=180
+  // 前三个是 0~100 的百分比；过渡是悬浮时壁纸淡入/淡出的毫秒数 0~2000（0=即时）。
+  // 原先这是 3 个独立数字设置 + 悬浮过渡；现在合并成一个输入框，省下的设置名额还给「壁纸切换顺序」。
+  function parseAlphaSpec(raw) {
+    const out = { plate: 100, wallpaper: 100, overall: 100, fade: 180, plate2: 100, wallpaper2: 100, overall2: 100 };
+    const text = String(raw == null ? "" : raw);
+    const pick = (name) => {
+      const m = text.match(new RegExp("(?:" + name + ")\\s*=\\s*([^;；]+)"));
+      return m ? m[1].trim() : "";
+    };
+    const pct = (v, d) => {
+      const n = parseInt(String(v).replace("%", ""), 10);
+      return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : d;
+    };
+    out.plate = pct(pick("材质|plate"), 100);
+    out.wallpaper = pct(pick("壁纸|wallpaper|wp"), 100);
+    out.overall = pct(pick("整体|overall|widget"), 100);
+    const fade = parseInt(String(pick("过渡|hover|fade")).replace(/ms/i, ""), 10);
+    out.fade = Number.isFinite(fade) ? Math.max(0, Math.min(2000, fade)) : 180;
+    const p2 = pick("材质2|plate2");
+    const w2 = pick("壁纸2|wallpaper2|wp2");
+    const o2 = pick("整体2|overall2");
+    out.plate2 = pct(p2, 100);
+    out.wallpaper2 = pct(w2, 100);
+    out.overall2 = pct(o2, 100);
+    // 旧配置的「模式=0/1/2」迁移成悬停三值：只有在没有任何「2」参数时才迁移。
+    if (p2 === "" && w2 === "" && o2 === "") {
+      const modeText = pick("模式|mode");
+      if (modeText !== "") {
+        const modeRaw = parseInt(modeText, 10);
+        const mode = Number.isFinite(modeRaw) ? Math.max(0, Math.min(2, modeRaw)) : 0;
+        if (mode === 0) { out.plate2 = out.plate; out.wallpaper2 = 100; out.overall2 = out.overall; }
+        else if (mode === 1) { out.plate2 = 0; out.wallpaper2 = 100; out.overall2 = out.overall; }
+        else { out.plate2 = 0; out.wallpaper2 = 100; out.overall2 = 100; }
+      }
+    }
     return out;
   }
 
@@ -354,16 +400,35 @@
       else timePct = cfg.timeSize;
     }
     cfg.timeSize = Number.isFinite(timePct) ? Math.max(20, Math.min(100, Math.round(timePct))) : 100;
-    // 色彩动效 12 种全部恢复；非法值回到「不变」。
-    const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic"];
+    // 背景透明度与悬浮过渡：宿主设置页唯一入口是 alphaSpec（4 个参数合并成一个输入框）。
+    // 旧配置里是 3 个独立数字设置 + hoverMs：saved 没有 alphaSpec 时从它们迁移一次。
+    let alphaRaw = saved.alphaSpec;
+    if (typeof alphaRaw !== "string" || !alphaRaw.trim()) {
+      const legacyFade = Number(saved.hoverMs);
+      alphaRaw = "材质=" + cfg.look.plateAlpha + "; 壁纸=" + cfg.look.wallpaperAlpha +
+        "; 整体=" + cfg.look.widgetAlpha + "; 过渡=" + (Number.isFinite(legacyFade) ? legacyFade : 180);
+    }
+    const alpha = parseAlphaSpec(alphaRaw);
+    cfg.look.plateAlpha = alpha.plate;
+    cfg.look.wallpaperAlpha = alpha.wallpaper;
+    cfg.look.widgetAlpha = alpha.overall;
+    cfg.hoverMs = alpha.fade;
+    cfg.hoverPlate = alpha.plate2;
+    cfg.hoverWallpaper = alpha.wallpaper2;
+    cfg.hoverOverall = alpha.overall2;
+    cfg.alphaSpec = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
+      "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade +
+      "; 材质2=" + alpha.plate2 + "; 壁纸2=" + alpha.wallpaper2 + "; 整体2=" + alpha.overall2;
+    // 色彩动效 16 种全部恢复；非法值回到「不变」。
+    const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"];
     if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = "static";
     if (!["vivid", "auto", "transparent"].includes(cfg.look.textTone)) cfg.look.textTone = "vivid";
     // timeSize 已改为 20~100 的百分比，上面已归一；旧的档位校验不再需要。
     // 旧版 background="wallpaper" 迁移为 "host"（壁纸已独立为只要有路径即显示）。
     if (cfg.look.background === "wallpaper") cfg.look.background = "host";
-    if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "none"].includes(cfg.look.background)) {
-      cfg.look.background = "host";
-    }
+    // 必须和 plugin.json 的 background 选项逐项一致，否则新增材质在读取存档时会被重置成 host。
+    const BG_KINDS = ["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"];
+    if (!BG_KINDS.includes(cfg.look.background)) cfg.look.background = "host";
     delete cfg.look.theme;
     delete cfg.look.textMode;
     // 壁纸支持多路径/多文件夹用 ";" 分隔，最多 8000 字符。
@@ -380,6 +445,10 @@
       : -1;
     // 暂停自动轮播开关。
     cfg.autoRotatePaused = cfg.autoRotatePaused === true;
+    // 「无壁纸模式」快速开关：只影响显示，壁纸路径与轮播索引保留。
+    cfg.noWallpaper = cfg.noWallpaper === true;
+    // 「悬浮时壁纸不透明」开关：只影响鼠标悬浮时的显示，不动已保存的透明度设置。
+    cfg.hoverOpaque = cfg.hoverOpaque === true;
     // 旧的秒级短档（10/30/60）迁移到新的最小档 5 分钟；非法值回到不自动切换。
     const interval = String(cfg.look.wallpaperInterval == null ? "" : cfg.look.wallpaperInterval);
     cfg.look.wallpaperInterval = ["off", "300", "900", "1800", "3600", "10800", "21600", "43200", "86400"].includes(interval)
@@ -428,7 +497,7 @@
     dataWrite(CACHE_FILE, text);
   }
 
-  const api = { DEFAULTS, load, save, flushNow, readCache, writeCache, merge, parseWallpaperFx, parseLayoutSpec, parseInfoLayout, WP_FX_EASES };
+  const api = { DEFAULTS, load, save, flushNow, readCache, writeCache, merge, parseWallpaperFx, parseAlphaSpec, parseLayoutSpec, parseInfoLayout, WP_FX_EASES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PecoStore = api;
 })(typeof window !== "undefined" ? window : globalThis);

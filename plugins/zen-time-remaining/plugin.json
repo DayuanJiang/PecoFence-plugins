@@ -1,0 +1,16 @@
+{
+  "id": "zen-time-remaining",
+  "version": "1.0.0",
+  "api": 1,
+  "layer": "light",
+  "name": {
+    "en": "Zen Time Remaining",
+    "zh-CN": "Zen 时间剩余"
+  },
+  "description": {
+    "en": "See how much of Today, This week, This month and This year is left. Pure clock arithmetic: no network, no permissions, updates automatically.",
+    "zh-CN": "自动计算今日、本周、本月、本年还剩多少百分比，纯时间运算，免联网免权限，实时自动更新。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2"
+}

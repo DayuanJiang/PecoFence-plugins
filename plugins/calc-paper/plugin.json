@@ -1,0 +1,21 @@
+{
+  "id": "calc-paper",
+  "version": "1.2.1",
+  "api": 1,
+  "layer": "web",
+  "name": {
+    "en": "Calc Paper",
+    "zh-CN": "计算稿纸",
+    "zh-TW": "計算稿紙"
+  },
+  "description": {
+    "en": "A scratch paper in the fence: every line is evaluated while you type, a running total at the bottom. Click a result to copy the number, right-click (or the 大写 chip) to copy it as Chinese uppercase words. Offline, saved per fence.",
+    "zh-CN": "像稿纸一样边打边算：每行一条算式，实时出结果、自动合计，点击复制数字，右键或点「大写」复制人民币大写。内容自动保存。完全离线。",
+    "zh-TW": "像稿紙一樣邊打邊算：每行一條算式，即時出結果、自動合計，點擊複製數字，右鍵或點「大寫」複製人民幣大寫。內容自動保存。完全離線。"
+  },
+  "author": "XL-2",
+  "minPecoFence": "0.5.6",
+  "permissions": {
+    "clipboard": "write"
+  }
+}

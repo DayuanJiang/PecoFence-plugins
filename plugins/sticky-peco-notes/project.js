@@ -2,9 +2,11 @@
 
 const directories = new Map();
 const unlisted = new Set();
+const changedDirs = new Set();
 const expanded = new Set();
+const shownBranches = new Set(); // Expanded folders whose ancestors are also open.
 let opened = [], treeVisible = true, selectedDir = "", trashTarget = null;
-let refreshIndex = 0;
+let refreshIndex = 0, expandedIndex = 0;
 let trashInProgress = false;
 
 function relativeFile(parent, leaf) { return parent ? parent + "/" + leaf : leaf; }
@@ -50,31 +52,46 @@ async function listDirectory(dir, complete = false) {
 		|| notes.some((item, i) => item.name !== previous.notes[i].name || item.folder !== previous.notes[i].folder);
 
 	unlisted.delete(dir);
-	if (! changed) return items;
+	const followChanges = changedDirs.delete(dir);
 
-	const listing = { notes, cut: result.cut, hasNotes: previous?.hasNotes || false };
-	const children = new Set(notes.filter(item => item.folder).map(item => item.name));
+	// Moving a note between existing folders can leave the parent's list of names unchanged.
+	if (! changed && ! notes.some((item, i) => item.folder && item.modified !== previous.notes[i].modified)) return items;
 
-	directories.set(dir, listing);
-	for (const child of children) {
+	const children = new Map(notes.filter(item => item.folder).map(item => [item.name, item.modified]));
+
+	for (const child of children.keys()) {
 		const path = relativeFile(dir, child);
 
 		if (directories.has(path)) continue;
 		directories.set(path, null);
 		unlisted.add(path);
+		// Keep all children of a newly moved subtree ahead of older discovery work.
+		if (previous || followChanges) changedDirs.add(path);
 	}
 
 	for (const item of previous?.notes || []) {
-		if (! item.folder || children.has(item.name)) continue;
+		if (! item.folder) continue;
+		if (children.has(item.name)) {
+			const modified = children.get(item.name);
+
+			if (modified && modified !== item.modified) changedDirs.add(relativeFile(dir, item.name));
+			continue;
+		}
 
 		const removed = relativeFile(dir, item.name);
 
 		for (const path of directories.keys()) if (path === removed || path.startsWith(removed + "/")) {
 			directories.delete(path);
 			unlisted.delete(path);
+			changedDirs.delete(path);
 			expanded.delete(path);
 		}
 	}
+
+	const listing = { notes, cut: result.cut, hasNotes: previous?.hasNotes || false };
+
+	directories.set(dir, listing);
+	if (! changed) return items;
 
 	// A deep note makes its whole path visible, even before the user expands a folder.
 	let path = dir;
@@ -99,11 +116,49 @@ async function listDirectory(dir, complete = false) {
 }
 
 async function inspectFolder(dir) {
-	try { await listDirectory(dir); }
+	try { return await listDirectory(dir); }
 
 	catch {
 		// One unreadable branch must not interrupt the others. The poll will retry it.
 		unlisted.delete(dir);
+		changedDirs.delete(dir);
+	}
+}
+
+async function refreshTree() {
+	const canRead = () => visible && treeVisible && folderReady && jobs <= 1;
+
+	if (! canRead()) return;
+	const active = parentDir(name); // scan() already checked this directory and the root.
+	const open = [...shownBranches].filter(dir => dir !== active);
+
+	// Keep expanded branches responsive even with a long queue of undiscovered folders.
+	for (let i = 0; i < Math.min(3, open.length); i++) {
+		if (! canRead()) return;
+		const dir = open[expandedIndex++ % open.length];
+
+		if (shownBranches.has(dir)) await inspectFolder(dir);
+	}
+
+	if (! canRead()) return;
+	// Alternate changes with the oldest undiscovered branch so neither queue starves.
+	let dir = changedDirs.values().next().value;
+
+	if (! dir || (unlisted.size && refreshIndex++ % 2)) dir = unlisted.values().next().value;
+
+	if (! dir) {
+		const other = [...directories.keys()].filter(path => path && path !== active && ! shownBranches.has(path));
+
+		if (other.length) await inspectFolder(other[refreshIndex++ % other.length]);
+		return;
+	}
+
+	// Follow a newly moved subtree down to its notes without walking the entire project.
+	for (let depth = 0; dir && depth < 3 && canRead(); depth++) {
+		const items = await inspectFolder(dir);
+		const child = items?.find(item => item.folder && unlisted.has(relativeFile(dir, item.name)));
+
+		dir = child && relativeFile(dir, child.name);
 	}
 }
 
@@ -145,6 +200,7 @@ function treeButton(label, data, kind) {
 function drawTree() {
 	const root = document.createDocumentFragment();
 
+	shownBranches.clear();
 	function branch(parent, dir) {
 		const listing = directories.get(dir);
 
@@ -167,6 +223,7 @@ function drawTree() {
 			if (item.folder && expanded.has(path)) {
 				const children = document.createElement("div");
 
+				shownBranches.add(path);
 				children.className = "tree-children";
 				branch(children, path);
 				row.append(children);
@@ -274,7 +331,10 @@ function updateProject() {
 function bindProject() {
 	ui.toggleTree.onclick = () => {
 		treeVisible = ! treeVisible;
-		if (treeVisible && mode === "project") drawTree();
+		if (treeVisible && mode === "project") {
+			drawTree();
+			pollProject();
+		}
 
 		remember();
 		draw();

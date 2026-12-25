@@ -28,7 +28,7 @@ In Project mode, `![Block diagram](./images/board.png)` looks for the image rela
 
 Fenced code shows its language and uses bundled Prism grammars, including C, C++, ARM assembly, Bash, CMake, JavaScript, Python, Verilog and VHDL. Mermaid flowcharts, sequence diagrams, Gantt charts and mind maps render locally. Other diagram types and invalid diagrams show their original source. Code over 64,000 characters and diagrams over 32,000 characters use the source view. Editing always preserves the fence syntax.
 
-An editor or AI with access to the same folder can read, create or edit notes directly, even while PecoFence is closed. For example, ask it to create `Open questions.md` in the notebook folder. While visible, the fence refreshes the root and the active file’s directory about every three seconds and, while the sidebar is open, checks the other project folders in rotation. Opening a directory refreshes it immediately. New files appear in the sidebar. Your open tabs stay selected across refreshes.
+An editor or AI with access to the same folder can read, create or edit notes directly, even while PecoFence is closed. While visible, the fence checks the project root and the active file’s folder about every 1.5 seconds and when it regains focus. The open sidebar prioritizes expanded folders and recently changed paths so that moves, renames and deletions appear without reopening the project. It checks other folders in rotation. Deep or large projects may take several rounds to refresh. Opening a folder refreshes it immediately.
 
 Before saving, the plugin compares the current file with the version you started editing. If another editor changed or removed it, **Save draft as a copy** preserves both versions. If the parent folder was removed or renamed, the recovery button offers to save the copy in the project root. **Discard draft** accepts the external change. PecoFence replaces whole files and offers no conditional write, so simultaneous writes in the interval between comparison and save can still race.
 
@@ -66,7 +66,7 @@ The plugin requests read/write access to folders you choose and clipboard read a
 
 頁內跳轉有加減速捲動效果，開啟系統「減少動畫」時會立即定位。跨資料夾連結以目前筆記為基準，例如 `[規格](../硬體/規格.md#電源)`。程式碼區塊顯示語言名稱，內建 Prism 語法上色包含 C、C++、ARM 組合語言、Bash、CMake、JavaScript、Python、Verilog、VHDL 等。Mermaid 可離線繪製流程圖、循序圖、甘特圖及心智圖。其他圖種、解析失敗及超過 32,000 字元的圖會顯示原始碼；超過 64,000 字元的程式碼保留純文字。
 
-可以請有資料夾存取權的 AI「在筆記資料夾建立 `待確認事項.md`」。圍欄顯示時約每三秒更新根目錄和目前檔案所在的目錄，側欄開啟時也會輪流檢查專案中的其他資料夾。展開資料夾時會立即讀取。新增檔案會出現在側欄，點擊即可開啟。每個圍欄各自記住資料夾、已開啟的分頁及未儲存的草稿。
+可以請有資料夾存取權的 AI「在筆記資料夾建立 `待確認事項.md`」。圍欄顯示時約每 1.5 秒檢查根目錄和目前檔案所在的目錄，重新取得焦點時也會檢查。側欄開啟時會優先檢查已展開的資料夾和最近變動的路徑，再輪流檢查其他資料夾。在外部移動、重新命名或刪除檔案後，不必重新開啟專案。大型或層級較深的專案可能要等幾輪才會更新。展開資料夾時會立即讀取。每個圍欄各自記住資料夾、已開啟的分頁及未儲存的草稿。
 
 儲存前會重新讀取檔案。若 AI 或其他編輯器已修改或移除同一頁，可選 **將草稿另存副本** 保留雙方內容，或 **捨棄草稿** 採用外部版本。原資料夾被移除或改名時，可將草稿副本存到專案根目錄。比對與寫入之間仍有極短的競爭區間。外掛使用所選資料夾的讀寫權限，以及剪貼簿讀取權限，讓隨手記 MD 在貼上時取得檔案路徑。
 
