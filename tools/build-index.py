@@ -36,7 +36,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAX_INDEX_0_5 = 1024 * 1024
 MAX_INDEX = 16 * 1024 * 1024
 FIELDS = ["id", "version", "api", "layer", "name", "description", "author", "minPecoFence",
-          "permissions", "settings"]
+          "permissions", "settings", "methods"]
 # PecoFence 0.5.0's own limits (plugins.rs of v0.5.0): an entry past one of them is dropped there.
 HOST_0_5 = re.compile(r"(?=.{1,253}\Z)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]")
 PROGRAM_0_5 = re.compile(r"(?ia)([A-Za-z]:\\[^/:*?\"<>|\x00-\x1f]+|[A-Za-z0-9._-]+)\.exe")

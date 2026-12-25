@@ -7,7 +7,7 @@ Content Security Policy, type and nosniff PecoFence sends, and a stand-in `pf` t
 call and answers with fixed values of the shapes AGENTS.md gives (a call over 1 MB is refused). Nothing reaches the network: every other request
 and WebSocket is recorded, then refused. Fails on a request to a host the manifest does not
 declare, a script, style, font or picture from the network, a WebSocket to an undeclared host,
-WebRTC, a refused pf call, something the CSP blocks (an inline script or style, a data: picture), a
+WebRTC, a refused pf call, a method of plugin.json without a handler, something the CSP blocks (an inline script or style, a data: picture), a
 script from a file that is no .js, an error or a rejected Promise nobody catches, one of the
 plugin's own files that is not there, or a page that does not load.
 
@@ -37,7 +37,7 @@ CLIPBOARD = ["none", "write", "read", "readwrite"]
 STUB = """
 (() => {
   const P = __PERMS__, record = (name, args, refused) => window.__pfRecord(name, JSON.stringify(args).slice(0, 200), refused || "");
-  const handlers = {}, data = new Map();
+  const handlers = {}, handled = new Set(), data = new Map();
   const state = { lang: "en", theme: "dark", settings: __SETTINGS__, fence: { id: "check", width: 320, height: 240 } };
   const clip = ["none", "write", "read", "readwrite"].indexOf(P.clipboard || "none");
   // As PecoFence reads an address (AGENTS.md 3.1): a small-letter scheme; a control character
@@ -158,9 +158,15 @@ STUB = """
                  setImage: (n) => call("clipboard.setImage", [n], needClip(1)) },
     sys: { cpu: () => call("sys.cpu", [], null, 12), memory: () => call("sys.memory", [], null, 38),
            drives: () => call("sys.drives", [], null, [{ letter: "C", free: 2e11, size: 5e11 }]), ip: () => call("sys.ip", [], null, "192.168.1.20"),
-           network: () => call("sys.network", [], null, [{ up: true, gateway: true, physical: true, addresses: ["192.168.1.20"] }]),
+           network: () => call("sys.network", [], null, [{ up: true, gateway: true, physical: true, addresses: ["192.168.1.20"], bytesReceived: 4800000000, bytesSent: 320000000 }]),
            battery: () => call("sys.battery", [], null, { percent: 80, plugged: true }) },
     open: (u) => call("open", [u], pressNeeded("open", needHost(u, [...(P.network || []), ...(P.links || [])], "network or permissions.links"))),
+    // The registry of PecoFence's crates/plugin-host/src/methods.js; the check calls no method.
+    methods: { handle: (name, fn) => {
+      if (typeof name !== "string" || typeof fn !== "function" || handled.has(name)) throw new TypeError("Expected a unique method name and a function");
+      handled.add(name);
+      record("methods.handle", [name]);
+    } },
     openSystem: (n) => call("openSystem", [n], () => n === "taskmgr" ? "" : `${n} is not a known system window`),
     run: (p, a) => call("run", [p, a], () => (P.system || []).some((s) => s.toLowerCase() === String(p).toLowerCase()) ? "" : `${p} is not in permissions.system`, { code: 0, output: "" }),
     folder: { pick: () => { picked = picked || !needFolders(1)(); return call("folder.pick", [], needFolders(1), PICKED); }, list: (p) => call("folder.list", [p], needFolders(1), { items: [], cut: false }), read: (p) => call("folder.read", [p], needFolders(1), ""),
@@ -386,7 +392,7 @@ def main():
     streams = perms.get("streams") is True
     headers = {"Content-Security-Policy": csp(network, api, "", streams), "X-Content-Type-Options": "nosniff"}
     requests, sockets, calls, refused, errors, blocked, missing = [], [], collections.Counter(), [], [], [], []
-    failures, notes = [], []
+    failures, notes, handled = [], [], set()
     # A handler whose character reference PecoFence leaves as written while the browser decodes it
     # would hash differently in PecoFence and not run there.
     for page in sorted(root.rglob("*.html")) if api >= 3 else []:
@@ -422,6 +428,8 @@ def main():
 
     def record(name, args_json, why):
         calls[name] += 1
+        if name == "methods.handle":
+            handled.update(json.loads(args_json))
         if why and not why.startswith(("offline", "rejected")):
             refused.append(f"{name}({args_json[:100]}): {why}")
 
@@ -512,6 +520,8 @@ def main():
             failures.append(f"a WebSocket to {host}, which permissions.network does not declare")
     print("INFO: pf calls: " + (", ".join(f"{k} {v}" for k, v in sorted(calls.items())) or "none"))
     failures += [f"refused: {r}" for r in refused]
+    failures += [f"the page has no handler for the method {x['name']} of plugin.json (pf.methods.handle)"
+                 for x in m.get("methods", []) if x["name"] not in handled]
     failures += [f"PecoFence's Content Security Policy blocks it (AGENTS.md section 4): {b}" for b in dict.fromkeys(blocked)]
     failures += [f"an error nobody catches: {e}" for e in dict.fromkeys(errors)]
     failures += [f"the plugin's own file {path} is not there" for path in dict.fromkeys(missing)]

@@ -16,9 +16,10 @@ env:
   # The PecoFence commit whose crates/plugin-check the run check uses. It must be a commit pushed
   # to DayuanJiang/PecoFence that has the plugin host PecoFence ships (the owner sets it after
   # pushing PecoFence; README.md lists it). Raise it when PecoFence's plugin host changes.
-  # PecoFence 0.5.6 (tag v0.5.6): the plugin host it ships, with plugin interface 3, pf.sys.gpu,
-  # pf.http.save and wildcard hosts (the host of 0.5.4 fails a manifest that has one).
-  PECOFENCE_COMMIT: 0f8f73ee54eeeb8d323729e627d461e1d4c7e0ad
+  # PecoFence 0.5.7 (tag v0.5.7): the plugin host it ships, which knows a view's containers and the
+  # controls of 0.5.7 (the host of 0.5.6 drops them unseen) and fails a view with a container
+  # under a minPecoFence below 0.5.7.
+  PECOFENCE_COMMIT: 7301651a6743ce260c88de71e6aef68f2ec4e873
   PLAYWRIGHT_VERSION: 1.65.2
 
 jobs:

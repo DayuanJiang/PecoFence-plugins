@@ -12,11 +12,12 @@ TOOLS = pathlib.Path(__file__).resolve().parent.parent
 failed = 0
 
 
-def run(case, perms, files, expect, api=3):
+def run(case, perms, files, expect, api=3, methods=()):
     """`expect`: "PASS", or a text the FAIL output has."""
     global failed
     m = {"id": "webprobe", "version": "1.0.0", "api": api, "layer": "web", "name": {"en": "W"}, "description": {"en": "W"},
-         "author": "someone", "minPecoFence": "0.5.1", "permissions": perms}
+         "author": "someone", "minPecoFence": "0.5.1", "permissions": perms,
+         "methods": [{"name": name} for name in methods]}
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp) / "plugins" / "webprobe"
         root.mkdir(parents=True)
@@ -84,6 +85,13 @@ under = lambda host: {"index.html": script, "a.js": f"fetch('https://{host}/x').
 run("a host under a wildcard host", {"network": ["*.archive.org"]}, under("ia800.us.archive.org"), "PASS")
 run("the domain of a wildcard host itself", {"network": ["*.archive.org"]}, under("archive.org"), "Content Security Policy")
 run("a name that only ends like the wildcard's domain", {"network": ["*.archive.org"]}, under("evilarchive.org"), "Content Security Policy")
+
+# PecoFence 0.5.7: every method of plugin.json has its handler in the page.
+offers = {"index.html": script, "a.js": "if (pf.methods) pf.methods.handle('add', () => null);\n"}
+run("a page with the handler of its method", {}, offers, "PASS", methods=["add"])
+run("a page without the handler of one method", {}, offers, "no handler for the method list", methods=["add", "list"])
+run("a handler registered twice", {}, {"index.html": script, "a.js": "for (const i of [1, 2]) pf.methods.handle('add', () => i);\n"},
+    "a unique method name", methods=["add"])
 
 # The port of page_csp.rs against its own unit case (crates/core/src/page_csp.rs, inline_scripts_and_handlers_are_found).
 import importlib.util

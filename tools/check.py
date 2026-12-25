@@ -21,8 +21,9 @@ import subprocess
 import sys
 
 API = 3
-# The store's owner: the one account that may add or replace any plugin's pictures without a new
-# version (AGENTS.md section 9).
+# The store's owner: the one account that may update any plugin (a higher version, the author
+# field as it was), and add or replace any plugin's pictures without a new version (AGENTS.md
+# section 9).
 STORE_OWNER = "DayuanJiang"
 # A plugin's two pictures: English content (the default) and Chinese content (AGENTS.md section 1).
 PICTURES = ("screenshot.png", "screenshot.zh.png")
@@ -32,9 +33,27 @@ API3_RELEASE = "0.5.1"
 # page plays the files of a picked folder and internet radios, and takes the media keys); the
 # interface stays 3.
 MEDIA_RELEASE = "0.5.6"
-LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it"}
+# The display languages PecoFence has (Language in its crates/core/src/i18n.rs).
+# The first PecoFence whose light layer has console (console.log and its kin write a line for
+# the plugin's author). A main.js that calls it under an older minPecoFence asks typeof console
+# first, or has a console of its own: 0.5.6 has none and a bare call throws.
+CONSOLE_RELEASE = "0.5.7"
+CONSOLE_CALL = re.compile(r"(?m)^(?!\s*//).*(?<![.\w$])console\s*\.\s*(log|info|warn|error|debug)\s*\(")
+CONSOLE_ASKED = re.compile(r"\btypeof\s+console\b|\b(const|let|var)\s+console\b")
+LANGS = {"en", "zh-CN", "zh-TW", "ja", "ko", "de", "fr", "es", "pt-BR", "ru", "it", "tr"}
 TOP_KEYS = {"id", "version", "api", "layer", "name", "description", "author", "minPecoFence",
-            "permissions", "settings"}
+            "permissions", "settings", "methods"}
+# The first PecoFence whose plugins offer methods to other programs (pf.methods, `methods` in
+# plugin.json): an older one does not read the field and has no pf.methods.
+METHODS_RELEASE = "0.5.7"
+METHOD_CALL = re.compile(r"\bpf\.methods\s*\??\.\s*handle\s*\(")
+METHOD_ASKED = re.compile(r"\bif\s*\(\s*!?\s*pf\.methods\b|\btypeof\s+pf\.methods\b|\bpf\.methods\s*(&&|\?)")
+METHOD_FIELDS = {"name", "description", "inputSchema", "outputSchema", "mutates"}
+# The part of JSON Schema PecoFence checks a call with (its crates/core/src/method_schema.rs), and
+# the keywords that are there for the reader. A plugin with any other keyword is refused.
+SCHEMA_CHECKED = ("type", "properties", "required", "additionalProperties", "items", "enum", "minimum", "maximum")
+SCHEMA_NOTES = {"title", "description", "default", "examples"}
+SCHEMA_TYPES = {"null", "boolean", "object", "array", "number", "integer", "string"}
 # Interface 2: a manifest using any of these says api 2 (PecoFence's API2_FIELDS).
 API2 = ["commands", "drop", "launch", "media", "apps", "local"]
 # Interface 3: true or false each (PecoFence's API3_FIELDS).
@@ -48,9 +67,11 @@ FOLDERS = ["none", "read", "readwrite", "any"]
 # or Win in it (Ctrl+Alt+letter is AltGr on German, French, Polish and other layouts).
 KEY = re.compile(r"(?i)((ctrl|alt|shift|win)\+){1,4}([a-z0-9]|f([1-9]|1[0-9]|2[0-4])|num[0-9]|space|enter|tab|esc|"
                  r"backspace|insert|delete|home|end|pageup|pagedown|up|down|left|right)")
-RESERVED_KEYS = {"ctrl+space", "alt+space", "alt+tab", "alt+shift+tab", "ctrl+alt+tab", "alt+esc", "ctrl+esc",
-                 "ctrl+shift+esc", "alt+f4", "ctrl+alt+delete", "ctrl+a", "ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z",
-                 "ctrl+y", "ctrl+s"}
+# Common Windows shortcuts (PecoFence's RESERVED in hotkey.rs), each as the set of its keys: the
+# modifiers count in any order, as PecoFence reads them.
+RESERVED_KEYS = {frozenset(k.split("+")) for k in (
+    "ctrl+space", "alt+space", "alt+tab", "alt+shift+tab", "ctrl+alt+tab", "alt+esc", "ctrl+esc", "ctrl+shift+esc",
+    "alt+f4", "ctrl+alt+delete", "ctrl+a", "ctrl+c", "ctrl+v", "ctrl+x", "ctrl+z", "ctrl+y", "ctrl+s")}
 # A page's inline code and data:/blob: addresses: interface 3 (PecoFence 0.5.0 blocks them).
 INLINE = [
     (r"<script\b(?![^>]*\bsrc\s*=)[^>]*>\s*\S", "an inline <script>"),
@@ -150,8 +171,13 @@ USES = [
     ("folderany", r"\bpf\.folder\.writeBytes\s*\(", "pf.folder.writeBytes"),
     ("mediakeys", r"\bpf\.mediakeys\s*\(|\bpf\.on\(\s*['\"`]mediakey['\"`]", "pf.mediakeys or the mediakey event"),
 ]
-# What only PecoFence MEDIA_RELEASE and later has: the plugin then says that version in minPecoFence.
-NEWER_CALLS = [(r"\bpf\.folder\.(url|pickFile)\s*\(", "pf.folder.url or pf.folder.pickFile"), (r"\bpf\.mediakeys\s*\(", "pf.mediakeys")]
+# What only PecoFence MEDIA_RELEASE and later has, as (the call, its name, the test that asks
+# whether it is there). The plugin says that version in minPecoFence, or, for the two calls of
+# pf.folder, asks first (typeof pf.folder.url === "function") and goes without the call on an older
+# PecoFence, as two plugins of the store do.
+NEWER_CALLS = [(r"\bpf\.folder\.url\s*\(", "pf.folder.url", r"\btypeof\s+pf\.folder\.url\b"),
+               (r"\bpf\.folder\.pickFile\s*\(", "pf.folder.pickFile", r"\btypeof\s+pf\.folder\.pickFile\b"),
+               (r"\bpf\.mediakeys\s*\(", "pf.mediakeys", None)]
 URL = re.compile(r"(?i)\b(?:https?|wss?)://([^\s/\"'`<>()\\?#]+)")
 BUILT_URL = re.compile(r"(?i)['\"`](?:https?|wss?)://['\"`]?\s*\+|`(?:https?|wss?)://\$\{")
 
@@ -437,7 +463,7 @@ def check_key(c):
     elif not mods & {"ctrl", "alt", "win"} or mods == {"win"} or not mods & {"shift", "win"}:
         fail(f"permissions.commands {c.get('id')} key {key}: a key of its own holds Ctrl, Alt or Win, and Shift or Win "
              "(Win alone is Windows' own; Ctrl+Alt is AltGr on many keyboards)")
-    elif key.lower() in RESERVED_KEYS:
+    elif frozenset(key.lower().split("+")) in RESERVED_KEYS:
         fail(f"permissions.commands {c.get('id')} key {key} is a common Windows shortcut")
     else:
         needs3.append(f"the command key {key}")
@@ -507,6 +533,77 @@ def local_ports(p):
                 return None
             ports.add((c, port))
     return ports
+
+
+def check_schema(s, where):
+    """PecoFence's method_schema.rs: every keyword is one that is checked, with a value of its kind."""
+    if not isinstance(s, dict):
+        return fail(f"{where} is an object ({{}} takes any value)")
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    names = lambda v: isinstance(v, list) and all(isinstance(x, str) for x in v)
+    for key, v in s.items():
+        good = True
+        if key == "type":
+            kinds = [v] if isinstance(v, str) else v
+            good = names(kinds) and bool(kinds) and set(kinds) <= SCHEMA_TYPES
+        elif key == "properties":
+            good = isinstance(v, dict)
+            for name, field in v.items() if good else ():
+                check_schema(field, f"{where}.properties.{name}")
+        elif key == "items":
+            check_schema(v, f"{where}.items")
+        elif key == "required":
+            good = names(v)
+        elif key == "additionalProperties":
+            good = isinstance(v, bool)
+        elif key == "enum":
+            good = isinstance(v, list) and bool(v)
+        elif key in ("minimum", "maximum"):
+            good = number(v)
+        elif key not in SCHEMA_NOTES:
+            fail(f"{where} has '{key}', which PecoFence does not check (it checks {', '.join(SCHEMA_CHECKED)}): "
+                 "check it in the handler")
+        if not good:
+            fail(f"{where}.{key} has no value of its kind")
+
+
+def check_methods(methods):
+    """AGENTS.md section 3.6: what the plugin offers other programs, as PecoFence's check_manifest."""
+    if not isinstance(methods, list) or not all(isinstance(x, dict) for x in methods):
+        return fail("methods is a list of { name, description, inputSchema, outputSchema, mutates }")
+    seen = set()
+    for i, x in enumerate(methods):
+        name = x.get("name")
+        where = f"methods[{i}]"
+        if set(x) != METHOD_FIELDS:
+            fail(f"{where} has the five fields {', '.join(sorted(METHOD_FIELDS))} and no other")
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", name) or name in seen:
+            fail(f"{where}.name is up to 64 letters, digits, _ or -, a letter first, each name once")
+        seen.add(str(name))
+        if not isinstance(x.get("description"), str) or not x["description"].strip():
+            fail(f"{where}.description says in English what the method does and what it changes")
+        if not isinstance(x.get("mutates"), bool):
+            fail(f"{where}.mutates is true (a call can change something) or false")
+        for side in ("inputSchema", "outputSchema"):
+            if side in x:
+                check_schema(x[side], f"{where}.{side}")
+
+
+def check_method_calls(m, layer, files):
+    """The handlers are there, and a PecoFence without pf.methods is asked for or ruled out. A web
+    plugin's page answers the calls, its main.js gets none."""
+    code = [d.decode("utf-8-sig", errors="replace") for r, d in files.items()
+            if pathlib.PurePosixPath(r).suffix.lower() in CODE_EXT and not (layer == "web" and r == "main.js")]
+    offered, handled = bool(m.get("methods")), any(METHOD_CALL.search(text) for text in code)
+    if offered and not handled:
+        fail(f"plugin.json declares methods, but {'the page' if layer == 'web' else 'main.js'} never calls "
+             "pf.methods.handle(name, fn)")
+    if handled and not offered:
+        fail("the code calls pf.methods.handle, but plugin.json declares no methods")
+    if handled and version_ok(m.get("minPecoFence")) and version(m["minPecoFence"]) < version(METHODS_RELEASE):
+        if not any(METHOD_ASKED.search(text) for text in code):
+            fail(f"the code calls pf.methods, which PecoFence before {METHODS_RELEASE} does not have (the call throws "
+                 f"there): say minPecoFence {METHODS_RELEASE}, or ask if (pf.methods) first")
 
 
 def check_manifest(m, pid):
@@ -594,11 +691,13 @@ def check_manifest(m, pid):
         if kind in good and not good[kind]:
             fail(f"{where}.default does not fit its type {kind}" + {"text": " (at most 4000 characters)",
                  "secret": " (a secret has no default)", "device": " (a device has no default)"}.get(kind, ""))
+    check_methods(m.get("methods", []))
     return p
 
 
 def check_update(m, pid, base, pr_author):
-    """Updates: a higher version, changed only by the plugin's author."""
+    """Updates: a higher version, changed only by the plugin's author or by the store's owner; the
+    author field stays as it was."""
     old = subprocess.run(["git", "show", f"{base}:plugins/{pid}/plugin.json"], capture_output=True)
     if old.returncode != 0:
         if pr_author and pr_author != m.get("author"):
@@ -624,11 +723,15 @@ def check_update(m, pid, base, pr_author):
         fail(f"version {m.get('version')} must be higher than {old['version']}")
     if m.get("author") != old["author"]:
         fail(f"author changed from {old['author']} to {m.get('author')}")
-    if pr_author and pr_author != old["author"]:
-        fail(f"only {old['author']} can change this plugin (this pull request is by {pr_author})")
+    if pr_author and pr_author not in (old["author"], STORE_OWNER):
+        fail(f"only {old['author']} or the store's owner ({STORE_OWNER}) can change this plugin "
+             f"(this pull request is by {pr_author})")
+    by_owner = pr_author == STORE_OWNER and old["author"] != STORE_OWNER
     o, n = old.get("permissions", {}), m.get("permissions", {})
-    more = [f"{k}: {sorted(set(n.get(k, [])) - set(o.get(k, [])))}" for k in ("network", "links", "system")
-            if set(n.get(k, [])) - set(o.get(k, []))]
+    # As PecoFence's more_permissions: a link that was a network host before is not new.
+    had = lambda k: set(o.get(k, [])) | (set(o.get("network", [])) if k == "links" else set())
+    more = [f"{k}: {sorted(set(n.get(k, [])) - had(k))}" for k in ("network", "links", "system")
+            if set(n.get(k, [])) - had(k)]
     # Reading and writing are separate rights: read to write is new too, as PecoFence counts it.
     oc, nc = o.get("clipboard", "none"), n.get("clipboard", "none")
     if any(right in nc and right not in oc for right in ("read", "write")):
@@ -655,7 +758,11 @@ def check_update(m, pid, base, pr_author):
         more.append(f"local: {', '.join(f'{c} {port}' for c, port in sorted(new_ports))}")
     if more:
         warn(f"this update asks for more ({'; '.join(more)}): users confirm it before it installs")
-    print(f"PASS: update {old['version']} to {m.get('version')}")
+    elif n.get("system"):
+        # PecoFence's update_kind: a plugin that starts programs asks at every update.
+        warn("this plugin starts programs (permissions.system): users confirm every update of it before it installs")
+    print(f"PASS: update {old['version']} to {m.get('version')}"
+          + (f", by the store's owner for {old['author']}" if by_owner else ""))
 
 
 def check_code(files, p, layer):
@@ -836,9 +943,12 @@ def main():
     if failures == before:
         print("PASS: code rules")
     # pf.folder.url and `streams` (a web page): PecoFence 0.5.6 or later.
-    newer = [what for pattern, what in NEWER_CALLS
-             if any(re.search(pattern, d.decode("utf-8-sig", errors="replace")) for r, d in files.items()
-                    if pathlib.PurePosixPath(r).suffix.lower() in CODE_EXT)]
+    code = [d.decode("utf-8-sig", errors="replace") for r, d in files.items()
+            if pathlib.PurePosixPath(r).suffix.lower() in CODE_EXT]
+    newer, asked = [], []
+    for pattern, what, test in NEWER_CALLS:
+        if any(re.search(pattern, text) for text in code):
+            (asked if test and any(re.search(test, text) for text in code) else newer).append(what)
     if wildcards:
         newer.append("the wildcard host " + ", ".join(wildcards))
     for field in ("streams", "mediakeys"):
@@ -846,8 +956,23 @@ def main():
             newer.append(f"permissions.{field}")
             if layer != "web":
                 fail(f"permissions.{field} is for a web page, not for a light plugin's main.js")
-    if newer and version_ok(m.get("minPecoFence")) and version(m["minPecoFence"]) < version(MEDIA_RELEASE):
+    older = version_ok(m.get("minPecoFence")) and version(m["minPecoFence"]) < version(MEDIA_RELEASE)
+    if newer and older:
         fail(f"{', '.join(newer)} need minPecoFence {MEDIA_RELEASE} or later (the first PecoFence that has it)")
+    if asked and older:
+        warn(f"{', '.join(asked)}: only PecoFence {MEDIA_RELEASE} and later has it. The code asks whether the call is "
+             "there (typeof), so minPecoFence may stay lower: the plugin must work without the call there")
+    check_method_calls(m, layer, files)
+    # console in main.js, which runs in the light layer (a web plugin's too; a page has the browser's).
+    main_js = files.get("main.js", b"").decode("utf-8-sig", errors="replace")
+    if CONSOLE_CALL.search(main_js) and version_ok(m.get("minPecoFence")) \
+            and version(m["minPecoFence"]) < version(CONSOLE_RELEASE):
+        if CONSOLE_ASKED.search(main_js):
+            warn(f"main.js calls console, which only PecoFence {CONSOLE_RELEASE} and later has. The code asks "
+                 "typeof console (or has a console of its own), so minPecoFence may stay lower")
+        else:
+            fail(f"main.js calls console, which PecoFence before {CONSOLE_RELEASE} does not have (the call throws "
+                 f"there): say minPecoFence {CONSOLE_RELEASE}, or ask typeof console first")
     # Interface 3: what PecoFence 0.5.0 drops or blocks needs api 3 and minPecoFence 0.5.1 or later.
     if needs3 and m.get("api") != 3:
         fail(f"{'; '.join(dict.fromkeys(needs3))}: need api 3")

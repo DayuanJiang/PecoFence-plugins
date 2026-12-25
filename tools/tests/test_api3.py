@@ -88,6 +88,11 @@ check("Win+M is Windows' own", with_(3, "0.5.1", commands=key("Win+M")), "Shift 
 check("Ctrl+Shift+M with api 3", with_(3, "0.5.1", commands=key("Ctrl+Shift+M")), "PASS")
 check("a key needs api 3", with_(2, commands=key("Ctrl+Shift+M")), "need api 3")
 check("a key is a key", with_(3, "0.5.1", commands=key("Ctrl+Shift+Banana")), "joined by +")
+check("Ctrl+Shift+Esc is a common Windows shortcut", with_(3, "0.5.1", commands=key("Ctrl+Shift+Esc")), "common Windows shortcut")
+check("the same with the modifiers the other way round", with_(3, "0.5.1", commands=key("Shift+Ctrl+Esc")), "common Windows shortcut")
+check("Shift+Alt+Tab too", with_(3, "0.5.1", commands=key("Shift+Alt+Tab")), "common Windows shortcut")
+# The languages PecoFence shows: Turkish since 0.5.6. Another one is a warning, not a failure.
+check("a name in Turkish", {**BASE, "name": {"en": "Probe", "tr": "Sonda"}}, "PASS")
 check("five local ports need api 3",
       with_(2, local={"loopback": [{"port": p, "app": f"App{p}"} for p in range(8001, 8006)]}), "need api 3",
       readme="App8001 App8002 App8003 App8004 App8005")
@@ -109,6 +114,24 @@ check("pf.folder.pickFile needs folders", with_(3, "0.5.6", layer="web"), "pf.fo
 check("pf.folder.pickFile needs minPecoFence 0.5.6", with_(3, "0.5.1", layer="web", folders="read"), "minPecoFence 0.5.6", page_pick)
 check("pf.folder.pickFile with 0.5.6", with_(3, "0.5.6", layer="web", folders="read"), "PASS", page_pick)
 check("pf.folder.url with 0.5.6", with_(3, "0.5.6", layer="web", folders="read"), "PASS", page_url)
+# A plugin that asks whether the call is there may say an older PecoFence (peco-clock and
+# sticky-peco-notes do): each call needs its own question.
+asks_url = {"index.html": "<!doctype html><script src='a.js'></script>\n",
+            "a.js": "if (typeof pf.folder.url === 'function') pf.folder.url('C:\\\\Music\\\\a.mp3').catch(() => {});\n"}
+check("pf.folder.url behind typeof, minPecoFence 0.5.1", with_(3, "0.5.1", layer="web", folders="read"), "PASS", asks_url)
+asks_other = {"index.html": "<!doctype html><script src='a.js'></script>\n",
+              "a.js": "if (typeof pf.folder.url === 'function') pf.folder.pickFile(['m3u']).catch(() => {});\n"}
+check("pf.folder.pickFile behind the question for another call", with_(3, "0.5.1", layer="web", folders="read"),
+      "pf.folder.pickFile need minPecoFence 0.5.6", asks_other)
+# console in main.js: PecoFence 0.5.7, or behind typeof console (0.5.6 has none and the call throws).
+says = {"main.js": MAIN + "console.log('started');\n"}
+check("console in main.js needs minPecoFence 0.5.7", with_(1, "0.5.6"), "main.js calls console", says)
+check("console in main.js with 0.5.7", with_(1, "0.5.7"), "PASS", says)
+check("console behind typeof console, minPecoFence 0.5.0", with_(1, "0.5.0"), "PASS",
+      {"main.js": MAIN + "if (typeof console !== 'undefined') console.log('started');\n"})
+check("a console.log in a comment is no call", with_(1, "0.5.0"), "PASS", {"main.js": MAIN + "// console.log('started');\n"})
+check("a web page's console is the browser's", with_(3, "0.5.1", layer="web"), "PASS",
+      {"index.html": "<!doctype html><script src='a.js'></script>\n", "a.js": "console.log('started');\n"})
 check("streams needs api 3", with_(2, "0.5.6", layer="web", streams=True), "need api 3")
 check("streams needs minPecoFence 0.5.6", with_(3, "0.5.1", layer="web", streams=True), "minPecoFence 0.5.6")
 check("streams is for a web page", with_(3, "0.5.6", streams=True), "for a web page")
