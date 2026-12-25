@@ -1,6 +1,6 @@
 {
   "id": "launcher",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "api": 2,
   "layer": "light",
   "name": {
@@ -21,7 +21,7 @@
     "it": "Mettici i programmi, i file e le cartelle che usi spesso; un clic li apre."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "launch": true,
     "drop": ["files"],

@@ -1,7 +1,9 @@
 // Launcher: the programs, files and folders the user put into this fence; a click opens one.
 // It knows each item by its id, name and picture only: PecoFence keeps the paths and opens them
-// as a fence icon opens. An item's right-click menu moves it up, down or to the top: the order
-// is the list of ids in this fence's own data file (<fence id>-order.json).
+// as a fence icon opens. An item is dragged up or down to another place, and its right-click
+// menu moves it up, down or to the top: the order is the list of ids in this fence's own data
+// file (<fence id>-order.json). An empty fence offers three buttons that add a program, a file
+// or a folder.
 "use strict";
 const T = {
   en: ["Add a program…", "Add a file…", "Drop programs, files or folders here, or right-click this fence to add one.", "Add a folder…",
@@ -44,9 +46,13 @@ function draw() {
   const add = [{ id: "program", title: t[0] }, { id: "file", title: t[1] }, { id: "folder", title: t[3] }];
   const rows = items.map((it, i) => ({
     id: it.id,
-    cells: [
-      it.icon ? { id: it.id, image: it.icon, width: 20, height: 20 } : { id: it.id, icon: FILE },
-      { id: it.id, text: it.name, fill: true },
+    // Dragged up or down among the others: the event `reorder` says where it was let go.
+    draggable: true,
+    style: { flexDirection: "row", alignItems: "center", gap: 8 },
+    children: [
+      ...(it.icon ? [{ image: it.icon, height: 20, style: { flex: "none", width: 20 } }] : []),
+      { text: it.name, ...(!it.icon && { icon: FILE }),
+        style: { flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } },
     ],
     // A row's own menu takes the place of the fence's entries: they follow the three moves.
     menu: [
@@ -56,7 +62,14 @@ function draw() {
       { separator: true },
     ].concat(add),
   }));
-  if (!rows.length) rows.push({ text: t[2] });
+  // One column for the items, 6 px apart as the rows of the list were before.
+  const list = rows.length ? [{ style: { flexDirection: "column", gap: 6 }, children: rows.splice(0) }] : [];
+  rows.push(...list);
+  if (!rows.length) {
+    rows.push({ text: t[2], color: "gray" });
+    rows.push({ style: { flexDirection: "row", flexWrap: "wrap", gap: 8 }, children:
+      add.map((a) => ({ input: { type: "button", id: "add:" + a.id, value: a.title } })) });
+  }
   pf.show({ rows, menu: add });
 }
 
@@ -104,7 +117,19 @@ pf.on("drop", async (d) => {
   await pf.launch.add(d.files.map((_, i) => i)).catch(() => {});
   load();
 });
-pf.on("click", (c) => {
+// An item was dragged to another place: before the item `before`, or to the end.
+pf.on("reorder", (r) => {
+  const i = items.findIndex((it) => it.id === r.id);
+  const rest = items.filter((it) => it.id !== r.id);
+  const to = r.before == null ? rest.length : rest.findIndex((it) => it.id === r.before);
+  if (i >= 0 && to >= 0) move(i, to);
+});
+pf.on("click", async (c) => {
+  // A button of the empty fence: the dialog opens while this click is handled.
+  if (c.id.startsWith("add:")) {
+    if (await pf.launch.pick(c.id.slice(4))) load();
+    return;
+  }
   const now = pf.time.now();
   // The second click of a double-click opens nothing more.
   if (c.id === last.id && now - last.at < 600) return;
