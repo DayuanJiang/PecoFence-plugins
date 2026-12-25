@@ -1,6 +1,6 @@
 {
   "id": "daily-log",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 2,
   "layer": "light",
   "name": {
@@ -21,6 +21,6 @@
     "it": "Scrivi una riga e premi Ctrl+Invio: finisce, con l'ora, nel file Markdown di oggi in una cartella che scegli."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": { "folders": "readwrite" }
 }
