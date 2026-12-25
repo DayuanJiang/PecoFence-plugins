@@ -1,5 +1,6 @@
-// Countdown: days left until the dates in this fence's setting "dates", nearest first. Dates that
-// have passed show how long ago they were. Entries are separated by ";" (or "；") or new lines:
+// Countdown: days left until the dates in this fence's setting "dates", nearest first, as two
+// columns: the names at the left, the days in line at the right; the nearest date is bold.
+// Dates that have passed show how long ago they were. Entries are separated by ";" (or "；") or new lines:
 // "2026-12-25 Christmas" for one day, "12-25 Christmas" for the same day every year, "25 Payday"
 // for the same day every month.
 
@@ -87,12 +88,19 @@ function rows() {
   const upcoming = items.filter((i) => i.days >= 0).sort((a, b) => a.days - b.days);
   nearest = upcoming.length ? `${upcoming[0].name} ${when(upcoming[0].days)}` : undefined;
   const past = pf.settings.past ? items.filter((i) => i.days < 0).sort((a, b) => b.days - a.days) : [];
-  const out = upcoming.map((i) => ({
-    text: `${i.name}  ${when(i.days)}`,
+  // A line of the two columns: the name (cut with "…" when it is too long), then the days.
+  const line = (name, days, look) => [
+    { text: name, ...look, style: { minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } },
+    { text: days, ...look, style: { textAlign: "right" } },
+  ];
+  const lines = upcoming.flatMap((i, n) => line(i.name, when(i.days), {
     color: i.days <= 1 ? "green" : undefined,
-    bold: i.days === 0 || undefined,
+    bold: n === 0 || undefined,
   }));
-  for (const i of past) out.push({ text: `${i.name}  ${i.days === -1 ? t.yesterday : fill(t.ago, -i.days)}`, color: "gray" });
+  for (const i of past) lines.push(...line(i.name, i.days === -1 ? t.yesterday : fill(t.ago, -i.days), { color: "gray" }));
+  const out = lines.length
+    ? [{ style: { display: "grid", gridTemplateColumns: "1fr max-content", columnGap: 12, rowGap: 6 }, children: lines }]
+    : [];
   for (const i of items.filter((i) => i.bad)) out.push({ text: fill(t.bad, i.bad), color: "orange" });
   return out.length ? out : [{ text: t.none, color: "gray" }];
 }

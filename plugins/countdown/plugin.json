@@ -1,6 +1,6 @@
 {
   "id": "countdown",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "api": 1,
   "layer": "light",
   "name": {
@@ -30,7 +30,7 @@
     "it": "I giorni che mancano alle date scelte, la più vicina per prima."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {},
   "settings": [
     {
