@@ -1,6 +1,6 @@
 {
   "id": "home-assistant",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 2,
   "layer": "light",
   "name": {
@@ -21,7 +21,7 @@
     "it": "Sensori, luci e interruttori del tuo Home Assistant sulla rete locale; un clic accende o spegne una luce o un interruttore."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "local": { "lan": [{ "port": 8123, "app": "Home Assistant" }] }
   },
