@@ -1,7 +1,7 @@
 {
   "id": "github",
-  "version": "1.1.0",
-  "api": 1,
+  "version": "1.3.0",
+  "api": 2,
   "layer": "light",
   "name": {
     "en": "GitHub activity", "zh-CN": "GitHub 仓库动态", "zh-TW": "GitHub 存放庫動態",
@@ -23,7 +23,7 @@
     "it": "Le issue aperte, le pull request aperte e i commit più recenti di un repository GitHub, a scelta. Un clic li apre nel browser."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "network": ["api.github.com"],
     "links": ["github.com"]
@@ -39,6 +39,21 @@
         "ru": "Репозиторий (owner/name)", "it": "Repository (owner/name)"
       },
       "default": "DayuanJiang/PecoFence"
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "Access token for private repositories (optional)",
+        "zh-CN": "访问令牌（看私有仓库时填，可不填）", "zh-TW": "存取權杖（看私人存放庫時填，可不填）",
+        "ja": "アクセス トークン（プライベート リポジトリ用、省略可）", "ko": "액세스 토큰(비공개 저장소용, 선택)",
+        "de": "Zugriffstoken für private Repositorys (optional)",
+        "fr": "Jeton d'accès pour les dépôts privés (facultatif)",
+        "es": "Token de acceso para repositorios privados (opcional)",
+        "pt-BR": "Token de acesso para repositórios privados (opcional)",
+        "ru": "Токен доступа для закрытых репозиториев (необязательно)",
+        "it": "Token di accesso per i repository privati (facoltativo)"
+      }
     },
     {
       "key": "issues",
