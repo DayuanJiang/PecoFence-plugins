@@ -1,6 +1,6 @@
 {
   "id": "todo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "api": 1,
   "layer": "light",
   "name": {
@@ -21,7 +21,7 @@
     "it": "Un elenco di cose da fare nel riquadro: scrivi un'attività, spuntala quando è fatta e imposta promemoria giornalieri, settimanali, mensili o per un giorno. Niente lascia questo computer."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "background": true,
     "notify": true
