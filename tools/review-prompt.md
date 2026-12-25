@@ -35,6 +35,9 @@ How to review:
    microphone, the position and what the pointer or the focus show, check that the plugin sends
    them nowhere its visible purpose does not need (rule 5.4). Addresses built at run time count: say where they can go. Check that `README.md`
    says what is sent over the network and to which host, and why each program in `system` runs.
+   Every method of `methods` in `plugin.json` can be called by any program of the user: read its
+   handler (`pf.methods.handle`) and check that the description says everything the method changes
+   and gives back, and that it gives no `secret` setting to the caller (rule 5.4).
 4. Look for code a reader cannot follow: minified or packed code, long encoded strings, code made
    from text (also a `<script>` element built from fetched text), a library without its source and
    version. A file the material names as a library of libraries.json is that published file
@@ -51,7 +54,10 @@ How to review:
    see every branch is harmless.
 6. For an update, each changed file comes whole in its new version and as a unified diff to the
    old one: say what changed, and check that the change adds nothing the rules forbid or the
-   manifest does not declare. A pull request of the store's owner that only adds or replaces
+   manifest does not declare. The store's owner may update any author's plugin, with a higher
+   version and the `author` field unchanged (section 9 of the rules); the static check has already
+   checked who opened the pull request, so review it as any update.
+   A pull request of the store's owner that only adds or replaces
    a picture (`screenshot.png`, `screenshot.zh.png`) keeps the version (section 9 of the rules); the static check has already
    checked who opened it and that nothing else changed. Pictures are not shown to you.
 7. Section 6 (performance) is measured by the run check. Mention a likely problem (a busy timer,

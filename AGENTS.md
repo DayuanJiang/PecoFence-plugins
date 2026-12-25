@@ -88,7 +88,9 @@ plugin costs about 100 KB of memory, a web plugin 20 to 70 MB.
   `on...=` or `style=` attribute or a `data:` or `blob:` address. PecoFence 0.5.0 shows it as 需要更新
   PecoFence and still gets its take-down. `pf.folder.url`, `pf.folder.pickFile`, `streams`,
   `mediakeys` and a `*.` host came with PecoFence 0.5.6: the interface stays 3, and a plugin that
-  uses any of them says `minPecoFence` `0.5.6` or later. An older PecoFence then shows 需要更新
+  uses any of them says `minPecoFence` `0.5.6` or later (the two calls may also stand behind
+  `typeof pf.folder.url === "function"` in a plugin that works without them and says an older
+  PecoFence). An older PecoFence then shows 需要更新
   PecoFence; a plugin with a `*.` host is left out of the list of PecoFence 0.5.1 to 0.5.5 instead
   (they refuse the host). The view parts new in 0.5.0 (a row's
   `menu`, `hover`, `wheel`, `drag`, the `text` input) need no `api: 2`, only `minPecoFence`
