@@ -1,6 +1,6 @@
 {
   "id": "peco-clock",
-  "version": "1.5.28",
+  "version": "1.5.31",
   "api": 3,
   "layer": "web",
   "name": {
@@ -9,8 +9,8 @@
     "zh-TW": "時光壁紙"
   },
   "description": {
-    "en": "Desktop clock with 30 faces, 30 fonts, 16 colour effects, 11 backgrounds, lunar calendar, keyless weather, local wallpapers with slideshow and 200 transitions. Middle-click toggles no-wallpaper with fade, hover and slideshow with toast. Light/dark follows its wallpaper; no hover flash or white haze.",
-    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、16 种文字色彩动效、11 种背景材质，农历节气与免 Key 天气；本地图片/文件夹壁纸自动轮播与 200 种切换动效；无壁纸开关带淡入淡出，鼠标中键单击/长按/双击切无壁纸、悬浮显示、暂停轮播并显示屏幕提示；明暗跟随自身壁纸，久置悬浮不闪、换壁纸不发白。"
+    "en": "Desktop clock: 30 faces, 30 fonts, 16 colour effects, 11 backgrounds, lunar calendar, keyless weather, wallpapers with random start and 200 transitions. Middle-click toggles no-wallpaper, hover and slideshow with clear toast. Light/dark follows its wallpaper; no mask flash; pauses when covered.",
+    "zh-CN": "多功能桌面时钟：30 种数字样式、30 种字体、16 种文字色彩动效、11 种背景材质，农历节气与免 Key 天气；本地图片/文件夹壁纸启动随机、自动轮播与 200 种切换动效；无壁纸开关带淡入淡出，鼠标中键单击/长按/双击切无壁纸、悬浮显示、暂停轮播，提示带播放/暂停图标；明暗跟随自身壁纸，Windows 换壁纸或久置后悬浮不闪白遮罩，被遮挡时进一步省电。"
   },
   "author": "lisiwen",
   "minPecoFence": "0.5.1",
