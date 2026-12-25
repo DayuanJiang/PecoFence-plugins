@@ -1,6 +1,6 @@
 {
   "id": "ollama",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 2,
   "layer": "light",
   "name": {
@@ -21,7 +21,7 @@
     "it": "I modelli di Ollama su questo computer e una casella per fare una domanda a uno di essi."
   },
   "author": "DayuanJiang",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "local": { "loopback": [{ "port": 11434, "app": "Ollama" }] }
   }
