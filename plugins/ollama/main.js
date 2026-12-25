@@ -1,6 +1,7 @@
-// Ollama: the models of Ollama on this computer (http://127.0.0.1:11434, permissions.local),
-// a click picks the one to ask, and the box asks it (Ctrl+Enter or 提问); the answer comes
-// whole (no streaming), at most about 200 tokens.
+// Ollama: the models of Ollama on this computer (http://127.0.0.1:11434, permissions.local)
+// in a drop-down that picks the one to ask, a box for the question with the button that asks
+// in its corner (or Ctrl+Enter), and the answer in a card under it; the answer comes whole (no
+// streaming), at most about 200 tokens.
 "use strict";
 const BASE = "http://127.0.0.1:11434";
 const T = {
@@ -24,21 +25,34 @@ const fill = (text, v) => text.replace("{0}", v);
 let models = null, offline = false, chosen = "", question = "", answer = "", asking = false;
 const gb = (bytes) => (bytes / 1e9).toFixed(1) + " GB";
 
+// Segoe Fluent Icons: send.
+const SEND = String.fromCharCode(0xe724);
+
 function draw() {
   const rows = [];
   if (offline) rows.push({ id: "retry", text: t.off, color: "gray" });
   else if (!models) rows.push({ text: t.loading, color: "gray" });
   else if (!models.length) rows.push({ text: t.none, color: "gray" });
-  for (const m of models || []) {
-    const on = m.name === chosen;
-    const about = [m.details && m.details.parameter_size, gb(m.size)].filter(Boolean).join(" · ");
-    rows.push({ id: "model:" + m.name, spans: [{ text: m.name, bold: on }, { text: "  " + about, color: "gray" }] });
-  }
   if (models && models.length) {
-    rows.push({ input: { type: "text", id: "question", lines: 3, value: question, placeholder: fill(t.ask, chosen), max: 4000 } });
-    rows.push({ cells: [{ text: "", fill: true }, { id: "ask", text: t.send }] });
+    // The model to ask: its name, its size in parameters and on the disk.
+    const options = models.map((m) => ({ value: m.name,
+      label: [m.name, m.details && m.details.parameter_size, gb(m.size)].filter(Boolean).join(" · ") }));
+    rows.push({ input: { type: "select", id: "model", value: chosen, options } });
+    // The question, with the button that asks in the box's corner.
+    rows.push({ style: { flexDirection: "column" }, children: [
+      { input: { type: "text", id: "question", lines: 3, value: question, placeholder: fill(t.ask, chosen), max: 4000 },
+        style: { paddingRight: 40 } },
+      // (While the box is empty there is nothing to ask: the same sign without a face, which takes no click.)
+      { input: question.trim() ? { type: "submit", id: "ask", value: SEND } : { type: "button", value: SEND }, tip: t.send,
+        style: { position: "absolute", right: 6, bottom: 6, width: 28, height: 28, borderRadius: 14, fontSize: 12,
+                 ...(!question.trim() && { backgroundColor: "transparent" }) } },
+    ] });
     if (asking) rows.push({ text: fill(t.thinking, chosen), color: "gray" });
-    else if (answer) rows.push({ text: answer, id: "answer" });
+    else if (answer) {
+      // The answer on a faint plate without an edge: a box to type in has a face and a bottom line.
+      rows.push({ style: { padding: "8px 10px", borderRadius: 6, backgroundColor: "SelectedItem" },
+        children: [{ text: answer, style: { flex: 1, minWidth: 0 } }] });
+    }
   }
   pf.show({ rows });
 }
@@ -75,10 +89,20 @@ async function ask() {
 pf.on("click", (e) => {
   if (e.id === "retry") load();
   if (e.id === "ask") ask();
-  if (e.id && e.id.startsWith("model:")) { chosen = e.id.slice(6); draw(); }
 });
-pf.on("change", (e) => { if (e.id === "question") question = e.text; });
+pf.on("change", (e) => {
+  if (e.id === "question") typed(e.text);
+  if (e.id === "model" && (models || []).some((m) => m.name === e.value)) { chosen = e.value; draw(); }
+});
 pf.on("submit", (e) => { if (e.id === "question") ask(); });
+// The text of the box, when its edit ended and while the user types: the button turns to the
+// accent colour with the first character and back when the box is empty.
+function typed(text) {
+  const was = Boolean(question.trim());
+  question = text;
+  if (was !== Boolean(question.trim())) draw();
+}
+pf.on("input", (e) => { if (e.id === "question") typed(e.value); });
 pf.on("show", load);
 pf.on("lang", () => { t = texts(); draw(); });
 pf.every(60, load);
