@@ -1,0 +1,522 @@
+{
+  "id": "flow-todo",
+  "version": "1.0.0",
+  "api": 3,
+  "layer": "web",
+  "name": {
+    "en": "Peco Flow Todo",
+    "zh-CN": "流式待办",
+    "zh-TW": "流式待辦"
+  },
+  "description": {
+    "en": "A fixed to-do in a fence: priority, tags, due dates, repeat rules, subtasks and images. Group and count, inline option popups and due reminders. Local by default.",
+    "zh-CN": "栅栏里的固定待办：优先级、标签、截止日期、重复规则、子待办和图片。支持分组统计、内联选项与到期提醒。数据默认只存本机。",
+    "zh-TW": "柵欄裡的固定待辦：優先級、標籤、截止日期、重複規則、子待辦和圖片。支援分組統計、內聯選項與到期提醒。資料預設只存本機。"
+  },
+  "author": "lisiwen",
+  "minPecoFence": "0.5.1",
+  "permissions": {
+    "notify": true,
+    "background": true,
+    "drop": [
+      "files"
+    ],
+    "commands": [
+      {
+        "id": "quick-add",
+        "title": {
+          "en": "Quick add task",
+          "zh-CN": "快速添加待办",
+          "zh-TW": "快速新增待辦"
+        },
+        "key": "Alt+Shift+T"
+      }
+    ]
+  },
+  "settings": [
+    {
+      "key": "groupBy",
+      "type": "choice",
+      "label": {
+        "en": "Group by",
+        "zh-CN": "分组方式",
+        "zh-TW": "分組方式"
+      },
+      "options": [
+        {
+          "value": "none",
+          "label": {
+            "en": "None",
+            "zh-CN": "不分组",
+            "zh-TW": "不分組"
+          }
+        },
+        {
+          "value": "tag",
+          "label": {
+            "en": "Tag",
+            "zh-CN": "按标签",
+            "zh-TW": "依標籤"
+          }
+        },
+        {
+          "value": "priority",
+          "label": {
+            "en": "Priority",
+            "zh-CN": "按优先级",
+            "zh-TW": "依優先級"
+          }
+        },
+        {
+          "value": "due",
+          "label": {
+            "en": "Due date",
+            "zh-CN": "按截止日期",
+            "zh-TW": "依截止日期"
+          }
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "key": "sortBy",
+      "type": "choice",
+      "label": {
+        "en": "Sort by",
+        "zh-CN": "排序方式",
+        "zh-TW": "排序方式"
+      },
+      "options": [
+        {
+          "value": "manual",
+          "label": {
+            "en": "Manual",
+            "zh-CN": "手动",
+            "zh-TW": "手動"
+          }
+        },
+        {
+          "value": "priority",
+          "label": {
+            "en": "Priority",
+            "zh-CN": "按优先级",
+            "zh-TW": "依優先級"
+          }
+        },
+        {
+          "value": "due",
+          "label": {
+            "en": "Due date",
+            "zh-CN": "按截止日期",
+            "zh-TW": "依截止日期"
+          }
+        },
+        {
+          "value": "created",
+          "label": {
+            "en": "Created",
+            "zh-CN": "按创建时间",
+            "zh-TW": "依建立時間"
+          }
+        }
+      ],
+      "default": "manual"
+    },
+    {
+      "key": "hideDone",
+      "type": "switch",
+      "label": {
+        "en": "Hide completed tasks",
+        "zh-CN": "隐藏已完成",
+        "zh-TW": "隱藏已完成"
+      },
+      "default": false
+    },
+    {
+      "key": "dueStyle",
+      "type": "choice",
+      "label": {
+        "en": "Due date display",
+        "zh-CN": "截止日期显示",
+        "zh-TW": "截止日期顯示"
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "en": "Hidden",
+            "zh-CN": "不显示",
+            "zh-TW": "不顯示"
+          }
+        },
+        {
+          "value": "rel",
+          "label": {
+            "en": "Relative",
+            "zh-CN": "相对时间",
+            "zh-TW": "相對時間"
+          }
+        },
+        {
+          "value": "md",
+          "label": {
+            "en": "M/D",
+            "zh-CN": "月/日",
+            "zh-TW": "月/日"
+          }
+        }
+      ],
+      "default": "rel"
+    },
+    {
+      "key": "showImages",
+      "type": "switch",
+      "label": {
+        "en": "Show attached images",
+        "zh-CN": "显示附加图片",
+        "zh-TW": "顯示附加圖片"
+      },
+      "default": true
+    },
+    {
+      "key": "showProgress",
+      "type": "switch",
+      "label": {
+        "en": "Show progress bar",
+        "zh-CN": "显示进度条",
+        "zh-TW": "顯示進度條"
+      },
+      "default": true
+    },
+    {
+      "key": "showCaption",
+      "type": "switch",
+      "label": {
+        "en": "Show count when rolled up",
+        "zh-CN": "收起时显示完成数",
+        "zh-TW": "收起時顯示完成數"
+      },
+      "default": true
+    },
+    {
+      "key": "defaultPriority",
+      "type": "choice",
+      "label": {
+        "en": "Default priority",
+        "zh-CN": "新任务默认优先级",
+        "zh-TW": "新任務預設優先級"
+      },
+      "options": [
+        {
+          "value": "none",
+          "label": {
+            "en": "None",
+            "zh-CN": "无",
+            "zh-TW": "無"
+          }
+        },
+        {
+          "value": "low",
+          "label": {
+            "en": "Low",
+            "zh-CN": "低",
+            "zh-TW": "低"
+          }
+        },
+        {
+          "value": "med",
+          "label": {
+            "en": "Medium",
+            "zh-CN": "中",
+            "zh-TW": "中"
+          }
+        },
+        {
+          "value": "high",
+          "label": {
+            "en": "High",
+            "zh-CN": "高",
+            "zh-TW": "高"
+          }
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "key": "defaultRepeat",
+      "type": "choice",
+      "label": {
+        "en": "Default repeat rule",
+        "zh-CN": "新任务默认重复",
+        "zh-TW": "新任務預設重複"
+      },
+      "options": [
+        {
+          "value": "none",
+          "label": {
+            "en": "None",
+            "zh-CN": "不重复",
+            "zh-TW": "不重複"
+          }
+        },
+        {
+          "value": "daily",
+          "label": {
+            "en": "Daily",
+            "zh-CN": "每天",
+            "zh-TW": "每天"
+          }
+        },
+        {
+          "value": "weekly",
+          "label": {
+            "en": "Weekly",
+            "zh-CN": "每周",
+            "zh-TW": "每週"
+          }
+        },
+        {
+          "value": "monthly",
+          "label": {
+            "en": "Monthly",
+            "zh-CN": "每月",
+            "zh-TW": "每月"
+          }
+        }
+      ],
+      "default": "none"
+    },
+    {
+      "key": "remindBefore",
+      "type": "choice",
+      "label": {
+        "en": "Remind before due",
+        "zh-CN": "到期前提醒",
+        "zh-TW": "到期前提醒"
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "en": "Off",
+            "zh-CN": "关闭",
+            "zh-TW": "關閉"
+          }
+        },
+        {
+          "value": "0",
+          "label": {
+            "en": "At due time",
+            "zh-CN": "到期时",
+            "zh-TW": "到期時"
+          }
+        },
+        {
+          "value": "5",
+          "label": {
+            "en": "5 min before",
+            "zh-CN": "提前 5 分钟",
+            "zh-TW": "提前 5 分鐘"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 min before",
+            "zh-CN": "提前 15 分钟",
+            "zh-TW": "提前 15 分鐘"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 hour before",
+            "zh-CN": "提前 1 小时",
+            "zh-TW": "提前 1 小時"
+          }
+        },
+        {
+          "value": "1440",
+          "label": {
+            "en": "1 day before",
+            "zh-CN": "提前 1 天",
+            "zh-TW": "提前 1 天"
+          }
+        }
+      ],
+      "default": "15"
+    },
+    {
+      "key": "doneLink",
+      "type": "choice",
+      "label": {
+        "en": "Parent-child completion link",
+        "zh-CN": "父子任务完成联动",
+        "zh-TW": "父子任務完成聯動"
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "en": "Off",
+            "zh-CN": "关闭",
+            "zh-TW": "關閉"
+          }
+        },
+        {
+          "value": "auto",
+          "label": {
+            "en": "Subtasks complete parent",
+            "zh-CN": "子任务完成时父任务跟随",
+            "zh-TW": "子任務完成時父任務跟隨"
+          }
+        }
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "confirmDelete",
+      "type": "switch",
+      "label": {
+        "en": "Two-step delete",
+        "zh-CN": "两步确认删除",
+        "zh-TW": "兩步確認刪除"
+      },
+      "default": true
+    },
+    {
+      "key": "notifySound",
+      "type": "switch",
+      "label": {
+        "en": "Play a sound with reminders",
+        "zh-CN": "提醒时播放声音",
+        "zh-TW": "提醒時播放聲音"
+      },
+      "default": false
+    },
+    {
+      "key": "overdue",
+      "type": "choice",
+      "label": {
+        "en": "Overdue reminder",
+        "zh-CN": "逾期提醒",
+        "zh-TW": "逾期提醒"
+      },
+      "options": [
+        {
+          "value": "off",
+          "label": {
+            "en": "Off",
+            "zh-CN": "关闭",
+            "zh-TW": "關閉"
+          }
+        },
+        {
+          "value": "1",
+          "label": {
+            "en": "Every hour",
+            "zh-CN": "每小时",
+            "zh-TW": "每小時"
+          }
+        },
+        {
+          "value": "6",
+          "label": {
+            "en": "Every 6 hours",
+            "zh-CN": "每 6 小时",
+            "zh-TW": "每 6 小時"
+          }
+        },
+        {
+          "value": "24",
+          "label": {
+            "en": "Once a day",
+            "zh-CN": "每天一次",
+            "zh-TW": "每天一次"
+          }
+        }
+      ],
+      "default": "24"
+    },
+    {
+      "key": "popupTheme",
+      "type": "choice",
+      "label": {
+        "en": "Popup glass tint",
+        "zh-CN": "弹窗玻璃色调",
+        "zh-TW": "彈窗玻璃色調"
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Auto (follow fence ink)",
+            "zh-CN": "自动（跟随栅栏字色）",
+            "zh-TW": "自動（跟隨柵欄字色）"
+          }
+        },
+        {
+          "value": "dark",
+          "label": {
+            "en": "Dark glass",
+            "zh-CN": "深色玻璃",
+            "zh-TW": "深色玻璃"
+          }
+        },
+        {
+          "value": "light",
+          "label": {
+            "en": "Light glass",
+            "zh-CN": "浅色玻璃",
+            "zh-TW": "淺色玻璃"
+          }
+        }
+      ],
+      "default": "auto"
+    },
+    {
+      "key": "doneSort",
+      "type": "choice",
+      "label": {
+        "en": "Completed task position & order",
+        "zh-CN": "已完成待办位置与排序",
+        "zh-TW": "已完成待辦位置與排序"
+      },
+      "options": [
+        {
+          "value": "keep",
+          "label": {
+            "en": "Keep in place",
+            "zh-CN": "保持原位",
+            "zh-TW": "保持原位"
+          }
+        },
+        {
+          "value": "bottom",
+          "label": {
+            "en": "Bottom (follow current sort)",
+            "zh-CN": "移到底部（按当前排序）",
+            "zh-TW": "移到底部（依目前排序）"
+          }
+        },
+        {
+          "value": "bottomRecent",
+          "label": {
+            "en": "Bottom (most recently completed first)",
+            "zh-CN": "移到底部（最新完成的在前）",
+            "zh-TW": "移到底部（最新完成的在前）"
+          }
+        },
+        {
+          "value": "bottomOldest",
+          "label": {
+            "en": "Bottom (oldest completed first)",
+            "zh-CN": "移到底部（最早完成的在前）",
+            "zh-TW": "移到底部（最早完成的在前）"
+          }
+        }
+      ],
+      "default": "bottom"
+    }
+  ]
+}

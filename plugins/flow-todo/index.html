@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peco Flow Todo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-pop="dark">
+<div id="app">
+  <div id="entry">
+    <div class="entry-box">
+      <input id="addInput" class="input add" type="text" autocomplete="off" placeholder="">
+      <span id="progress" class="entry-progress" title=""></span>
+    </div>
+  </div>
+  <div id="quickBar" class="quick-bar"></div>
+  <div id="filterWrap" class="filter-wrap" hidden>
+    <input id="filterInput" class="input filter" type="text" autocomplete="off" placeholder="">
+    <button id="filterClear" class="filter-clear" type="button" hidden>×</button>
+  </div>
+  <div id="panelWrap" class="panel-wrap">
+    <div id="panelInner" class="panel-inner"></div>
+  </div>
+  <div id="list" class="list"></div>
+  <div id="toast" class="toast"></div>
+</div>
+<div id="hoverCard" class="hover-card" hidden></div>
+<div id="popover" class="popover" hidden></div>
+<div id="lightbox" class="lightbox" hidden></div>
+<script src="i18n.js"></script>
+<script src="helpers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
