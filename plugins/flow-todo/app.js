@@ -1226,7 +1226,6 @@ function taskNode(item, isChild, c, animParentId) {
     const labelTxt = preset ? pickLang(preset) : currentTag;
     const chipEl = el("button", "t-tag tag-" + colorCls + (state.view.tagFilter === currentTag ? " on" : "") + " clickable");
     chipEl.type = "button";
-    chipEl.appendChild(el("span", "tag-dot"));
     chipEl.appendChild(document.createTextNode(labelTxt));
     chipEl.title = t.addTag + ": " + labelTxt;
     chipEl.addEventListener("click", e => {
@@ -1297,6 +1296,57 @@ function taskNode(item, isChild, c, animParentId) {
   if (c.showImages && item.images.length) badges.appendChild(clickable(G.image, fmt(t.pic, item.images.length), "", "images"));
   if (kids.length) badges.appendChild(badge(fmt(t.subCount, kids.filter(k => k.done).length, kids.length), "sub"));
   main.appendChild(badges);
+
+  // Inline hover color picker: default dot morphs into a fixed-width wheel-scrollable swatch capsule.
+  const colorWrap = el("div", "t-color");
+  const colorDot = el("span", "t-color-dot");
+  colorDot.dataset.c = item.bgColor || "";
+  colorWrap.appendChild(colorDot);
+  const colorList = el("div", "t-color-list");
+  for (const col of CARD_COLORS) {
+    const sw = el("button", "mi-swatch t-sw" + ((item.bgColor || "") === col ? " on" : ""));
+    sw.type = "button";
+    sw.dataset.c = col;
+    sw.addEventListener("click", e => {
+      e.stopPropagation();
+      item.bgColor = col;
+      colorDot.dataset.c = col;
+      const grp = box.closest && box.closest(".task-group");
+      if (col) box.dataset.bg = col; else delete box.dataset.bg;
+      if (grp) { if (col) grp.dataset.bg = col; else delete grp.dataset.bg; }
+      colorList.querySelectorAll(".t-sw").forEach(n => n.classList.toggle("on", n.dataset.c === col));
+      save();
+    });
+    colorList.appendChild(sw);
+  }
+  let colorScrollTarget = 0;
+  let colorScrollRaf = 0;
+  colorList.addEventListener("wheel", e => {
+    const maxScroll = colorList.scrollWidth - colorList.clientWidth;
+    if (maxScroll <= 1) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      e.stopPropagation();
+      // Dampen Windows mouse wheel notches (typically 100-120px) so one notch shifts ~2 swatches smoothly.
+      const step = Math.sign(e.deltaY) * Math.min(40, Math.max(18, Math.abs(e.deltaY) * 0.34));
+      if (!colorScrollRaf) colorScrollTarget = colorList.scrollLeft;
+      colorScrollTarget = Math.max(0, Math.min(maxScroll, colorScrollTarget + step));
+      const tick = () => {
+        const diff = colorScrollTarget - colorList.scrollLeft;
+        if (Math.abs(diff) < 0.6) {
+          colorList.scrollLeft = colorScrollTarget;
+          colorScrollRaf = 0;
+          return;
+        }
+        colorList.scrollLeft += diff * 0.28;
+        colorScrollRaf = requestAnimationFrame(tick);
+      };
+      if (!colorScrollRaf) colorScrollRaf = requestAnimationFrame(tick);
+    }
+  }, { passive: false });
+  colorWrap.addEventListener("click", e => e.stopPropagation());
+  colorWrap.appendChild(colorList);
+  main.appendChild(colorWrap);
 
   // Dedicated Markdown content button: opens the Markdown note editor without hijacking dblclick rename.
   const noteBtn = el("button", "t-note-btn" + (item.note ? " has-note" : ""));
@@ -1485,18 +1535,27 @@ function chip(icon, label, on, onClick) {
   return b;
 }
 
+function tagMeta(tag) {
+  const preset = (typeof PRESET_TAGS !== "undefined" && PRESET_TAGS.find(p => p.id === tag)) || null;
+  return {
+    color: preset && preset.color ? preset.color : tagColor(tag),
+    label: preset ? pickLang(preset) : tag
+  };
+}
+
 function tagFilterChip(tag, on, onClick) {
-  const b = el("button", "t-tag tag-" + tagColor(tag) + (on ? " on" : ""));
+  const meta = tagMeta(tag);
+  const b = el("button", "t-tag tag-" + meta.color + (on ? " on" : ""));
   b.type = "button";
-  b.appendChild(el("span", "tag-dot"));
-  b.appendChild(document.createTextNode(tag));
+  b.appendChild(document.createTextNode(meta.label));
   b.addEventListener("click", e => { e.stopPropagation(); onClick(); });
   return b;
 }
 
 function tagMenuChip(tag, on, onClick) {
-  const b = chip("", tag, on, onClick);
-  b.classList.add("tag-" + tagColor(tag));
+  const meta = tagMeta(tag);
+  const b = chip("", meta.label, on, onClick);
+  b.classList.add("tag-" + meta.color);
   b.insertBefore(el("span", "tag-dot"), b.firstChild);
   return b;
 }
@@ -1737,11 +1796,17 @@ function menuPanel(item, c) {
     const presets = (typeof PRESET_TAGS !== "undefined") ? PRESET_TAGS : [];
     for (const p of presets) {
       const label = pickLang(p);
-      wrap.appendChild(menuItem("", label, () => {
+      const b = menuItem("", label, () => {
         item.tags = p.id ? [p.id] : [];
         save();
+        // Re-render first so the new tag appears immediately, then play the menu close animation.
+        render();
         closeMenu();
-      }, { on: current === p.id, radio: true }));
+      }, { on: current === p.id, radio: true });
+      const dot = el("span", "tag-dot " + (p.color ? "tag-" + p.color : "tag-none"));
+      const lblEl = b.querySelector(".mi-label");
+      if (lblEl) b.insertBefore(dot, lblEl);
+      wrap.appendChild(b);
     }
   } else if (menuField === "note") {
     wrap.appendChild(menuHeader(t.noteContent));
@@ -1881,35 +1946,20 @@ function menuPanel(item, c) {
     wrap.appendChild(menuItem(G.clock, t.remindCfg, () => { menuField = "remind"; menuFromMore = true; render(); }));
     wrap.appendChild(menuItem(G.image, t.image, () => { menuField = "images"; menuFromMore = true; render(); }));
     wrap.appendChild(menuSep());
-    wrap.appendChild(cfgLabel(t.cardColor));
-    const swRow = el("div", "mi-swatches");
-    for (const col of CARD_COLORS) {
-      const sw = el("button", "mi-swatch" + ((item.bgColor || "") === col ? " on" : ""));
-      sw.type = "button";
-      sw.dataset.c = col;
-      sw.title = col || t.colorDefault;
-      sw.addEventListener("click", e => {
-        e.stopPropagation();
-        item.bgColor = col;
-        // Update both the task card and its enclosing task-group so expanded subtasks match instantly.
-        const card = $("list") && $("list").querySelector('.task[data-id="' + item.id + '"]');
-        const grp = card && card.closest ? card.closest(".task-group") : null;
-        if (card) { if (col) card.dataset.bg = col; else delete card.dataset.bg; }
-        if (grp) { if (col) grp.dataset.bg = col; else delete grp.dataset.bg; }
-        swRow.querySelectorAll(".mi-swatch").forEach(n => n.classList.toggle("on", n.dataset.c === col));
-        save();
-      });
-      swRow.appendChild(sw);
-    }
-    wrap.appendChild(swRow);
-    wrap.appendChild(menuItem(rm, item.remindOverride === "off" ? t.remindOff : item.remindOverride === "on" ? t.remindOn : t.remindDefault, () => {
+    const remindLabel = () => item.remindOverride === "off" ? t.remindOff : item.remindOverride === "on" ? t.remindOn : t.remindDefault;
+    const remindBtn = menuItem(rm, remindLabel(), () => {
       const order = ["", "off", "on"];
       item.remindOverride = order[(order.indexOf(item.remindOverride) + 1) % order.length];
       item.notified = false;
       item.dueNotified = false;
+      // Update in place instead of rebuilding the whole menu.
+      const ico = remindBtn.querySelector(".mi-ico");
+      const lbl = remindBtn.querySelector(".mi-label");
+      if (ico) ico.textContent = item.remindOverride === "off" ? G.bellOff : G.bell;
+      if (lbl) lbl.textContent = remindLabel();
       save();
-      render();
-    }));
+    });
+    wrap.appendChild(remindBtn);
     if (item.snoozeUntil > Date.now()) wrap.appendChild(menuItem(G.bell, t.snooze, () => { snooze(item.id, 10); closeMenu(); }));
     wrap.appendChild(menuSep());
     wrap.appendChild(menuItem(G.delete, confirmDelId === item.id ? t.delConfirm : t.del, () => removeTask(item.id), { danger: true }));
@@ -2126,9 +2176,12 @@ function renderPopover() {
   if (menuCloseTimer) { clearTimeout(menuCloseTimer); menuCloseTimer = null; }
 
   const isSameTask = !pop.hidden && !pop.classList.contains("pop-closing") && lastPopId === item.id;
+  const sameField = isSameTask && lastPopField === menuField;
   const fieldChanged = isSameTask && lastPopField !== menuField;
   const goingForward = fieldChanged && menuFromMore && !lastPopFromMore;
   const goingBack = fieldChanged && !menuFromMore && lastPopFromMore;
+  const prevSc = sameField ? pop.querySelector(".pop-scroll") : null;
+  const prevScrollTop = prevSc ? prevSc.scrollTop : 0;
 
   // Refresh anchor rect from live DOM element when available so resize/layout shifts stay snapped.
   if (menuAnchorEl && menuAnchorEl.isConnected && menuAnchorEl.getBoundingClientRect) {
@@ -2140,17 +2193,20 @@ function renderPopover() {
 
   document.body.classList.add("has-pop");
   pop.classList.remove("pop-closing");
+  pop.classList.toggle("pop-wide", menuField === "repeat" || menuField === "remind" || menuField === "note");
   // Only smooth-slide position when staying inside the same menu (e.g. submenu resize).
   // Switching to a different button/task snaps immediately for crisp responsiveness.
-  pop.classList.toggle("pop-smooth", isSameTask);
+  pop.classList.toggle("pop-smooth", isSameTask && !sameField);
   pop.innerHTML = "";
   const sc = el("div", "pop-scroll");
   const body = menuPanel(item, cfg());
-  if (goingForward) body.classList.add("swap-forward");
+  if (sameField) body.classList.add("no-anim");
+  else if (goingForward) body.classList.add("swap-forward");
   else if (goingBack) body.classList.add("swap-back");
   sc.appendChild(body);
   pop.appendChild(sc);
   pop.hidden = false;
+  if (sameField && prevScrollTop > 0) sc.scrollTop = prevScrollTop;
 
   if (editing && editing.id === item.id) {
     const inp = $("editInput");
@@ -2281,6 +2337,50 @@ function editorNode(item) {
   return wrap;
 }
 
+function resolveTheme(explicitTheme, c) {
+  c = c || cfg();
+  if (c.popupTheme === "light" || c.popupTheme === "dark") return c.popupTheme;
+  // Invert the host background tone in auto mode so UI cards stand out clearly:
+  // dark wallpaper ("dark") gets light UI cards; light wallpaper ("light") gets dark UI cards.
+  const hostTheme = explicitTheme || (typeof pf !== "undefined" ? pf.theme : "");
+  if (hostTheme === "dark") return "light";
+  if (hostTheme === "light") return "dark";
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "dark" : "light";
+}
+
+function applyTheme(explicitTheme, c) {
+  const mode = resolveTheme(explicitTheme, c);
+  document.body.dataset.pop = mode;
+  document.documentElement.dataset.theme = mode;
+  document.documentElement.style.colorScheme = mode;
+  return mode;
+}
+
+let marqueeRaf = 0;
+function updateMarquees() {
+  marqueeRaf = 0;
+  const list = $("list");
+  if (!list) return;
+  const rows = list.querySelectorAll(".t-text");
+  for (const wrap of rows) {
+    const lbl = wrap.querySelector(".t-label");
+    if (!lbl) continue;
+    lbl.classList.remove("marquee");
+    lbl.style.removeProperty("--mq-dist");
+    lbl.style.removeProperty("--mq-dur");
+    const overflow = lbl.scrollWidth - wrap.clientWidth;
+    if (overflow > 2 && wrap.clientWidth > 0) {
+      lbl.style.setProperty("--mq-dist", "-" + Math.ceil(overflow + 8) + "px");
+      lbl.style.setProperty("--mq-dur", Math.max(4, (overflow * 0.055)).toFixed(2) + "s");
+      lbl.classList.add("marquee");
+    }
+  }
+}
+function scheduleMarquees() {
+  if (marqueeRaf) return;
+  marqueeRaf = requestAnimationFrame(updateMarquees);
+}
+
 function render(opts) {
   if (!loaded) return;
   clearTitleClickTimer();
@@ -2290,11 +2390,7 @@ function render(opts) {
   const now = Date.now();
   const st = stats(c, now);
   document.documentElement.lang = langCode();
-
-  const autoInk = (pf.theme === "light" || pf.theme === "dark")
-    ? pf.theme
-    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  document.body.dataset.pop = c.popupTheme === "auto" ? autoInk : c.popupTheme;
+  applyTheme("", c);
 
   if (!skipPost && pf.post) {
     pf.post({
@@ -2338,12 +2434,13 @@ function render(opts) {
       const makePersistentQb = (glyph, onClick, extraCls) => {
         const b = el("button", "qb" + (extraCls ? " " + extraCls : ""));
         b.type = "button";
-        if (glyph) b.appendChild(icEl(glyph));
+        const ico = glyph ? icEl(glyph) : null;
+        if (ico) b.appendChild(ico);
         const lbl = document.createElement("span");
         lbl.className = "qb-lbl";
         b.appendChild(lbl);
         b.addEventListener("click", onClick);
-        return { btn: b, lbl };
+        return { btn: b, ico, lbl };
       };
       const seg = el("div", "qb-seg");
       const dateRef = makePersistentQb(G.calendar, () => {
@@ -2425,6 +2522,8 @@ function render(opts) {
     }
 
     const curDate = dateModes.indexOf(v.dateMode) >= 0 ? v.dateMode : "all";
+    const dateIcons = { all: "\uE787", today: "\uE8BF", week: "\uE8C0" };
+    if (qbRefs.dateRef.ico) qbRefs.dateRef.ico.textContent = dateIcons[curDate];
     qbRefs.dateRef.lbl.textContent = {
       all: t.modeAll,
       today: pickLang({ en: "Today", "zh-CN": "今天", "zh-TW": "今天" }),
@@ -2434,17 +2533,30 @@ function render(opts) {
     qbRefs.dateRef.btn.title = pickLang({ en: "Date range (click to cycle: All / Today / Week)", "zh-CN": "时间范围（点击切换：全部 / 今天 / 本周）", "zh-TW": "時間範圍（點擊切換：全部 / 今天 / 本週）" });
 
     const curDone = doneModes.indexOf(v.doneMode) >= 0 ? v.doneMode : "all";
+    const doneIcons = { all: "\uE8FD", open: "\uE739", done: "\uE73A" };
+    if (qbRefs.doneRef.ico) qbRefs.doneRef.ico.textContent = doneIcons[curDone];
     qbRefs.doneRef.lbl.textContent = { all: t.modeAll, open: t.modeOpen, done: t.modeDone }[curDone];
     qbRefs.doneRef.btn.classList.toggle("on", curDone !== "all" && !historyOpen);
     qbRefs.doneRef.btn.title = pickLang({ en: "Completion status (click to cycle: All / Open / Done)", "zh-CN": "完成状态（点击切换：全部 / 未完成 / 已完成）", "zh-TW": "完成狀態（點擊切換：全部 / 未完成 / 已完成）" });
 
+    const sortIcons = { manual: G.sort, priority: "\uE7C1", due: G.clock, created: G.recent };
+    if (qbRefs.sortRef.ico) qbRefs.sortRef.ico.textContent = sortIcons[v.sort] || G.sort;
     qbRefs.sortRef.lbl.textContent = pickLang(SORT_LABEL[v.sort]);
+    qbRefs.sortRef.btn.title = pickLang({ en: "Sort: ", "zh-CN": "排序：", "zh-TW": "排序：" }) + qbRefs.sortRef.lbl.textContent;
+
+    const groupIcons = { none: G.group, tag: "\uE8EC", priority: "\uE7C1", due: G.calendar };
+    if (qbRefs.groupRef.ico) qbRefs.groupRef.ico.textContent = groupIcons[v.group] || G.group;
     qbRefs.groupRef.lbl.textContent = pickLang(GROUP_LABEL[v.group]);
+    qbRefs.groupRef.btn.title = pickLang({ en: "Group: ", "zh-CN": "分组：", "zh-TW": "分組：" }) + qbRefs.groupRef.lbl.textContent;
+
     qbRefs.filterRef.lbl.textContent = t.filterBtn;
+    qbRefs.filterRef.btn.title = t.filterBtn;
     qbRefs.filterRef.btn.classList.toggle("on", filterOpen);
     qbRefs.histRef.lbl.textContent = t.history;
+    qbRefs.histRef.btn.title = t.history;
     qbRefs.histRef.btn.classList.toggle("on", historyOpen);
     qbRefs.tplRef.lbl.textContent = pickLang({ en: "Templates", "zh-CN": "模板", "zh-TW": "範本" });
+    qbRefs.tplRef.btn.title = qbRefs.tplRef.lbl.textContent;
     qbRefs.tplRef.btn.classList.toggle("on", tplOpen);
 
     const tagNames = allTags();
@@ -2738,6 +2850,7 @@ function render(opts) {
   lastAddedId = 0;
   lastExpandedParentId = 0;
   renderPopover();
+  scheduleMarquees();
 }
 
 function renderHistoryPanel(list, c) {
@@ -3065,7 +3178,10 @@ $("list").addEventListener("wheel", e => {
   const rowH = list.querySelector(".task") ? list.querySelector(".task").offsetHeight : 32;
   list.scrollTop += e.deltaMode === 1 ? e.deltaY * rowH : e.deltaY;
 }, { passive: false });
-window.addEventListener("resize", () => { if (expandedId) renderPopover(); });
+window.addEventListener("resize", () => {
+  if (expandedId) renderPopover();
+  scheduleMarquees();
+});
 window.addEventListener("blur", () => {
   hideHoverCard();
   if (expandedId) closeMenu();
@@ -3164,7 +3280,12 @@ document.addEventListener("keydown", e => {
 
 if (window.matchMedia) {
   const mqLight = window.matchMedia("(prefers-color-scheme: light)");
-  const onScheme = () => { if (cfg().popupTheme === "auto") render(); };
+  const onScheme = () => {
+    if (cfg().popupTheme === "auto") {
+      applyTheme("");
+      render();
+    }
+  };
   if (mqLight.addEventListener) mqLight.addEventListener("change", onScheme);
   else if (mqLight.addListener) mqLight.addListener(onScheme);
 }
@@ -3198,7 +3319,10 @@ pf.on("settings", () => {
   if (viewChanged) save();
   render();
 });
-pf.on("theme", () => render());
+pf.on("theme", next => {
+  applyTheme(next === "light" || next === "dark" ? next : "");
+  render();
+});
 pf.on("lang", () => { t = texts(); render(); });
 pf.on("timechange", () => render());
 pf.on("command", data => {
@@ -3279,6 +3403,7 @@ function saveBig(i, targetId, fallbackText, fname) {
   }).catch(() => toast(t.imgTooBig));
 }
 
+applyTheme("");
 load();
 if (reminderTimer) clearInterval(reminderTimer);
 reminderTimer = setInterval(checkReminders, 30000);

@@ -1,6 +1,6 @@
 {
   "id": "flow-todo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api": 3,
   "layer": "web",
   "name": {
@@ -442,33 +442,33 @@
       "key": "popupTheme",
       "type": "choice",
       "label": {
-        "en": "Popup glass tint",
-        "zh-CN": "弹窗玻璃色调",
-        "zh-TW": "彈窗玻璃色調"
+        "en": "UI theme",
+        "zh-CN": "界面色调",
+        "zh-TW": "介面色調"
       },
       "options": [
         {
           "value": "auto",
           "label": {
-            "en": "Auto (follow fence ink)",
-            "zh-CN": "自动（跟随栅栏字色）",
-            "zh-TW": "自動（跟隨柵欄字色）"
+            "en": "Auto (follow host / wallpaper)",
+            "zh-CN": "自动（跟随宿主/壁纸）",
+            "zh-TW": "自動（跟隨宿主/桌布）"
           }
         },
         {
           "value": "dark",
           "label": {
-            "en": "Dark glass",
-            "zh-CN": "深色玻璃",
-            "zh-TW": "深色玻璃"
+            "en": "Dark",
+            "zh-CN": "深色",
+            "zh-TW": "深色"
           }
         },
         {
           "value": "light",
           "label": {
-            "en": "Light glass",
-            "zh-CN": "浅色玻璃",
-            "zh-TW": "淺色玻璃"
+            "en": "Light",
+            "zh-CN": "浅色",
+            "zh-TW": "淺色"
           }
         }
       ],
