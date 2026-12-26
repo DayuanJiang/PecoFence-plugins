@@ -1,6 +1,6 @@
 {
   "id": "translator",
-  "version": "1.0.0",
+  "version": "1.1.2",
   "api": 2,
   "layer": "light",
   "name": {
@@ -30,7 +30,7 @@
     "it": "Traduce testo tra lingue. Funziona senza registrazione (MyMemory) e passa a DeepL, Microsoft, Google o Gemini se aggiungi le loro chiavi gratuite; mostra la quota rimasta."
   },
   "author": "xan2622",
-  "minPecoFence": "0.5.0",
+  "minPecoFence": "0.5.7",
   "permissions": {
     "network": [
       "api.mymemory.translated.net",
@@ -49,6 +49,17 @@
     "clipboard": "write"
   },
   "settings": [
+    {
+      "key": "layout",
+      "type": "choice",
+      "default": "auto",
+      "label": { "en": "Layout", "fr": "Disposition", "de": "Anordnung", "es": "Disposición" },
+      "options": [
+        { "value": "auto", "label": { "en": "Automatic (follows the width)", "fr": "Automatique (selon la largeur)", "de": "Automatisch (nach Breite)", "es": "Automática (según el ancho)" } },
+        { "value": "horizontal", "label": { "en": "Side by side", "fr": "Côte à côte", "de": "Nebeneinander", "es": "Lado a lado" } },
+        { "value": "vertical", "label": { "en": "Stacked", "fr": "Superposée", "de": "Untereinander", "es": "Apilada" } }
+      ]
+    },
     {
       "key": "deeplKey",
       "type": "secret",
