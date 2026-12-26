@@ -105,18 +105,25 @@ async function writeQuickNoteImages(page, draft, snapshot, record) {
 	}
 
 	for (const [key, image] of Object.entries(images)) if (! image.title) images[key] = { ...image, title: imageTitle(key, image) };
+	await writePageRecord(record, images, files, candidates);
+	page.images = images;
+}
+
+async function imageBlock(file, index) {
+	const bytes = new Uint8Array(await file.slice(index * imageBlockBytes, (index + 1) * imageBlockBytes).arrayBuffer());
+	let binary = "";
+
+	for (let at = 0; at < bytes.length; at += 8192) binary += String.fromCharCode(...bytes.subarray(at, at + 8192));
+	return btoa(binary);
+}
+
+async function writePageRecord(record, images, files, candidates) {
 	await beginImageCommit(record.id, candidates);
 	try {
 		for (const [key, file] of files) {
 			const blocks = images[key].blocks;
 
-			for (let i = 0; i < blocks; i++) {
-				const bytes = new Uint8Array(await file.slice(i * imageBlockBytes, (i + 1) * imageBlockBytes).arrayBuffer());
-				let binary = "";
-
-				for (let at = 0; at < bytes.length; at += 8192) binary += String.fromCharCode(...bytes.subarray(at, at + 8192));
-				await pf.data.write(blockFile(key, i), btoa(binary));
-			}
+			for (let i = 0; i < blocks; i++) await pf.data.write(blockFile(key, i), await imageBlock(file, i));
 		}
 
 		if (Object.keys(images).length) record.images = images;
@@ -128,7 +135,6 @@ async function writeQuickNoteImages(page, draft, snapshot, record) {
 		throw error;
 	}
 
-	page.images = images;
 	try { await finishImageCommit(images); }
 	catch (error) { message = error.message || String(error); }
 }

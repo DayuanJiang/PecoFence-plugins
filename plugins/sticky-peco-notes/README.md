@@ -10,7 +10,7 @@ Expand an image to see its thumbnail. The context menu on an image name or thumb
 
 Confirm **Delete image** to remove the selected attachment from the draft. **Save** commits the removal. Discarding the draft restores a previously saved attachment. Deleting an image leaves its Markdown text intact and preserves any original file outside the notebook.
 
-To work on files with your editor or AI, use the bottom-left mode button to switch to **Project**. Then choose **Open project folder**, or continue in your last project. The folder button and the project path setting take effect only in Project mode. Each mode remembers its own tabs. An existing fence with a project or pending project drafts opens in Project mode on upgrade.
+To work on files with your editor or AI, use the bottom-left mode button to switch to **Project**. Then choose **Open project folder**, or continue in your last project. Each mode remembers its own tabs. An existing fence with a project or pending project drafts opens in Project mode on upgrade.
 
 Quick notes are saved locally under PecoFence’s `plugins-data/sticky-peco-notes/`. The index is `<fence-id>-index.json`. Each new note stores its full ID (`<fence-id>-<yyyymmddhhmmssmmm>-<UUIDv4>`), custom title, display order, format and text in JSON. To fit PecoFence’s 64-character filename limit, the data filename uses the fence ID, timestamp and first four UUID digits. The plugin checks for filename collisions before assigning an ID. Renaming a note keeps its ID and filename. The index can be rebuilt from those files. Uninstalling the plugin removes these private notes. Project notes live in the folder you chose.
 
@@ -18,7 +18,9 @@ PecoFence draws the fence material and native title. Changes to the fence tint, 
 
 Choose a project folder. The sidebar shows UTF-8 `.md` and `.txt` files, including uppercase extensions. A folder appears when the notebook finds a matching file in it or any of its subfolders. Click a file to open it in a tab. Click a folder to choose where **＋** creates a file. Click the project name or the empty space below the file list to choose the root. You can change the destination while the filename field is open. Each tab has its own **×**. Scroll the tab strip horizontally to reach more notes. A dot beside a filename indicates unsaved edits. In the editor, a thin bar marks changed lines and a short notch marks a deletion. In both modes, **Save** or **Ctrl+S** writes only the active note. Other edited tabs keep their dots. Reopening the fence restores pending edits as drafts. **Recycle file** shows the active file’s relative path for confirmation and moves it to the Windows Recycle Bin. Save or resolve any draft before recycling its file.
 
-In PecoFence's plugin settings, **Project folder path** accepts an existing absolute path such as `D:\Notes`. The default is blank. Choose a folder inside the notebook, or use **Allow folder access** if the configured folder needs permission. The **Folder** button shows the folder name; hover for its full path or click to choose another folder in Windows. The fence remembers the last folder you opened, including after a restart. Changing the path in plugin settings applies the new setting. A switch waits for pending drafts to be saved or resolved. Existing notes stay where they were.
+Choose folders in the fence. Hover over **Folder** to see the path or click to change it. The fence remembers the last project it opened. A path only typed in an old setting and never opened may need to be selected once. Use **Allow folder access** to renew permission. Switching waits for pending drafts to be saved or resolved. Existing notes stay where they were.
+
+While editing Markdown, **Syntax** shows the number of suggestions. Open it for examples and click a line to select its source. The check uses the preview parser to flag likely heading, link, local section and code fence mistakes. It leaves the text untouched and never blocks saving. It skips plain text and notes over 524,288 UTF-16 units and displays up to 100 suggestions.
 
 **View** renders Markdown offline, including tables, quotes, nested lists, task checkboxes, emphasis, strikethrough and code blocks. In `.txt` files it shows the original text. **Edit** opens the source. **Save** writes the current tab back to the same file. Hover over **Save** to see its full path.
 
@@ -36,6 +38,45 @@ If the project root becomes unavailable, the saved drafts stay accessible in the
 
 The plugin requests read/write access to folders you choose and clipboard read access to identify files when you paste into a Quick MD note. Each fence remembers its folder, selected tab and unsaved drafts locally. The editor reports save or recovery-storage failures. PecoFence limits a single outgoing WebView message to 1 MB and a directory listing to 2,000 items. When a listing is incomplete, an existing note can still be saved if it appears in that listing.
 
+## Scripts and coding agents
+
+PecoFence 0.5.7 or later exposes five local methods to **any program running under your Windows account**. They can read, create and replace saved note text in this fence's active mode. The plugin sends nothing to an AI service. A separate agent may send the content it reads to its own provider. Older PecoFence versions can still use the editor.
+
+In PowerShell, find the fence with `script.path` equal to `plugin:sticky-peco-notes`. Use its ID, especially if titles repeat. The first commands only read data.
+
+```powershell
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+$plugin = 'sticky-peco-notes'
+pecofence-cli plugin list
+pecofence-cli plugin describe $plugin
+pecofence-cli fence list --fields 'id,title,script.path'
+$fence = '<fence ID>'
+function Invoke-StickyNoteMethod($method, $params = @{}) {
+    $reply = $params | ConvertTo-Json -Compress | pecofence-cli plugin call $plugin $method --fence $fence --stdin
+    if ($LASTEXITCODE -ne 0) { throw "Plugin call failed" }
+    $reply | ConvertFrom-Json
+}
+$listing = Invoke-StickyNoteMethod listNotes
+$listing.entries
+Invoke-StickyNoteMethod checkMarkdown @{ text = '#Heading' }
+```
+
+This example writes a **new** Quick note, reads it and appends a line to that note. In Project mode use `mode = 'project'` and a relative file name such as `Docs/Plan.md` for `title`. The directory must exist. The file extension sets the project format.
+
+```powershell
+$new = Invoke-StickyNoteMethod createNote @{ mode = 'quick'; title = 'Plan'; format = 'md'; text = '# Plan' }
+$note = Invoke-StickyNoteMethod readNote @{ id = $new.id }
+if (-not $note.dirty) {
+    Invoke-StickyNoteMethod updateNote @{ id = $note.id; revision = $note.revision; text = $note.text + "`n- [ ] Review" }
+}
+```
+
+- `listNotes` returns up to 100 entries. Pass a folder ID as `directory` and the non-null `nextOffset` as `offset` for another page. `cut` means the host listing or notebook is incomplete.
+- `readNote` returns saved text only. `updateNote` preserves the title, format and attachments. It refuses pending edits (`busy`) and stale revisions (`stale_revision`). Re-read and reconcile changes before retrying. After a timeout, check what was saved first. Arguments and replies must each fit the host's 1 MB message limit.
+- `checkMarkdown` checks supplied text without saving it. It reports one-based line numbers. The CLI cannot delete notes, choose folders or import backups through these methods.
+
+**Example request** — “Use PecoFence's Sticky Peco Notes methods to find my Plan note in the Work fence. Show the proposed change first. After approval, append a Review task with the revision you read. If there are multiple matches, unsaved edits or a conflict, stop and tell me.”
+
 ---
 
 圍欄材質、色調、透明度及原生標題由 PecoFence 繪製。編輯器和預覽會跟隨 PecoFence 為這個圍欄選擇的深色或淺色文字。
@@ -50,13 +91,15 @@ The plugin requests read/write access to folders you choose and clipboard read a
 
 確認「刪除圖片」後，該圖片會從草稿移除，按 **Ctrl+S** 才會寫入。捨棄草稿可恢復先前已儲存的圖片。刪除附件會保留正文裡的 Markdown 引用，也會保留筆記本外的原始圖片。
 
-要與編輯器或 AI 共用檔案，先按左下角的模式鈕切到 **專案**，再按 **開啟專案資料夾**，或繼續使用上次的專案。資料夾按鈕只在專案模式顯示，設定中的專案路徑也只在此模式套用。兩種模式各自記住分頁。升級前已選過專案或留下專案草稿的圍欄，會回到專案模式。
+要與編輯器或 AI 共用檔案，先按左下角的模式鈕切到 **專案**，再按 **開啟專案資料夾**，或繼續使用上次的專案。兩種模式各自記住分頁。升級前已選過專案或留下專案草稿的圍欄，會回到專案模式。
 
 隨手記存於 PecoFence 的 `plugins-data/sticky-peco-notes/`。每個圍欄有一份 `<圍欄ID>-index.json` 索引。每張新便箋的 JSON 保存完整 ID（`<圍欄ID>-<年月日時分秒毫秒>-<完整 UUIDv4>`）、自訂名稱、順序、格式與正文。PecoFence 的資料檔名限 64 字元，磁碟檔名使用圍欄 ID、時間戳和 UUID 的前四碼，建立前會檢查是否重名。修改顯示名稱會沿用原本的 ID 和檔名。索引可從便箋資料重建。解除安裝外掛會移除這些私人便箋；專案檔案則存在所選的資料夾。
 
 選擇專案根資料夾後，左側檔案樹只列出 UTF-8 `.md`、`.txt` 檔，副檔名不分大小寫。找到筆記後，側欄會顯示從根目錄通往這份筆記的每一層資料夾。點檔案可開分頁，每頁的 **×** 只會關閉該頁。分頁列可水平捲動。檔名前的圓點表示該檔案有未儲存的內容；編輯區左側的細線標出改動的行，短橫線標出刪除的位置。兩種模式都要按 **儲存** 或 **Ctrl+S** 才會寫回目前分頁，其他分頁會保留未儲存圓點。重開圍欄時會還原未儲存草稿。點左側資料夾後按 **＋**，檔案會建在該資料夾。點專案名稱或檔案清單下方的空白處可選回根目錄。輸入檔名時也能改選位置。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
 
-在 PecoFence 的小工具設定中，**專案資料夾路徑** 可以填入已存在的完整路徑，例如 `D:\Notes`。預設為空白，可在筆記本內按 **選擇資料夾**。若設定的路徑尚未授權，請按 **授權資料夾** 並在系統視窗選取資料夾。左下角顯示「資料夾：名稱」，游標移上去可看完整路徑，點擊可開啟 Windows 資料夾選擇視窗。重新開啟時會回到上次選擇的資料夾；手動變更設定值時，會套用新路徑。切換前會等舊頁的草稿儲存或處理完畢，原有筆記仍留在原處。
+在圍欄左下角將游標移到 **資料夾** 可查看完整路徑，點擊即可選擇其他資料夾。重新開啟圍欄會回到上次的專案。若之前只在舊設定填過路徑，從未在圍欄開啟，可能需要重新選擇一次。需要恢復存取權時，請按 **授權資料夾**。切換前會等草稿儲存或處理完畢，原有筆記仍留在原處。
+
+編輯 Markdown 時，**語法** 會顯示建議數量。點開可看語法範例，點選提示會跳到對應行並選取原文。檢查會沿用預覽解析器，提示可能的標題格式、連結括號、頁內標題連結和程式碼區塊問題。提示不會修改內容或阻止儲存。純文字及超過 524,288 個 UTF-16 單位的筆記會略過檢查，每次最多列出 100 項。
 
 **檢視** 可離線顯示 Markdown 表格、引用、巢狀清單、核取清單、粗斜體、刪除線與程式碼區塊。純文字檔會保留原本的排版。**編輯** 開啟原始文字，**儲存** 寫回目前的檔案。游標移到 **儲存** 上可看到完整路徑。
 
@@ -71,6 +114,19 @@ The plugin requests read/write access to folders you choose and clipboard read a
 儲存前會重新讀取檔案。若 AI 或其他編輯器已修改或移除同一頁，可選 **將草稿另存副本** 保留雙方內容，或 **捨棄草稿** 採用外部版本。原資料夾被移除或改名時，可將草稿副本存到專案根目錄。比對與寫入之間仍有極短的競爭區間。外掛使用所選資料夾的讀寫權限，以及剪貼簿讀取權限，讓隨手記 MD 在貼上時取得檔案路徑。
 
 專案根目錄失去存取權時，仍能從分頁讀取先前的草稿。選擇復原資料夾後，可逐份另存副本或明確捨棄。含點號開頭路徑的筆記（例如 `.github/README.md`）可唯讀檢視。
+
+## 讓腳本與 Agent 讀寫筆記
+
+PecoFence 0.5.7 起，**同一個 Windows 帳戶下執行的程式**可透過 CLI 讀取、新增及更新目前圍欄、目前模式中已儲存的筆記。插件本身不會把內容傳給 AI 服務，外部 Agent 可能會傳送它讀到的資料。上方「Scripts and coding agents」有完整 PowerShell 範例。
+
+1. 用 `pecofence-cli plugin describe sticky-peco-notes` 查看方法與參數。用 `pecofence-cli fence list --fields 'id,title,script.path'` 找到圍欄 ID。
+2. 用 `listNotes` 取得筆記 ID。專案子目錄可傳入 `directory`，有下一頁時把 `nextOffset` 傳給 `offset`。用 `readNote` 讀取已儲存的內容與 `revision`。
+3. `createNote` 在隨手記模式接受標題和 md／txt 格式，在專案模式則把相對路徑填入 `title`，例如 `Docs/計畫.md`。用 `checkMarkdown` 檢查文字，不會寫入筆記。
+4. `updateNote` 使用原本的 `id` 和 `revision` 更新全文，保留附件。遇到草稿或版本衝突要先確認內容。逾時後請先確認是否已寫入，避免重複新增。
+
+**可貼給 Agent 的範例**
+
+> 請透過 PecoFence 的 Sticky Peco Notes CLI，在「工作」圍欄找到「週計畫」，讀取已儲存的內容並列出修改建議。等我確認後，用讀取時取得的 revision 在原文末尾加上「- [ ] 整理會議紀錄」。若有同名筆記、未儲存草稿或版本衝突，請停止寫入並告訴我。
 
 ## Third-party notices
 

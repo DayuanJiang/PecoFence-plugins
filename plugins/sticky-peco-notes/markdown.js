@@ -118,6 +118,11 @@ async function loadNoteImages(images, target, project) {
 
 }
 
+function parseMarkdown(source) {
+	notebookMarkdown ??= window.markdownit({ html: false, linkify: false, typographer: false });
+	return notebookMarkdown.parse(source, {});
+}
+
 function renderMarkdown(target, source, strings, from) {
 	const fragment = document.createDocumentFragment();
 	const headings = new Map();
@@ -231,8 +236,7 @@ function renderMarkdown(target, source, strings, from) {
 
 	}
 
-	notebookMarkdown ??= window.markdownit({ html: false, linkify: false, typographer: false });
-	appendTokens(notebookMarkdown.parse(source, {}), fragment);
+	appendTokens(parseMarkdown(source), fragment);
 	target.replaceChildren(fragment);
 	if (images.size && from === null) void loadQuickImages(images, target, name);
 	else if (images.size) void loadNoteImages(images, target, folder);
