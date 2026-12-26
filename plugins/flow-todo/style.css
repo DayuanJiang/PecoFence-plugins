@@ -600,10 +600,15 @@ body[data-pop="light"] .task:hover {
   .qb { padding: 0 7px; gap: 0; }
   .qb-seg .qb { padding: 0 8px; }
   /* Compact tag dot when the fence width is narrow. */
-  .t-tags .t-tag {
-    width: 10px;
-    height: 10px;
-    min-width: 10px;
+  .t-main .t-tags {
+    overflow: visible;
+    padding: 3px;
+  }
+  .t-main .t-tags .t-tag {
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    min-width: 11px;
     padding: 0;
     border-radius: 50%;
     font-size: 0;
@@ -611,11 +616,27 @@ body[data-pop="light"] .task:hover {
     gap: 0;
     border-color: rgb(255 255 255 / 0.25);
   }
-  .t-tags .t-tag:hover {
+  .t-main .t-tags .t-tag:hover {
     box-shadow: 0 0 0 2px rgb(255 255 255 / 0.55);
   }
-  body[data-pop="light"] .t-tags .t-tag:hover {
+  body[data-pop="light"] .t-main .t-tags .t-tag:hover {
     box-shadow: 0 0 0 2px rgb(15 23 42 / 0.35);
+  }
+  .task[data-bg] .t-tags button.t-tag[class*="tag-"],
+  .task-group[data-bg] .t-tags button.t-tag[class*="tag-"] {
+    background: var(--tag-dot, currentColor);
+    border-color: rgb(255 255 255 / 0.78);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.32);
+  }
+  .task[data-bg] .t-tags button.t-tag[class*="tag-"]:hover,
+  .task-group[data-bg] .t-tags button.t-tag[class*="tag-"]:hover {
+    background: var(--tag-dot, currentColor);
+    border-color: #ffffff;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 0.55);
+  }
+  .task[data-bg] .t-tags button.t-tag[class*="tag-"]::before,
+  .task-group[data-bg] .t-tags button.t-tag[class*="tag-"]::before {
+    display: none;
   }
   .popover { width: calc(100vw - 12px); }
 }
@@ -811,15 +832,15 @@ body[data-pop="light"] .mi-swatch.on {
 .mi-swatch[data-c="pink"]   { background: #9e4268; }
 .mi-swatch[data-c="indigo"] { background: #464ea8; }
 .mi-swatch[data-c="gold"]   { background: #a37f1f; }
-/* Inline hover color picker: smooth inline morph from a 24px dot into a 112px swatch capsule. */
+/* Inline hover color picker: smooth inline morph from a 22px dot into a 120px swatch capsule. */
 .t-color {
   position: relative;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
-  width: 24px;
+  height: 22px;
+  width: 22px;
   padding: 0;
   box-sizing: border-box;
   border-radius: 999px;
@@ -841,9 +862,9 @@ body[data-pop="light"] .t-color:hover {
   border-color: rgb(15 23 42 / 0.12);
 }
 .t-color-dot {
-  flex: 0 0 13px;
-  width: 13px;
-  height: 13px;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   border: 1px solid rgb(255 255 255 / 0.45);
   background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #3b82f6, #8b5cf6, #ec4899, #ef4444);
@@ -853,6 +874,11 @@ body[data-pop="light"] .t-color:hover {
 }
 body[data-pop="light"] .t-color-dot {
   border-color: rgb(15 23 42 / 0.30);
+}
+.task[data-bg] .t-color-dot,
+.task-group[data-bg] .t-color-dot {
+  border-color: rgb(255 255 255 / 0.80);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
 }
 .task:hover .t-color-dot { opacity: 1; }
 .t-color:hover .t-color-dot {
@@ -1137,7 +1163,7 @@ body[data-pop="light"] .t-fold:hover { background: rgb(20 32 51 / 0.14); color: 
   background: transparent; border: 1px solid transparent;
   border-radius: 6px; padding: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  opacity: 0.68;
+  opacity: 0.72;
   transition: opacity .15s ease, background-color .12s linear, color .12s linear;
 }
 .t-addsub .ic { font-size: 14px; line-height: 1; }
@@ -1172,7 +1198,7 @@ body[data-pop="light"] .t-fold:hover { background: rgb(20 32 51 / 0.14); color: 
 .t-tags {
   display: flex; align-items: center; gap: 4px;
   flex: 0 0 auto; min-width: 0; max-width: 84px;
-  overflow: hidden;
+  overflow: visible;
   padding: 2px 0;
 }
 .t-tags::-webkit-scrollbar { display: none; }
@@ -1196,12 +1222,12 @@ body[data-pop="light"] .t-fold:hover { background: rgb(20 32 51 / 0.14); color: 
 }
 .t-tag.on { color: #ffffff; background: #2563a8; border-color: #2563a8; text-shadow: none; }
 /* Cohesive deep jewel tag pills matching the unified palette. */
-.t-tag.tag-red    { color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #a83c3e; text-shadow: none; }
-.t-tag.tag-orange { color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #b4651a; text-shadow: none; }
-.t-tag.tag-yellow { color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #a37f1f; text-shadow: none; }
-.t-tag.tag-green  { color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #237a57; text-shadow: none; }
-.t-tag.tag-blue   { color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #2563a8; text-shadow: none; }
-.t-tag.tag-purple { color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #6d4c9e; text-shadow: none; }
+.t-tag.tag-red    { --tag-dot: #f87171; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #a83c3e; text-shadow: none; }
+.t-tag.tag-orange { --tag-dot: #fb923c; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #b4651a; text-shadow: none; }
+.t-tag.tag-yellow { --tag-dot: #facc15; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #a37f1f; text-shadow: none; }
+.t-tag.tag-green  { --tag-dot: #34d399; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #237a57; text-shadow: none; }
+.t-tag.tag-blue   { --tag-dot: #60a5fa; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #2563a8; text-shadow: none; }
+.t-tag.tag-purple { --tag-dot: #c084fc; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #6d4c9e; text-shadow: none; }
 .t-tag.tag-red:hover,
 .t-tag.tag-orange:hover,
 .t-tag.tag-yellow:hover,
@@ -1211,6 +1237,61 @@ body[data-pop="light"] .t-fold:hover { background: rgb(20 32 51 / 0.14); color: 
   filter: brightness(1.16);
   border-color: rgb(255 255 255 / 0.55);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.28);
+}
+/* On coloured cards, use a rich hue-tinted dark pill + bright matching border & dot
+   so each tag keeps its own vivid colour while staying sharply separated from ANY card background. */
+.task[data-bg] .t-tag.tag-red,
+.task[data-bg] .t-tag.tag-orange,
+.task[data-bg] .t-tag.tag-yellow,
+.task[data-bg] .t-tag.tag-green,
+.task[data-bg] .t-tag.tag-blue,
+.task[data-bg] .t-tag.tag-purple,
+.task-group[data-bg] .t-tag.tag-red,
+.task-group[data-bg] .t-tag.tag-orange,
+.task-group[data-bg] .t-tag.tag-yellow,
+.task-group[data-bg] .t-tag.tag-green,
+.task-group[data-bg] .t-tag.tag-blue,
+.task-group[data-bg] .t-tag.tag-purple {
+  background: color-mix(in srgb, var(--tag-dot) 44%, rgb(10 14 22 / 0.90));
+  border-color: color-mix(in srgb, var(--tag-dot) 78%, #ffffff 22%);
+  color: #ffffff;
+}
+.task[data-bg] .t-tag.tag-red::before,
+.task[data-bg] .t-tag.tag-orange::before,
+.task[data-bg] .t-tag.tag-yellow::before,
+.task[data-bg] .t-tag.tag-green::before,
+.task[data-bg] .t-tag.tag-blue::before,
+.task[data-bg] .t-tag.tag-purple::before,
+.task-group[data-bg] .t-tag.tag-red::before,
+.task-group[data-bg] .t-tag.tag-orange::before,
+.task-group[data-bg] .t-tag.tag-yellow::before,
+.task-group[data-bg] .t-tag.tag-green::before,
+.task-group[data-bg] .t-tag.tag-blue::before,
+.task-group[data-bg] .t-tag.tag-purple::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+  background: var(--tag-dot);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.30);
+}
+.task[data-bg] .t-tag.tag-red:hover,
+.task[data-bg] .t-tag.tag-orange:hover,
+.task[data-bg] .t-tag.tag-yellow:hover,
+.task[data-bg] .t-tag.tag-green:hover,
+.task[data-bg] .t-tag.tag-blue:hover,
+.task[data-bg] .t-tag.tag-purple:hover,
+.task-group[data-bg] .t-tag.tag-red:hover,
+.task-group[data-bg] .t-tag.tag-orange:hover,
+.task-group[data-bg] .t-tag.tag-yellow:hover,
+.task-group[data-bg] .t-tag.tag-green:hover,
+.task-group[data-bg] .t-tag.tag-blue:hover,
+.task-group[data-bg] .t-tag.tag-purple:hover {
+  filter: none;
+  background: color-mix(in srgb, var(--tag-dot) 58%, rgb(10 14 22 / 0.85));
+  border-color: #ffffff;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tag-dot) 70%, transparent);
 }
 /* Coloured dots inside popup tag menu items. */
 .mi .tag-dot {
@@ -1231,7 +1312,11 @@ body[data-pop="light"] .t-fold:hover { background: rgb(20 32 51 / 0.14); color: 
 .tag-dot.tag-none   { background: transparent; border: 1px dashed rgb(255 255 255 / 0.32); box-sizing: border-box; }
 body[data-pop="light"] .tag-dot.tag-none { border-color: rgb(15 23 42 / 0.28); }
 /* Active filter wins over the tag hue. */
-.t-tag.tag-red.on, .t-tag.tag-orange.on, .t-tag.tag-yellow.on, .t-tag.tag-green.on, .t-tag.tag-blue.on, .t-tag.tag-purple.on {
+.t-tag.tag-red.on, .t-tag.tag-orange.on, .t-tag.tag-yellow.on, .t-tag.tag-green.on, .t-tag.tag-blue.on, .t-tag.tag-purple.on,
+.task[data-bg] .t-tag.tag-red.on, .task[data-bg] .t-tag.tag-orange.on, .task[data-bg] .t-tag.tag-yellow.on,
+.task[data-bg] .t-tag.tag-green.on, .task[data-bg] .t-tag.tag-blue.on, .task[data-bg] .t-tag.tag-purple.on,
+.task-group[data-bg] .t-tag.tag-red.on, .task-group[data-bg] .t-tag.tag-orange.on, .task-group[data-bg] .t-tag.tag-yellow.on,
+.task-group[data-bg] .t-tag.tag-green.on, .task-group[data-bg] .t-tag.tag-blue.on, .task-group[data-bg] .t-tag.tag-purple.on {
   color: #ffffff; background: #2563a8; border-color: #ffffff;
 }
 .t-tag.t-tag-more {
@@ -1279,7 +1364,7 @@ body[data-pop="light"] .task-group:not([data-bg]) .t-tag-input { background: #ff
   background: transparent; border: 1px solid transparent;
   border-radius: 6px; padding: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  opacity: 0.68;
+  opacity: 0.72;
   transition: opacity .15s ease, background-color .12s linear, color .12s linear;
 }
 .t-star .ic { font-size: 14px; line-height: 1; }
@@ -1294,10 +1379,10 @@ body[data-pop="light"] .task-group:not([data-bg]) .t-tag-input { background: #ff
   background: transparent; border: 1px solid transparent;
   border-radius: 6px; padding: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
-  opacity: 0.68;
+  opacity: 0.72;
   transition: opacity .15s ease, background-color .12s linear, color .12s linear;
 }
-.t-note-btn .ic { font-size: 13px; line-height: 1; }
+.t-note-btn .ic { font-size: 14px; line-height: 1; }
 .t-note-btn.has-note { color: #67d4ff; opacity: 0.95; }
 .task:hover .t-note-btn,
 .task.open .t-note-btn,
@@ -1380,15 +1465,16 @@ body[data-pop="light"] .bdg {
   60%, 100% { transform: translateX(100%); }
 }
 .more {
-  flex: 0 0 22px; width: 22px; height: 22px; font: inherit; font-size: 16px; line-height: 1;
-  color: var(--fg-dim); background: transparent; border: 1px solid transparent;
+  flex: 0 0 22px; width: 22px; height: 22px; font: inherit; font-size: 14px; line-height: 1;
+  color: var(--fg-mute); background: transparent; border: 1px solid transparent;
   border-radius: 6px; padding: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   opacity: 0.72;
   transition: opacity .15s ease, background-color .12s linear, color .12s linear;
 }
+.more .ic { font-size: 14px; line-height: 1; }
 .task:hover .more, .task.open .more, .task.kb-sel .more { opacity: 0.95; }
-.more:hover { background: var(--hover); color: var(--fg); }
+.more:hover { background: var(--hover); color: var(--fg); opacity: 1; }
 .more:active { transform: scale(0.86); }
 
 /* ---------- Floating popup: clean frosted-glass card ----------
@@ -1936,6 +2022,89 @@ body[data-pop="light"] .inline-panel .hist-bar {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* --------------------------------------------------------------------------
+   Subtle visual accents (zero layout shift — shadow / filter / opacity only).
+   Every keyframe keeps identical box-shadow layer counts & types so Chromium
+   interpolates smoothly with zero snapping or frame-0 flash on re-render.
+   All animations are suppressed on completed tasks and under reduced motion.
+   -------------------------------------------------------------------------- */
+@keyframes urgentGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgb(248 113 113 / 0), inset 0 0 0 0 rgb(248 113 113 / 0);
+  }
+  50% {
+    box-shadow: 0 0 10px 2px rgb(248 113 113 / 0.72), inset 0 0 8px 0 rgb(248 113 113 / 0.30);
+  }
+}
+@keyframes tagPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 7px 1px color-mix(in srgb, var(--tag-dot) 65%, transparent), inset 0 0 6px 0 color-mix(in srgb, var(--tag-dot) 28%, transparent);
+  }
+}
+@keyframes prioPulse {
+  0%   { box-shadow: 0 0 0 0 rgb(255 107 107 / 0); }
+  45%  { box-shadow: 0 0 8px 2px rgb(255 107 107 / 0.72); }
+  100% { box-shadow: 0 0 0 4px rgb(255 107 107 / 0); }
+}
+@keyframes overduePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 105 97 / 0); }
+  50%      { box-shadow: 0 0 9px 2px rgb(255 105 97 / 0.70); }
+}
+
+/* 1. Urgent tag pill / compact dot strong breathing glow */
+.task:not(.done) .t-tag.tag-red:not(:hover),
+.task[data-bg]:not(.done) .t-tag.tag-red:not(:hover) {
+  animation: urgentGlow 2.0s ease-in-out infinite;
+}
+@media (max-width: 440px) {
+  .task:not(.done) .t-main .t-tags .t-tag.tag-red:not(:hover) {
+    animation: urgentGlow 2.0s ease-in-out infinite;
+  }
+}
+/* Gentle matching hue breathing glow on other active tags on coloured cards */
+.task[data-bg]:not(.done) .t-tag.tag-orange:not(:hover),
+.task[data-bg]:not(.done) .t-tag.tag-yellow:not(:hover),
+.task[data-bg]:not(.done) .t-tag.tag-green:not(:hover),
+.task[data-bg]:not(.done) .t-tag.tag-blue:not(:hover),
+.task[data-bg]:not(.done) .t-tag.tag-purple:not(:hover) {
+  animation: tagPulse 2.8s ease-in-out infinite;
+}
+
+/* 2. High-priority checkbox strong pulse ring */
+.task.prio-high:not(.done) .t-chk:not(:hover) {
+  animation: prioPulse 2.2s ease-out infinite;
+}
+
+/* 3. Starred task warm gold glow */
+.task:not(.done) .t-star.on {
+  filter: drop-shadow(0 0 6px rgb(255 209 102 / 0.85));
+  transition: filter .16s ease, opacity .14s linear, transform .12s ease;
+}
+.task:not(.done) .t-star.on:hover {
+  filter: drop-shadow(0 0 9px rgb(255 209 102 / 1));
+}
+
+/* 4. Overdue badge strong breathing outline */
+.task:not(.done) .bdg.overdue {
+  animation: overduePulse 2.0s ease-in-out infinite;
+}
+
+/* 5. Task card hover specular edge highlight (no shift) */
+.task:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 0 0 1px rgb(255 255 255 / 0.20), 0 4px 12px rgb(0 0 0 / 0.18);
+}
+body[data-pop="light"] .task:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.88), 0 3px 10px rgb(15 23 42 / 0.12), 0 0 0 1px rgb(15 23 42 / 0.10);
+}
+.task[data-bg]:hover,
+body[data-pop="light"] .task[data-bg]:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 0 0 1px rgb(255 255 255 / 0.28), 0 4px 14px rgb(0 0 0 / 0.24);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
