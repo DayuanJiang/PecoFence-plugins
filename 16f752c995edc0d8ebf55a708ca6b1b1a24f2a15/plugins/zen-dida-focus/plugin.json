@@ -1,0 +1,67 @@
+{
+  "id": "zen-dida-focus",
+  "version": "1.0.10",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Focus",
+    "zh-CN": "Zen 番茄专注"
+  },
+  "description": {
+    "en": "Minimal Pomodoro timer that writes every completed session into Dida365 or TickTick focus statistics via the official Open API. No need to launch the desktop app.",
+    "zh-CN": "简约番茄专注小组件：无需启动滴答客户端，结束后自动把专注记录汇总进滴答清单 / 国际版 TickTick 的专注统计。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {
+    "network": [
+      "api.dida365.com",
+      "api.ticktick.com"
+    ],
+    "notify": true
+  },
+  "settings": [
+    {
+      "key": "server",
+      "type": "choice",
+      "default": "cn",
+      "label": {
+        "zh-CN": "使用哪个版本",
+        "en": "Service"
+      },
+      "options": [
+        {
+          "value": "cn",
+          "label": {
+            "zh-CN": "滴答清单（国内版）",
+            "en": "Dida365 (China)"
+          }
+        },
+        {
+          "value": "intl",
+          "label": {
+            "zh-CN": "TickTick（国际版）",
+            "en": "TickTick (International)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "zh-CN": "API 口令（加密保存）",
+        "en": "API token (encrypted)"
+      }
+    },
+    {
+      "key": "minutes",
+      "type": "number",
+      "default": 25,
+      "label": {
+        "zh-CN": "每次专注时长（分钟）",
+        "en": "Focus length (minutes)"
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+	"id": "sticky-peco-notes",
+	"version": "1.3.0",
+	"api": 2,
+	"layer": "web",
+	"name": { "en": "Sticky Peco Notes", "zh-TW": "Sticky Peco Notes", "zh-CN": "Sticky Peco Notes" },
+	"description": {
+		"en": "Start writing quick notes in your fence, or open a project folder to edit Markdown and text files alongside your editor or AI.",
+		"zh-TW": "在圍欄內直接寫隨手記，或開啟專案資料夾，與編輯器或 AI 共用 Markdown 和純文字檔。",
+		"zh-CN": "在围栏内直接写随手记，或打开项目文件夹，与编辑器或 AI 共用 Markdown 和纯文本文件。"
+	},
+	"author": "LunaticGhoulPiano",
+	"minPecoFence": "0.5.0",
+	"permissions": { "folders": "readwrite", "clipboard": "read" },
+	"methods": [
+		{
+			"name": "listNotes",
+			"description": "Return the current mode and up to 100 saved note and folder IDs, titles and pending edit flags. Pass a folder id as directory. Follow nextOffset until null. A cut listing is incomplete.",
+			"mutates": false,
+			"inputSchema": {
+				"type": "object", "additionalProperties": false,
+				"properties": { "directory": { "type": "string", "default": "" }, "offset": { "type": "integer", "minimum": 0 } }
+			},
+			"outputSchema": {
+				"type": "object", "required": ["mode", "entries", "nextOffset", "cut"],
+				"properties": {
+					"mode": { "enum": ["quick", "project"] },
+					"entries": {
+						"type": "array", "items": {
+							"type": "object", "required": ["kind", "id", "title", "dirty"],
+							"properties": {
+								"kind": { "enum": ["note", "folder"] }, "id": { "type": "string" },
+								"title": { "type": "string" }, "dirty": { "type": "boolean" }
+							}
+						}
+					},
+					"nextOffset": { "type": ["integer", "null"] }, "cut": { "type": "boolean" }
+				}
+			}
+		},
+		{
+			"name": "readNote",
+			"description": "Return a saved note's id, title, format, text, revision and pending edit flag by id from listNotes. Keep revision for updateNote.",
+			"mutates": false,
+			"inputSchema": {
+				"type": "object", "additionalProperties": false, "required": ["id"],
+				"properties": { "id": { "type": "string" } }
+			},
+			"outputSchema": {
+				"type": "object", "required": ["id", "title", "format", "text", "revision", "dirty"],
+				"properties": {
+					"id": { "type": "string" }, "title": { "type": "string" }, "format": { "enum": ["md", "txt"] },
+					"text": { "type": "string" }, "revision": { "type": "string" }, "dirty": { "type": "boolean" }
+				}
+			}
+		},
+		{
+			"name": "createNote",
+			"description": "Save a new note in the current mode and return its id. Quick takes a title and optional format. Project takes a relative .md or .txt path as title in an existing directory. Existing names are refused in Project mode.",
+			"mutates": true,
+			"inputSchema": {
+				"type": "object", "additionalProperties": false, "required": ["mode", "title", "text"],
+				"properties": {
+					"mode": { "enum": ["quick", "project"] }, "title": { "type": "string" },
+					"format": { "enum": ["md", "txt"], "default": "md" }, "text": { "type": "string" }
+				}
+			},
+			"outputSchema": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
+		},
+		{
+			"name": "updateNote",
+			"description": "Replace saved text only and return the note id. Use id and revision from readNote. Refuses stale revisions and local edits. Read again before another update.",
+			"mutates": true,
+			"inputSchema": {
+				"type": "object", "additionalProperties": false, "required": ["id", "revision", "text"],
+				"properties": { "id": { "type": "string" }, "revision": { "type": "string" }, "text": { "type": "string" } }
+			},
+			"outputSchema": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
+		},
+		{
+			"name": "checkMarkdown",
+			"description": "Check supplied Markdown locally without saving. Returns up to 100 suggestions with one-based line numbers, codes, messages and a truncation flag. Limit 524288 UTF-16 units.",
+			"mutates": false,
+			"inputSchema": {
+				"type": "object", "additionalProperties": false, "required": ["text"],
+				"properties": { "text": { "type": "string" } }
+			},
+			"outputSchema": {
+				"type": "object", "required": ["issues", "truncated"],
+				"properties": {
+					"issues": {
+						"type": "array", "items": {
+							"type": "object", "required": ["code", "line", "message"],
+							"properties": { "code": { "type": "string" }, "line": { "type": "integer" }, "message": { "type": "string" } }
+						}
+					},
+					"truncated": { "type": "boolean" }
+				}
+			}
+		}
+	]
+}

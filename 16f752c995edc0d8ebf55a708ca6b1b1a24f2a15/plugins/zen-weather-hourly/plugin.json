@@ -1,0 +1,125 @@
+{
+  "id": "zen-weather-hourly",
+  "version": "1.0.0",
+  "api": 1,
+  "layer": "light",
+  "name": {
+    "en": "Zen Hourly Weather",
+    "zh-CN": "Zen 时段天气"
+  },
+  "description": {
+    "en": "Street-level 5-day and rolling 5-hour weather from Open-Meteo. Tap to switch between 5 days and the next 5 hours; colours follow the PecoFence theme.",
+    "zh-CN": "街道级天气：输入完整地址自动定位到街道，默认显示含今天在内的 5 天日期，点击切换为从现在起连续 5 小时；颜色跟随 PecoFence 主题。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {
+    "network": [
+      "api.open-meteo.com",
+      "geocoding-api.open-meteo.com"
+    ]
+  },
+  "settings": [
+    {
+      "key": "address",
+      "type": "text",
+      "label": {
+        "zh-CN": "完整地址（自动解析到街道）",
+        "en": "Full address (auto-resolved to street)"
+      },
+      "default": "北京市朝阳区"
+    },
+    {
+      "key": "coords",
+      "type": "text",
+      "label": {
+        "zh-CN": "手动经纬度（可选，格式：纬度,经度）",
+        "en": "Manual coordinates (optional: lat,lon)"
+      },
+      "default": ""
+    },
+    {
+      "key": "accent",
+      "type": "choice",
+      "label": {
+        "zh-CN": "强调色（默认跟随主题）",
+        "en": "Accent (follows theme by default)"
+      },
+      "default": "default",
+      "options": [
+        {
+          "value": "default",
+          "label": {
+            "zh-CN": "跟随主题（推荐）",
+            "en": "Follow theme (recommended)"
+          }
+        },
+        {
+          "value": "red",
+          "label": {
+            "zh-CN": "红色",
+            "en": "Red"
+          }
+        },
+        {
+          "value": "orange",
+          "label": {
+            "zh-CN": "橙色",
+            "en": "Orange"
+          }
+        },
+        {
+          "value": "yellow",
+          "label": {
+            "zh-CN": "黄色",
+            "en": "Yellow"
+          }
+        },
+        {
+          "value": "green",
+          "label": {
+            "zh-CN": "绿色",
+            "en": "Green"
+          }
+        },
+        {
+          "value": "mint",
+          "label": {
+            "zh-CN": "薄荷",
+            "en": "Mint"
+          }
+        },
+        {
+          "value": "blue",
+          "label": {
+            "zh-CN": "蓝色",
+            "en": "Blue"
+          }
+        },
+        {
+          "value": "purple",
+          "label": {
+            "zh-CN": "紫色",
+            "en": "Purple"
+          }
+        },
+        {
+          "value": "pink",
+          "label": {
+            "zh-CN": "粉色",
+            "en": "Pink"
+          }
+        }
+      ]
+    },
+    {
+      "key": "showPrecip",
+      "type": "switch",
+      "label": {
+        "zh-CN": "时段视图下显示降水概率",
+        "en": "Show precipitation chance in hourly view"
+      },
+      "default": false
+    }
+  ]
+}
