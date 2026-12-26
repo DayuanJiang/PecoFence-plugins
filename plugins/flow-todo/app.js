@@ -3297,19 +3297,30 @@ document.addEventListener("keydown", e => {
   }
 });
 
+let themeSyncTimer = null;
+function syncThemeIfChanged(explicitTheme) {
+  const mode = resolveTheme(explicitTheme || "");
+  if (document.body.dataset.pop !== mode || document.documentElement.dataset.theme !== mode) {
+    applyTheme(explicitTheme || "");
+    return true;
+  }
+  return false;
+}
+
 if (window.matchMedia) {
   const mqLight = window.matchMedia("(prefers-color-scheme: light)");
   const onScheme = () => {
-    if (cfg().popupTheme === "auto") {
-      applyTheme("");
-      render();
-    }
+    if (cfg().popupTheme === "auto") syncThemeIfChanged("");
   };
   if (mqLight.addEventListener) mqLight.addEventListener("change", onScheme);
   else if (mqLight.addListener) mqLight.addListener(onScheme);
 }
+window.addEventListener("focus", () => syncThemeIfChanged(""));
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) syncThemeIfChanged("");
+});
 
-pf.on("show", () => render());
+pf.on("show", () => { syncThemeIfChanged(""); render(); });
 pf.on("hide", () => {
   flushSave();
   hideHoverCard();
@@ -3339,8 +3350,7 @@ pf.on("settings", () => {
   render();
 });
 pf.on("theme", next => {
-  applyTheme(next === "light" || next === "dark" ? next : "");
-  render();
+  syncThemeIfChanged(next === "light" || next === "dark" ? next : "");
 });
 pf.on("lang", () => { t = texts(); render(); });
 pf.on("timechange", () => render());
@@ -3431,3 +3441,7 @@ applyTheme("");
 load();
 if (reminderTimer) clearInterval(reminderTimer);
 reminderTimer = setInterval(checkReminders, 30000);
+if (themeSyncTimer) clearInterval(themeSyncTimer);
+themeSyncTimer = setInterval(() => {
+  if (!document.hidden && cfg().popupTheme === "auto") syncThemeIfChanged("");
+}, 3000);
