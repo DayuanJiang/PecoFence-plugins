@@ -1,7 +1,5 @@
 // Light companion for the web plugin: sets the rolled-up fence title (caption),
 // which a web page cannot do itself. The page posts {done, total, overdue} here.
-// We redraw on a timer like the clock plugin does, so a post that arrives before
-// this engine is ready is not lost — the caption is pushed again every second.
 "use strict";
 
 let caption = "";
@@ -35,4 +33,4 @@ pf.on("command", (m) => {
   if (m && m.id === "quick-add") pf.post({ type: "flow-todo:focus-add" });
 });
 pf.on("show", draw);
-pf.every(1, draw);
+pf.on("lang", draw);

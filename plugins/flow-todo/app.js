@@ -3233,7 +3233,7 @@ function resolveDropTarget(e) {
 // (crates/app/src/web_plugin.rs), so external file drags do not emit dragover/dragmove coordinates
 // before drop. Once the host forwards drag hover events, highlight .task[data-id] / #entry live.
 // TODO(host): 2) MAX_DROP_READ is capped at 1 MB (crates/app/src/app/light_host.rs) and saved
-// `file:` images (including clipboard.image pastes) have no read-only web URL. Once the host
+// `file:` images (including pasted images) have no read-only web URL. Once the host
 // exposes a safe data-file preview URL or larger read limit, render full previews for >1 MB files.
 pf.on("drop", e => {
   if (!e || !e.files) return;
@@ -3280,7 +3280,7 @@ function saveBig(i, targetId, fallbackText, fname) {
 }
 
 // Only attach clipboard images on explicit user paste (Ctrl+V) inside the plugin.
-// Never react to pf.on("clipboard") which fires whenever the global system clipboard changes.
+// Never monitor the global system clipboard in the background.
 document.addEventListener("paste", e => {
   const cd = e.clipboardData;
   if (!cd || !cd.items) return;

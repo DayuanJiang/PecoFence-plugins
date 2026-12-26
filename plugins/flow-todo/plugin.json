@@ -21,7 +21,6 @@
     "drop": [
       "files"
     ],
-    "clipboard": "read",
     "commands": [
       {
         "id": "quick-add",
