@@ -2,7 +2,7 @@
 
 A web-layer to-do fence with priority, preset tags, due dates, repeat rules, tiered reminders, subtasks, Markdown notes, templates, and dropped/pasted images. Runs in PecoFence's WebView2. All task data is stored locally in `pf.data` (`flow-todo.json`); nothing is sent to the network.
 
-网页层（`web`）待办栅栏：优先级、预设标签、截止日期、循环规则、分级提醒、子待办、Markdown 备注、待办模板以及拖入/粘贴图片。运行在 PecoFence 的 WebView2 中，数据仅存在本地 `pf.data`（`flow-todo.json`），**不联网**。
+网页层（`web`）待办栅栏：优先级、预设标签、截止日期、循环规则、分级提醒、子待办、Markdown 备注、待办模板以及拖入图片。运行在 PecoFence 的 WebView2 中，数据仅存在本地 `pf.data`（`flow-todo.json`），**不联网**。
 
 ## Features / 功能
 
@@ -14,7 +14,7 @@ A web-layer to-do fence with priority, preset tags, due dates, repeat rules, tie
 - **Subtasks & cross-level drag**: drag the left grip onto the top/bottom edge of a row to reorder, onto the middle of a root task to nest as a subtask, or onto a parent's top/bottom edge or the empty list area to promote a subtask back to root.
 - **Preset tags & grouping**: choose from the built-in preset tags in the tag menu, filter by tag pill or `#tag` search, group by tag/priority/due, and rename or delete existing tags in the **Manage tags** panel.
 - **Markdown notes**: double-click a task title or click its note button to edit Markdown notes with preview.
-- **Images**: drag image files onto the fence (`pf.drop.read` up to 1 MB stored as compressed data URLs; larger files saved via `pf.drop.save`), or paste an image directly using the page's own DOM `paste` event (`Ctrl+V`). Unused `file:` references are cleaned up after deletion.
+- **Images**: drag image files onto the fence (`pf.drop.read` up to 1 MB stored as compressed data URLs; larger files saved via `pf.drop.save`). Unused `file:` references are cleaned up after deletion.
 - **Toolbar & panels**: two fixed-width cycling view filters (**All / Today / Week** and **All / Open / Done**), **Sort** (manual / priority / due / created), **Group** (none / tag / priority / due), **Filter**, **History** (with Export / Import JSON backup and auto-archive), **Templates** (preset and custom subtask checklists), **Multi-select** (`Ctrl+Click` / `Cmd+Click` batch Done / Undone / Delete), **Undo delete** (5-second toast), and **bulk multi-line paste** in the add box.
 
 ## Editing & Shortcuts / 编辑与快捷键
@@ -32,7 +32,7 @@ A web-layer to-do fence with priority, preset tags, due dates, repeat rules, tie
 | `drop: files` | Drag image files onto the fence to attach them. |
 | `commands` | Registers the `quick-add` shortcut (`Alt+Shift+T`). |
 
-**Data sent out**: none. No `network` permission and no HTTP calls. Image paste uses the page's own DOM `paste` event rather than `pf.clipboard`.
+**Data sent out**: none. No `network` permission, no `clipboard` permission, and no HTTP calls.
 
 ## Settings / 设置 (16)
 
@@ -65,4 +65,4 @@ All 16 settings declared in `plugin.json`:
 - **以 1 级待办为准**：顶部进度、收起标题计数、每日逾期汇总、自动归档及历史记录统计均仅计算 1 级待办；子待办仅更新对应父待办的进度条和子待办计数。
 - **核心交互**：单击标题原位改名、双击打开 Markdown 备注、点击空白处（有子待办则展开/折叠，无子待办则完成）。支持跨层级拖拽（上半/下半排序、父待办中间嵌套为子待办、拖回父待办上下或列表底部空白区提升为 1 级）。
 - **工具栏与面板**：固定宽度的双状态切换按钮（时间：`全部/今天/本周`；状态：`全部/未完成/已完成`）、排序、分组、筛选、回顾（两行布局，含完整统计、自动归档与 JSON 导入/导出备份）、模板（预设与自定义子待办清单），互斥展开且带推挤高度动画。
-- **隐私**：不联网，无剪贴板读取权限；图片粘贴仅在用户在页面内按 `Ctrl+V` 时通过 DOM `paste` 事件读取。
+- **隐私**：不联网，无剪贴板权限。

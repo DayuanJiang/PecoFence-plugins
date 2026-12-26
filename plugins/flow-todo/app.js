@@ -3279,35 +3279,6 @@ function saveBig(i, targetId, fallbackText, fname) {
   }).catch(() => toast(t.imgTooBig));
 }
 
-// Only attach clipboard images on explicit user paste (Ctrl+V) inside the plugin.
-// Never monitor the global system clipboard in the background.
-document.addEventListener("paste", e => {
-  const cd = e.clipboardData;
-  if (!cd || !cd.items) return;
-  const imgItem = Array.from(cd.items).find(it => it.kind === "file" && it.type && it.type.indexOf("image/") === 0);
-  if (!imgItem) return;
-  const blob = imgItem.getAsFile();
-  if (!blob) return;
-  e.preventDefault();
-  const targetId = expandedId || selectedId || 0;
-  const addInp = $("addInput");
-  const entryVal = (document.activeElement === addInp && addInp) ? cleanText(addInp.value, MAX_TEXT) : "";
-  if (entryVal && addInp) addInp.value = "";
-  const reader = new FileReader();
-  reader.onload = () => {
-    const rawUrl = String(reader.result || "");
-    if (!rawUrl || rawUrl.indexOf("data:image/") !== 0) return;
-    compressImageDataUrl(rawUrl, 640, 0.78).then(ref => {
-      if (byteLen(JSON.stringify(state)) + byteLen(ref) + 256 > MAX_SAVE_BYTES) {
-        toast(t.saveTooBig);
-        return;
-      }
-      attachImage(ref, targetId, entryVal || t.image);
-    });
-  };
-  reader.readAsDataURL(blob);
-});
-
 load();
 if (reminderTimer) clearInterval(reminderTimer);
 reminderTimer = setInterval(checkReminders, 30000);
