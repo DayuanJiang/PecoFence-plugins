@@ -1366,10 +1366,18 @@ function taskNode(item, isChild, c, animParentId) {
   starBtn.setAttribute("aria-pressed", item.starred ? "true" : "false");
   starBtn.addEventListener("click", e => {
     e.stopPropagation();
+    const sibs = state.items.filter(x => x.parent === item.parent && matchesFilter(x));
+    const beforeOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
     item.starred = !item.starred;
+    const afterOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
+    starBtn.classList.toggle("on", item.starred);
+    starBtn.innerHTML = "";
+    starBtn.appendChild(icEl(item.starred ? G.starOn : G.star));
+    starBtn.title = item.starred ? t.unfavorite : t.favorite;
+    starBtn.setAttribute("aria-pressed", item.starred ? "true" : "false");
     toast(item.starred ? t.favorite : t.unfavorite);
     save();
-    render();
+    if (beforeOrder !== afterOrder) render();
   });
   main.appendChild(starBtn);
 
@@ -3247,10 +3255,21 @@ document.addEventListener("keydown", e => {
       toggleMenu(item.id, "note", anchor, false);
     } else if (k === "s" || k === "S") {
       e.preventDefault();
+      const sibs = state.items.filter(x => x.parent === item.parent && matchesFilter(x));
+      const beforeOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
       item.starred = !item.starred;
+      const afterOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
+      const starEl = $("list").querySelector('.task[data-id="' + item.id + '"] .t-star');
+      if (starEl) {
+        starEl.classList.toggle("on", item.starred);
+        starEl.innerHTML = "";
+        starEl.appendChild(icEl(item.starred ? G.starOn : G.star));
+        starEl.title = item.starred ? t.unfavorite : t.favorite;
+        starEl.setAttribute("aria-pressed", item.starred ? "true" : "false");
+      }
       toast(item.starred ? t.favorite : t.unfavorite);
       save();
-      render();
+      if (beforeOrder !== afterOrder) render();
     } else if (k === "Delete" || k === "Backspace") {
       e.preventDefault();
       removeTask(item.id);
