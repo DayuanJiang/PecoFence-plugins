@@ -38,6 +38,45 @@ If the project root becomes unavailable, the saved drafts stay accessible in the
 
 The plugin requests read/write access to folders you choose and clipboard read access to identify files when you paste into a Quick MD note. Each fence remembers its folder, selected tab and unsaved drafts locally. The editor reports save or recovery-storage failures. PecoFence limits a single outgoing WebView message to 1 MB and a directory listing to 2,000 items. When a listing is incomplete, an existing note can still be saved if it appears in that listing.
 
+## Scripts and coding agents
+
+PecoFence 0.5.7 or later exposes five local methods to **any program running under your Windows account**. They can read, create and replace saved note text in this fence's active mode. The plugin sends nothing to an AI service. A separate agent may send the content it reads to its own provider. Older PecoFence versions can still use the editor.
+
+In PowerShell, find the fence with `script.path` equal to `plugin:sticky-peco-notes`. Use its ID, especially if titles repeat. The first commands only read data.
+
+```powershell
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+$plugin = 'sticky-peco-notes'
+pecofence-cli plugin list
+pecofence-cli plugin describe $plugin
+pecofence-cli fence list --fields 'id,title,script.path'
+$fence = '<fence ID>'
+function Invoke-StickyNoteMethod($method, $params = @{}) {
+    $reply = $params | ConvertTo-Json -Compress | pecofence-cli plugin call $plugin $method --fence $fence --stdin
+    if ($LASTEXITCODE -ne 0) { throw "Plugin call failed" }
+    $reply | ConvertFrom-Json
+}
+$listing = Invoke-StickyNoteMethod listNotes
+$listing.entries
+Invoke-StickyNoteMethod checkMarkdown @{ text = '#Heading' }
+```
+
+This example writes a **new** Quick note, reads it and appends a line to that note. In Project mode use `mode = 'project'` and a relative file name such as `Docs/Plan.md` for `title`. The directory must exist. The file extension sets the project format.
+
+```powershell
+$new = Invoke-StickyNoteMethod createNote @{ mode = 'quick'; title = 'Plan'; format = 'md'; text = '# Plan' }
+$note = Invoke-StickyNoteMethod readNote @{ id = $new.id }
+if (-not $note.dirty) {
+    Invoke-StickyNoteMethod updateNote @{ id = $note.id; revision = $note.revision; text = $note.text + "`n- [ ] Review" }
+}
+```
+
+- `listNotes` returns up to 100 entries. Pass a folder ID as `directory` and the non-null `nextOffset` as `offset` for another page. `cut` means the host listing or notebook is incomplete.
+- `readNote` returns saved text only. `updateNote` preserves the title, format and attachments. It refuses pending edits (`busy`) and stale revisions (`stale_revision`). Re-read and reconcile changes before retrying. After a timeout, check what was saved first. Arguments and replies must each fit the host's 1 MB message limit.
+- `checkMarkdown` checks supplied text without saving it. It reports one-based line numbers. The CLI cannot delete notes, choose folders or import backups through these methods.
+
+**Example request** — “Use PecoFence's Sticky Peco Notes methods to find my Plan note in the Work fence. Show the proposed change first. After approval, append a Review task with the revision you read. If there are multiple matches, unsaved edits or a conflict, stop and tell me.”
+
 ---
 
 圍欄材質、色調、透明度及原生標題由 PecoFence 繪製。編輯器和預覽會跟隨 PecoFence 為這個圍欄選擇的深色或淺色文字。
@@ -75,6 +114,19 @@ The plugin requests read/write access to folders you choose and clipboard read a
 儲存前會重新讀取檔案。若 AI 或其他編輯器已修改或移除同一頁，可選 **將草稿另存副本** 保留雙方內容，或 **捨棄草稿** 採用外部版本。原資料夾被移除或改名時，可將草稿副本存到專案根目錄。比對與寫入之間仍有極短的競爭區間。外掛使用所選資料夾的讀寫權限，以及剪貼簿讀取權限，讓隨手記 MD 在貼上時取得檔案路徑。
 
 專案根目錄失去存取權時，仍能從分頁讀取先前的草稿。選擇復原資料夾後，可逐份另存副本或明確捨棄。含點號開頭路徑的筆記（例如 `.github/README.md`）可唯讀檢視。
+
+## 讓腳本與 Agent 讀寫筆記
+
+PecoFence 0.5.7 起，**同一個 Windows 帳戶下執行的程式**可透過 CLI 讀取、新增及更新目前圍欄、目前模式中已儲存的筆記。插件本身不會把內容傳給 AI 服務，外部 Agent 可能會傳送它讀到的資料。上方「Scripts and coding agents」有完整 PowerShell 範例。
+
+1. 用 `pecofence-cli plugin describe sticky-peco-notes` 查看方法與參數。用 `pecofence-cli fence list --fields 'id,title,script.path'` 找到圍欄 ID。
+2. 用 `listNotes` 取得筆記 ID。專案子目錄可傳入 `directory`，有下一頁時把 `nextOffset` 傳給 `offset`。用 `readNote` 讀取已儲存的內容與 `revision`。
+3. `createNote` 在隨手記模式接受標題和 md／txt 格式，在專案模式則把相對路徑填入 `title`，例如 `Docs/計畫.md`。用 `checkMarkdown` 檢查文字，不會寫入筆記。
+4. `updateNote` 使用原本的 `id` 和 `revision` 更新全文，保留附件。遇到草稿或版本衝突要先確認內容。逾時後請先確認是否已寫入，避免重複新增。
+
+**可貼給 Agent 的範例**
+
+> 請透過 PecoFence 的 Sticky Peco Notes CLI，在「工作」圍欄找到「週計畫」，讀取已儲存的內容並列出修改建議。等我確認後，用讀取時取得的 revision 在原文末尾加上「- [ ] 整理會議紀錄」。若有同名筆記、未儲存草稿或版本衝突，請停止寫入並告訴我。
 
 ## Third-party notices
 

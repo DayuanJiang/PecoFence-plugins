@@ -78,6 +78,7 @@ let folder = "", name = "", base = "", seenVersion = "";
 let editorDocument = "";
 let manualFolder = "", folderReady = false;
 let conflict = false, preview = false, visible = true, draftStorageFailed = false;
+let updatingEditor = false;
 let missingDirectory = false;
 let recoveryFolder = "";
 let message = "", pollTimer = 0, jobs = 0;
@@ -86,14 +87,20 @@ let t = labels[pf.lang] || labels.en;
 let mode = "quick";
 const sessions = { quick: {}, project: {} };
 
-function run(work) {
+// UI and CLI operations share one queue. Only UI errors belong in the status bar.
+function enqueue(work) {
 	jobs++;
-	queue = queue.then(work).catch(error => {
+	const result = queue.then(work).finally(() => { jobs--; });
+
+	queue = result.catch(() => {});
+	return result;
+}
+
+function run(work) {
+	return enqueue(work).catch(error => {
 		message = error.message || String(error);
 		draw();
-	}).finally(() => { jobs--; });
-
-	return queue;
+	});
 }
 
 function currentSession() {
@@ -207,7 +214,7 @@ function draw() {
 	ui.add.hidden = ! quick && ! folderReady;
 	ui.add.disabled = ! quick && ! writablePath(selectedDir);
 	ui.noteFormat.hidden = ! quick || ! name || preview || Boolean(renamingPage);
-	ui.noteFormat.disabled = ui.noteFormat.hidden || ! editable;
+	ui.noteFormat.disabled = ui.noteFormat.hidden || ! editable || updatingEditor;
 	ui.noteFormat.ariaLabel = ui.noteFormat.title = t.format;
 	ui.folder.hidden = ui.folderPath.hidden = quick;
 	ui.empty.hidden = Boolean(name);
@@ -240,7 +247,7 @@ function draw() {
 	ui.editPane.hidden = ! name || preview;
 	updateMarkdownCheck();
 	drawChangeLines(ui.editPane.hidden ? null : drafts.get(name));
-	ui.editor.readOnly = ! editable || Boolean(trashInProgress);
+	ui.editor.readOnly = ! editable || Boolean(trashInProgress) || updatingEditor;
 	ui.editor.setAttribute("aria-label", t.editor);
 	ui.editor.title = t.indentHint;
 	ui.preview.hidden = ! name || ! preview;
@@ -630,7 +637,7 @@ function draftUnchanged(file, draft, includeTitle = true) {
 function editDraft(changes = {}) {
 	const quick = mode === "quick";
 
-	if (! name || trashInProgress || (quick ? activeQuickPage !== name : ! folderReady || ! writablePath(name))) return;
+	if (! name || trashInProgress || updatingEditor || (quick ? activeQuickPage !== name : ! folderReady || ! writablePath(name))) return;
 
 	let draft = drafts.get(name);
 
@@ -1075,3 +1082,5 @@ run(async () => {
 	draw();
 	await activateMode();
 });
+
+bindNoteMethods();
