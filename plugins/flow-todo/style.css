@@ -170,8 +170,6 @@ body[data-pop="light"] {
   border-radius: 8px;
   padding-right: 4px; min-width: 0;
   background: var(--card-bg);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   transition: border-color .15s ease, background .15s ease;
 }
 body[data-pop="light"] .entry-box {
@@ -495,8 +493,6 @@ body[data-pop="light"] .entry-progress:hover {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   box-shadow: none;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   transition: background .22s ease, border-color .22s ease, opacity .18s ease, filter .16s ease, transform .18s ease;
   --task-prog-bg: rgb(255 255 255 / 0.08);
   --card-accent: transparent;
@@ -580,7 +576,6 @@ body[data-pop="light"] .task:hover {
   max-width: none;
   overflow: visible;
   text-overflow: clip;
-  will-change: transform;
   animation: titleMarquee var(--mq-dur, 5s) ease-in-out infinite alternate;
 }
 .t-text:hover .t-label.marquee { animation-play-state: paused; }
@@ -699,8 +694,6 @@ body[data-pop="dark"] .task[data-bg="gold"],   body[data-pop="light"] .task[data
   border-radius: 8px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   transition: background .22s ease, border-color .22s ease;
   --card-accent: transparent;
 }
@@ -1897,8 +1890,8 @@ body[data-pop="light"] .inline-panel .hist-bar {
   border-radius: 14px;
   border: 1px solid var(--pop-border);
   background: rgb(var(--pop-tint) / 0.94);
-  -webkit-backdrop-filter: blur(28px) saturate(1.4);
-  backdrop-filter: blur(28px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.16), 0 12px 28px rgb(0 0 0 / 0.28);
   color: var(--pop-text);
   font-size: 12.5px;
@@ -2024,73 +2017,79 @@ body[data-pop="light"] .inline-panel .hist-bar {
 }
 
 /* --------------------------------------------------------------------------
-   Subtle visual accents (zero layout shift — shadow / filter / opacity only).
-   Every keyframe keeps identical box-shadow layer counts & types so Chromium
-   interpolates smoothly with zero snapping or frame-0 flash on re-render.
+   Subtle visual accents (zero layout shift, GPU compositor-friendly).
+   All breathing pulses render a fixed glow on ::after and animate opacity only,
+   avoiding continuous box-shadow rasterization / repaints and frame-0 snapping.
    All animations are suppressed on completed tasks and under reduced motion.
    -------------------------------------------------------------------------- */
-@keyframes urgentGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgb(248 113 113 / 0), inset 0 0 0 0 rgb(248 113 113 / 0);
-  }
-  50% {
-    box-shadow: 0 0 10px 2px rgb(248 113 113 / 0.72), inset 0 0 8px 0 rgb(248 113 113 / 0.30);
-  }
+@keyframes glowFade {
+  0%, 100% { opacity: 0; }
+  50%      { opacity: 1; }
 }
-@keyframes tagPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 transparent, inset 0 0 0 0 transparent;
-  }
-  50% {
-    box-shadow: 0 0 7px 1px color-mix(in srgb, var(--tag-dot) 65%, transparent), inset 0 0 6px 0 color-mix(in srgb, var(--tag-dot) 28%, transparent);
-  }
-}
-@keyframes prioPulse {
-  0%   { box-shadow: 0 0 0 0 rgb(255 107 107 / 0); }
-  45%  { box-shadow: 0 0 8px 2px rgb(255 107 107 / 0.72); }
-  100% { box-shadow: 0 0 0 4px rgb(255 107 107 / 0); }
-}
-@keyframes overduePulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(255 105 97 / 0); }
-  50%      { box-shadow: 0 0 9px 2px rgb(255 105 97 / 0.70); }
+@keyframes ringFade {
+  0%   { opacity: 0; transform: scale(1); }
+  45%  { opacity: 1; transform: scale(1.16); }
+  100% { opacity: 0; transform: scale(1.36); }
 }
 
-/* 1. Urgent tag pill / compact dot strong breathing glow */
-.task:not(.done) .t-tag.tag-red:not(:hover),
-.task[data-bg]:not(.done) .t-tag.tag-red:not(:hover) {
-  animation: urgentGlow 2.0s ease-in-out infinite;
-}
-@media (max-width: 440px) {
-  .task:not(.done) .t-main .t-tags .t-tag.tag-red:not(:hover) {
-    animation: urgentGlow 2.0s ease-in-out infinite;
-  }
+/* 1. Urgent tag pill / compact dot strong breathing glow (opacity-only) */
+.task:not(.done) .t-tag.tag-red:not(:hover)::after,
+.task[data-bg]:not(.done) .t-tag.tag-red:not(:hover)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 10px 2px rgb(248 113 113 / 0.72), inset 0 0 8px 0 rgb(248 113 113 / 0.30);
+  animation: glowFade 2.0s ease-in-out infinite;
 }
 /* Gentle matching hue breathing glow on other active tags on coloured cards */
-.task[data-bg]:not(.done) .t-tag.tag-orange:not(:hover),
-.task[data-bg]:not(.done) .t-tag.tag-yellow:not(:hover),
-.task[data-bg]:not(.done) .t-tag.tag-green:not(:hover),
-.task[data-bg]:not(.done) .t-tag.tag-blue:not(:hover),
-.task[data-bg]:not(.done) .t-tag.tag-purple:not(:hover) {
-  animation: tagPulse 2.8s ease-in-out infinite;
+.task[data-bg]:not(.done) .t-tag.tag-orange:not(:hover)::after,
+.task[data-bg]:not(.done) .t-tag.tag-yellow:not(:hover)::after,
+.task[data-bg]:not(.done) .t-tag.tag-green:not(:hover)::after,
+.task[data-bg]:not(.done) .t-tag.tag-blue:not(:hover)::after,
+.task[data-bg]:not(.done) .t-tag.tag-purple:not(:hover)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--tag-dot) 65%, transparent), inset 0 0 6px 0 color-mix(in srgb, var(--tag-dot) 28%, transparent);
+  animation: glowFade 2.8s ease-in-out infinite;
 }
 
-/* 2. High-priority checkbox strong pulse ring */
-.task.prio-high:not(.done) .t-chk:not(:hover) {
-  animation: prioPulse 2.2s ease-out infinite;
+/* 2. High-priority checkbox strong pulse ring (opacity + transform only) */
+.task.prio-high:not(.done) .t-chk { position: relative; }
+.task.prio-high:not(.done) .t-chk:not(:hover)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1.5px solid rgb(255 107 107 / 0.78);
+  box-shadow: 0 0 8px rgb(255 107 107 / 0.55);
+  animation: ringFade 2.2s ease-out infinite;
 }
 
-/* 3. Starred task warm gold glow */
+/* 3. Starred task warm gold glow (lightweight text-shadow, no offscreen filter layer) */
 .task:not(.done) .t-star.on {
-  filter: drop-shadow(0 0 6px rgb(255 209 102 / 0.85));
-  transition: filter .16s ease, opacity .14s linear, transform .12s ease;
+  text-shadow: 0 0 8px rgb(255 209 102 / 0.85), 0 0 3px rgb(255 209 102 / 0.65);
+  transition: text-shadow .16s ease, opacity .14s linear, transform .12s ease;
 }
 .task:not(.done) .t-star.on:hover {
-  filter: drop-shadow(0 0 9px rgb(255 209 102 / 1));
+  text-shadow: 0 0 11px rgb(255 209 102 / 1), 0 0 4px rgb(255 209 102 / 0.85);
 }
 
-/* 4. Overdue badge strong breathing outline */
-.task:not(.done) .bdg.overdue {
-  animation: overduePulse 2.0s ease-in-out infinite;
+/* 4. Overdue badge strong breathing outline (opacity-only) */
+.task:not(.done) .bdg.overdue { position: relative; }
+.task:not(.done) .bdg.overdue::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 9px 2px rgb(255 105 97 / 0.70);
+  animation: glowFade 2.0s ease-in-out infinite;
 }
 
 /* 5. Task card hover specular edge highlight (no shift) */
