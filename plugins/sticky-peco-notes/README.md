@@ -10,7 +10,7 @@ Expand an image to see its thumbnail. The context menu on an image name or thumb
 
 Confirm **Delete image** to remove the selected attachment from the draft. **Save** commits the removal. Discarding the draft restores a previously saved attachment. Deleting an image leaves its Markdown text intact and preserves any original file outside the notebook.
 
-To work on files with your editor or AI, use the bottom-left mode button to switch to **Project**. Then choose **Open project folder**, or continue in your last project. The folder button and the project path setting take effect only in Project mode. Each mode remembers its own tabs. An existing fence with a project or pending project drafts opens in Project mode on upgrade.
+To work on files with your editor or AI, use the bottom-left mode button to switch to **Project**. Then choose **Open project folder**, or continue in your last project. Each mode remembers its own tabs. An existing fence with a project or pending project drafts opens in Project mode on upgrade.
 
 Quick notes are saved locally under PecoFence’s `plugins-data/sticky-peco-notes/`. The index is `<fence-id>-index.json`. Each new note stores its full ID (`<fence-id>-<yyyymmddhhmmssmmm>-<UUIDv4>`), custom title, display order, format and text in JSON. To fit PecoFence’s 64-character filename limit, the data filename uses the fence ID, timestamp and first four UUID digits. The plugin checks for filename collisions before assigning an ID. Renaming a note keeps its ID and filename. The index can be rebuilt from those files. Uninstalling the plugin removes these private notes. Project notes live in the folder you chose.
 
@@ -18,7 +18,7 @@ PecoFence draws the fence material and native title. Changes to the fence tint, 
 
 Choose a project folder. The sidebar shows UTF-8 `.md` and `.txt` files, including uppercase extensions. A folder appears when the notebook finds a matching file in it or any of its subfolders. Click a file to open it in a tab. Click a folder to choose where **＋** creates a file. Click the project name or the empty space below the file list to choose the root. You can change the destination while the filename field is open. Each tab has its own **×**. Scroll the tab strip horizontally to reach more notes. A dot beside a filename indicates unsaved edits. In the editor, a thin bar marks changed lines and a short notch marks a deletion. In both modes, **Save** or **Ctrl+S** writes only the active note. Other edited tabs keep their dots. Reopening the fence restores pending edits as drafts. **Recycle file** shows the active file’s relative path for confirmation and moves it to the Windows Recycle Bin. Save or resolve any draft before recycling its file.
 
-In PecoFence's plugin settings, **Project folder path** accepts an existing absolute path such as `D:\Notes`. The default is blank. Choose a folder inside the notebook, or use **Allow folder access** if the configured folder needs permission. The **Folder** button shows the folder name; hover for its full path or click to choose another folder in Windows. The fence remembers the last folder you opened, including after a restart. Changing the path in plugin settings applies the new setting. A switch waits for pending drafts to be saved or resolved. Existing notes stay where they were.
+Choose folders in the fence. Hover over **Folder** to see the path or click to change it. The fence remembers the last project it opened. A path only typed in an old setting and never opened may need to be selected once. Use **Allow folder access** to renew permission. Switching waits for pending drafts to be saved or resolved. Existing notes stay where they were.
 
 **View** renders Markdown offline, including tables, quotes, nested lists, task checkboxes, emphasis, strikethrough and code blocks. In `.txt` files it shows the original text. **Edit** opens the source. **Save** writes the current tab back to the same file. Hover over **Save** to see its full path.
 
@@ -50,13 +50,13 @@ The plugin requests read/write access to folders you choose and clipboard read a
 
 確認「刪除圖片」後，該圖片會從草稿移除，按 **Ctrl+S** 才會寫入。捨棄草稿可恢復先前已儲存的圖片。刪除附件會保留正文裡的 Markdown 引用，也會保留筆記本外的原始圖片。
 
-要與編輯器或 AI 共用檔案，先按左下角的模式鈕切到 **專案**，再按 **開啟專案資料夾**，或繼續使用上次的專案。資料夾按鈕只在專案模式顯示，設定中的專案路徑也只在此模式套用。兩種模式各自記住分頁。升級前已選過專案或留下專案草稿的圍欄，會回到專案模式。
+要與編輯器或 AI 共用檔案，先按左下角的模式鈕切到 **專案**，再按 **開啟專案資料夾**，或繼續使用上次的專案。兩種模式各自記住分頁。升級前已選過專案或留下專案草稿的圍欄，會回到專案模式。
 
 隨手記存於 PecoFence 的 `plugins-data/sticky-peco-notes/`。每個圍欄有一份 `<圍欄ID>-index.json` 索引。每張新便箋的 JSON 保存完整 ID（`<圍欄ID>-<年月日時分秒毫秒>-<完整 UUIDv4>`）、自訂名稱、順序、格式與正文。PecoFence 的資料檔名限 64 字元，磁碟檔名使用圍欄 ID、時間戳和 UUID 的前四碼，建立前會檢查是否重名。修改顯示名稱會沿用原本的 ID 和檔名。索引可從便箋資料重建。解除安裝外掛會移除這些私人便箋；專案檔案則存在所選的資料夾。
 
 選擇專案根資料夾後，左側檔案樹只列出 UTF-8 `.md`、`.txt` 檔，副檔名不分大小寫。找到筆記後，側欄會顯示從根目錄通往這份筆記的每一層資料夾。點檔案可開分頁，每頁的 **×** 只會關閉該頁。分頁列可水平捲動。檔名前的圓點表示該檔案有未儲存的內容；編輯區左側的細線標出改動的行，短橫線標出刪除的位置。兩種模式都要按 **儲存** 或 **Ctrl+S** 才會寫回目前分頁，其他分頁會保留未儲存圓點。重開圍欄時會還原未儲存草稿。點左側資料夾後按 **＋**，檔案會建在該資料夾。點專案名稱或檔案清單下方的空白處可選回根目錄。輸入檔名時也能改選位置。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
 
-在 PecoFence 的小工具設定中，**專案資料夾路徑** 可以填入已存在的完整路徑，例如 `D:\Notes`。預設為空白，可在筆記本內按 **選擇資料夾**。若設定的路徑尚未授權，請按 **授權資料夾** 並在系統視窗選取資料夾。左下角顯示「資料夾：名稱」，游標移上去可看完整路徑，點擊可開啟 Windows 資料夾選擇視窗。重新開啟時會回到上次選擇的資料夾；手動變更設定值時，會套用新路徑。切換前會等舊頁的草稿儲存或處理完畢，原有筆記仍留在原處。
+在圍欄左下角將游標移到 **資料夾** 可查看完整路徑，點擊即可選擇其他資料夾。重新開啟圍欄會回到上次的專案。若之前只在舊設定填過路徑，從未在圍欄開啟，可能需要重新選擇一次。需要恢復存取權時，請按 **授權資料夾**。切換前會等草稿儲存或處理完畢，原有筆記仍留在原處。
 
 **檢視** 可離線顯示 Markdown 表格、引用、巢狀清單、核取清單、粗斜體、刪除線與程式碼區塊。純文字檔會保留原本的排版。**編輯** 開啟原始文字，**儲存** 寫回目前的檔案。游標移到 **儲存** 上可看到完整路徑。
 

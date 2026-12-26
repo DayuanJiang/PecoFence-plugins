@@ -11,17 +11,5 @@
 	},
 	"author": "LunaticGhoulPiano",
 	"minPecoFence": "0.5.0",
-	"permissions": { "folders": "readwrite", "clipboard": "read" },
-	"settings": [
-		{
-			"key": "notebookPath",
-			"type": "text",
-			"label": {
-				"en": "Project folder path (optional)",
-				"zh-TW": "專案資料夾路徑（選填）",
-				"zh-CN": "项目文件夹路径（选填）"
-			},
-			"default": ""
-		}
-	]
+	"permissions": { "folders": "readwrite", "clipboard": "read" }
 }
