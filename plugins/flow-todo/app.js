@@ -3395,6 +3395,11 @@ pf.on("drop", e => {
     const fallbackText = entryVal || baseName || t.image;
     const mime = imageMimeFromName(fname);
 
+    // Prefer saving dropped images to disk (file: ref) to avoid keeping base64 payloads in state JSON / memory.
+    if (pf.drop && pf.drop.save) {
+      saveBig(i, target.id, fallbackText, fname);
+      return;
+    }
     pf.drop.read(i).then(b64 => {
       if (!b64) { saveBig(i, target.id, fallbackText, fname); return; }
       const rawUrl = "data:" + mime + ";base64," + b64;
