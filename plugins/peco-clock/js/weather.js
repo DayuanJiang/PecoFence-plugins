@@ -40,32 +40,38 @@
     // 对中文名再查一次带「市」的写法，并在所有候选中取人口最多者（通常是用户要找的城市）；
     // 英文地名也从同一批结果里取，不再单独多发一次请求。
     const queries = /[\u4e00-\u9fff]/.test(q) && !/市$/.test(q) ? [q, q + "市"] : [q];
-    let best = null;
-    let bestEn = null;
+    const tasks = [];
     for (const query of queries) {
       for (const language of ["zh", "en"]) {
-        let list = null;
-        try {
-          const url = `${GEO}?name=${encodeURIComponent(query)}&count=10&language=${language}&format=json`;
-          const j = await getJson(url);
-          list = j && j.results;
-        } catch (e) {
-          continue; // 某一种写法或语言失败，不影响其余候选
-        }
-        if (!list || !list.length) continue;
-        for (const r of list) {
-          if (typeof r.latitude !== "number" || typeof r.longitude !== "number") continue;
-          const cand = {
-            label: [r.name, r.admin1, r.country].filter(Boolean).join(" "),
-            latitude: r.latitude,
-            longitude: r.longitude,
-            population: Number(r.population) || 0,
-          };
-          if (!best || cand.population > best.population) best = cand;
-          if (language === "en" && (!bestEn || cand.population > bestEn.population)) bestEn = cand;
+        const url = `${GEO}?name=${encodeURIComponent(query)}&count=10&language=${language}&format=json`;
+        tasks.push(
+          getJson(url)
+            .then((j) => ({ language, list: (j && j.results) || [] }))
+            .catch(() => ({ language, list: [] }))
+        );
+      }
+    }
+    const results = await Promise.all(tasks);
+    let bestZh = null;
+    let bestEn = null;
+    for (const { language, list } of results) {
+      if (!list.length) continue;
+      for (const r of list) {
+        if (typeof r.latitude !== "number" || typeof r.longitude !== "number") continue;
+        const cand = {
+          label: [r.name, r.admin1, r.country].filter(Boolean).join(" "),
+          latitude: r.latitude,
+          longitude: r.longitude,
+          population: Number(r.population) || 0,
+        };
+        if (language === "zh") {
+          if (!bestZh || cand.population > bestZh.population) bestZh = cand;
+        } else if (!bestEn || cand.population > bestEn.population) {
+          bestEn = cand;
         }
       }
     }
+    const best = bestZh || bestEn;
     if (!best) throw new Error("找不到“" + q + "”，可换个写法或填“纬度,经度”");
     return {
       label: best.label,
@@ -203,13 +209,13 @@
 
     const emit = () => opts.onUpdate(Object.assign({}, state));
 
-    function applyCache() {
+    function applyCache(expectedCity) {
       const cache = opts.readCache();
-      if (cache && cache.data) {
-        state.data = cache.data;
-        state.place = cache.place || state.place;
-        state.stale = true;
-      }
+      if (!cache || !cache.data) return;
+      if (expectedCity !== undefined && cache.city && cache.city !== expectedCity) return;
+      state.data = cache.data;
+      state.place = cache.place || state.place;
+      state.stale = true;
     }
 
     async function run(manual) {
@@ -226,10 +232,10 @@
           state.data = data;
           state.stale = false;
           state.error = null;
-          opts.writeCache({ place: state.place, data });
+          opts.writeCache({ city: state.city, place: state.place, data });
         } catch (e) {
           state.error = (e && e.message) || "天气获取失败";
-          applyCache();
+          applyCache(state.city);
         } finally {
           state.loading = false;
           inflight = null;
@@ -285,9 +291,10 @@
         timer = null;
       },
       restore(city, places) {
-        applyCache();
+        const name = String(city || "").trim();
+        applyCache(name);
         emit();
-        return this.setCity(city, places);
+        return this.setCity(name, places);
       },
     };
   }
