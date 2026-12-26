@@ -238,6 +238,7 @@ function draw() {
 	ui.save.textContent = t.save;
 	ui.save.title = name ? (quick ? noteTitle(name) : pathFor(name)) : "";
 	ui.editPane.hidden = ! name || preview;
+	updateMarkdownCheck();
 	drawChangeLines(ui.editPane.hidden ? null : drafts.get(name));
 	ui.editor.readOnly = ! editable || Boolean(trashInProgress);
 	ui.editor.setAttribute("aria-label", t.editor);
@@ -1015,12 +1016,14 @@ function watch() {
 window.addEventListener("focus", pollProject);
 pf.on("hide", () => {
 	visible = false;
+	updateMarkdownCheck();
 	ui.preview.scrollTo({ top: ui.preview.scrollTop, behavior: "instant" });
 	watch();
 });
 
 pf.on("show", () => {
 	visible = true;
+	updateMarkdownCheck();
 	watch();
 	if (mode === "project") run(() => applyFolder());
 	else if (unreadPages.size) run(async () => {
@@ -1044,6 +1047,7 @@ document.documentElement.classList.toggle("dark", pf.theme === "dark");
 bindProject();
 bindNotebookMenu();
 bindImagePaste();
+bindMarkdownCheck();
 draw();
 
 run(async () => {

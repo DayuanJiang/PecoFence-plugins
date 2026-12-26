@@ -20,6 +20,8 @@ Choose a project folder. The sidebar shows UTF-8 `.md` and `.txt` files, includi
 
 Choose folders in the fence. Hover over **Folder** to see the path or click to change it. The fence remembers the last project it opened. A path only typed in an old setting and never opened may need to be selected once. Use **Allow folder access** to renew permission. Switching waits for pending drafts to be saved or resolved. Existing notes stay where they were.
 
+While editing Markdown, **Syntax** shows the number of suggestions. Open it for examples and click a line to select its source. The check uses the preview parser to flag likely heading, link, local section and code fence mistakes. It leaves the text untouched and never blocks saving. It skips plain text and notes over 524,288 UTF-16 units and displays up to 100 suggestions.
+
 **View** renders Markdown offline, including tables, quotes, nested lists, task checkboxes, emphasis, strikethrough and code blocks. In `.txt` files it shows the original text. **Edit** opens the source. **Save** writes the current tab back to the same file. Hover over **Save** to see its full path.
 
 Use `[Decisions](#decisions)` to scroll smoothly to a heading or `[Plan](../docs/Plan.md#decisions)` to open a note relative to the current file inside the project. Windows’ reduced-motion preference selects immediate scrolling. Spaces in headings become hyphens. Repeated headings get suffixes such as `-1`. A missing target shows a message. External links display their labels and show the address on hover.
@@ -57,6 +59,8 @@ The plugin requests read/write access to folders you choose and clipboard read a
 選擇專案根資料夾後，左側檔案樹只列出 UTF-8 `.md`、`.txt` 檔，副檔名不分大小寫。找到筆記後，側欄會顯示從根目錄通往這份筆記的每一層資料夾。點檔案可開分頁，每頁的 **×** 只會關閉該頁。分頁列可水平捲動。檔名前的圓點表示該檔案有未儲存的內容；編輯區左側的細線標出改動的行，短橫線標出刪除的位置。兩種模式都要按 **儲存** 或 **Ctrl+S** 才會寫回目前分頁，其他分頁會保留未儲存圓點。重開圍欄時會還原未儲存草稿。點左側資料夾後按 **＋**，檔案會建在該資料夾。點專案名稱或檔案清單下方的空白處可選回根目錄。輸入檔名時也能改選位置。**移到回收筒** 會顯示目前檔案的相對路徑，確認後才移到 Windows 資源回收筒。有草稿時，請先儲存或處理衝突。
 
 在圍欄左下角將游標移到 **資料夾** 可查看完整路徑，點擊即可選擇其他資料夾。重新開啟圍欄會回到上次的專案。若之前只在舊設定填過路徑，從未在圍欄開啟，可能需要重新選擇一次。需要恢復存取權時，請按 **授權資料夾**。切換前會等草稿儲存或處理完畢，原有筆記仍留在原處。
+
+編輯 Markdown 時，**語法** 會顯示建議數量。點開可看語法範例，點選提示會跳到對應行並選取原文。檢查會沿用預覽解析器，提示可能的標題格式、連結括號、頁內標題連結和程式碼區塊問題。提示不會修改內容或阻止儲存。純文字及超過 524,288 個 UTF-16 單位的筆記會略過檢查，每次最多列出 100 項。
 
 **檢視** 可離線顯示 Markdown 表格、引用、巢狀清單、核取清單、粗斜體、刪除線與程式碼區塊。純文字檔會保留原本的排版。**編輯** 開啟原始文字，**儲存** 寫回目前的檔案。游標移到 **儲存** 上可看到完整路徑。
 
