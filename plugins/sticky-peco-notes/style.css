@@ -91,12 +91,20 @@ footer { flex-wrap: wrap; }
 textarea, article { width: 100%; height: 100%; padding: 10px 14px; overflow: auto; }
 #editPane { position: relative; height: 100%; }
 #editPane, #preview { tab-size: 4; }
-#editor, #changeLines {
+#editor, #changeLines, .line-measure {
 	position: absolute; inset: 0; margin: 0; padding: 10px 14px; border: 0;
 	font: inherit; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; scrollbar-gutter: stable;
 }
 #editor { resize: none; background: transparent; }
 #changeLines { overflow: hidden; pointer-events: none; user-select: none; color: transparent; }
+.line-measure { visibility: hidden; overflow: hidden; }
+#diagnostics {
+	max-height: 28vh; overflow: auto; padding: 5px 8px; font-size: 12px;
+	border-top: 1px solid var(--line); background: var(--wash);
+}
+#issues button { display: block; width: 100%; text-align: start; }
+#syntaxTips { color: var(--dim); margin-top: 3px; font-family: Consolas, monospace; }
+#check[aria-expanded="true"] { background: var(--wash); }
 #changeLines > div { position: relative; }
 #changeLines .changed::before, #changeLines .removed::before {
 	content: ""; position: absolute; inset-inline-start: -10px; inset-block: 0; width: 3px;

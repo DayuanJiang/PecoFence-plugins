@@ -140,9 +140,8 @@ async function openQuickPage(id, canOpen = null) {
 	if (! notebookPages.has(id)) id = "";
 
 	const meta = notebookPages.get(id);
-	const record = (meta?.stored) ? await readPageFile(pageFile(id)) : { text: "", format: meta?.format || "md" };
+	const record = (meta?.stored) ? await storedPage(id) : { text: "", format: meta?.format || "md" };
 
-	if (meta?.stored && (record.id ?? (legacyPageId.test(id) ? id : "")) !== id) throw new Error(t.unreadable);
 	if (canOpen && ! canOpen()) return;
 
 	const draft = drafts.get(id);
@@ -167,10 +166,7 @@ async function openQuickPage(id, canOpen = null) {
 	if (id && ! preview) ui.editor.focus();
 }
 
-async function newQuickPage() {
-	if (mode !== "quick") return;
-	await loadNotebook();
-
+function allocatePage() {
 	const now = new Date();
 	const prefix = pf.fence.id + "-" + localStamp(now) + "-";
 	let id;
@@ -180,9 +176,36 @@ async function newQuickPage() {
 
 	pageFiles.add(pageFile(id));
 	lastPageTime = Math.max(now.getTime(), lastPageTime + 1);
-	notebookPages.set(id, { title: defaultNoteTitle(id), summary: "", order: lastPageTime, stored: false });
+	return { id, order: lastPageTime };
+}
+
+async function newQuickPage() {
+	if (mode !== "quick") return;
+	await loadNotebook();
+	const { id, order } = allocatePage();
+
+	notebookPages.set(id, { title: defaultNoteTitle(id), summary: "", order, stored: false });
 	editingIds.add(id);
 	await openQuickPage(id);
+}
+
+async function storedPage(id) {
+	if (! validPageId(id) || ! notebookPages.get(id)?.stored) throw new Error(t.unreadable);
+	const record = await readPageFile(pageFile(id));
+
+	if ((record.id ?? (legacyPageId.test(id) ? id : "")) !== id) throw new Error(t.unreadable);
+	return record;
+}
+
+// Creating a note from the CLI must leave the current editor and its draft alone.
+async function insertPage(title, format, text, images = {}, files = new Map()) {
+	const { id, order } = allocatePage();
+	const record = { id, title, order, text, format };
+
+	await writePageRecord(record, images, files, images);
+	notebookPages.set(id, { title, order, format, images, summary: noteSummary(text), stored: true });
+	indexDirty = true;
+	return id;
 }
 
 async function saveQuickPage(id, draft, snapshot) {
@@ -228,9 +251,8 @@ async function removeQuickPage(id) {
 	if (active) trashInProgress = ui.editor.readOnly = true;
 	try {
 		if (page.stored) {
-			const record = await readPageFile(pageFile(id));
+			const record = await storedPage(id);
 
-			if ((record.id ?? (legacyPageId.test(id) ? id : "")) !== id) throw new Error(t.unreadable);
 			await beginImageCommit(id, record.images || {});
 			await pf.data.remove(pageFile(id));
 		}

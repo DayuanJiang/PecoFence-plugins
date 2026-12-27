@@ -52,13 +52,17 @@ All 16 settings declared in `plugin.json`:
 12. `confirmDelete` — Two-step delete confirmation
 13. `notifySound` — Play sound on notifications
 14. `overdue` — Overdue repeat interval (`off` / `1` / `6` / `24` hours)
-15. `popupTheme` — Popup glass tint (`auto` / `dark` / `light`)
+15. `popupTheme` — UI theme (`auto` / `dark` / `light`; `auto` inverts the host wallpaper tone for high contrast)
 16. `doneSort` — Completed task position & order (`keep` / `bottom` / `bottomRecent` / `bottomOldest`)
 
 ## Data / 数据
 
 - **Files**: `index.html`, `style.css`, `i18n.js`, `helpers.js`, `app.js`, `main.js`. No build step required.
 - **Storage**: `flow-todo.json` via `pf.data` under the plugin's data folder. Uninstalling the plugin removes its data.
+
+## Changelog / 更新日志
+
+- **1.0.1**: Move card color picker to an inline morphing colour-wheel capsule (removed from the **⋯** menu) with damped wheel scrolling; preserve menu scroll position and update options in place without re-animating; compact popover width by type and adaptive textarea height; add automatic marquee scrolling for long task titles; add state-specific toolbar icons and narrow-width icon/tag-dot mode; align default tag dot in popup menu; fix popup tag dot colours; add clear tag hover feedback and remove scale hover flicker; invert auto UI theme tone against host wallpaper for high contrast and strengthen dark card contrast.
 
 ## 中文说明
 

@@ -297,7 +297,6 @@ pf.on("command", (e) => {
     draw();
   } else if (e.id === "orderToggle") {
     pf.post({ type: "peco-clock:set-order", value: wallpaperOrder === "sequence" ? "random" : "sequence" });
-    draw();
   } else if (typeof e.id === "string" && e.id.indexOf("shadowPick:") === 0) {
     pf.post({ type: "peco-clock:set-shadow", value: e.id.slice(11) });
     draw();

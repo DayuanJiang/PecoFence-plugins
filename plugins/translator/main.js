@@ -12,11 +12,13 @@ const MAX_CHARS = 5000; // the most one translation takes
 const MM_BYTES = 450; // MyMemory takes at most 500 bytes in a request and one paragraph at a time
 const MM_REQUESTS = 40; // the most requests one translation makes to MyMemory
 const BATCH = 40; // lines per request for the engines that take a list
+const LINES = 6; // height of each box, in lines
+const WIDE = 560; // fence width from which the automatic layout puts the boxes side by side
 
 const T = {
   en: { auto: "Auto-detect", srcPh: "Type or paste the text here (Ctrl+Enter translates)", dstPh: "The translation shows here",
         translate: "Translate", copy: "Copy", clear: "Clear", engine: "Engine: {0}", sw: "Switch engine",
-        translating: "Translating with {0}…", pickSrc: "Language of the text", pickDst: "Translate into", back: "Back",
+        translating: "Translating with {0}…", pickSrc: "Language of the text", pickDst: "Translate into",
         swap: "Swap the languages", swapAuto: "Pick the language of the text first", copied: "Copied", failed: "Translation failed: {0}",
         fellBack: "{0} cannot translate this now, {1} did it", onlyOne: "Only one engine is set up. Add free keys in the plugin settings (fence menu).",
         othersUsed: "The other engines are used up for now.",
@@ -28,7 +30,7 @@ const T = {
         rate: "{0} asks to wait" },
   fr: { auto: "Détection auto", srcPh: "Saisissez ou collez le texte ici (Ctrl+Entrée traduit)", dstPh: "La traduction s'affiche ici",
         translate: "Traduire", copy: "Copier", clear: "Effacer", engine: "Moteur : {0}", sw: "Changer de moteur",
-        translating: "Traduction avec {0}…", pickSrc: "Langue du texte", pickDst: "Traduire en", back: "Retour",
+        translating: "Traduction avec {0}…", pickSrc: "Langue du texte", pickDst: "Traduire en",
         swap: "Inverser les langues", swapAuto: "Choisissez d'abord la langue du texte", copied: "Copié", failed: "Échec de la traduction : {0}",
         fellBack: "{0} ne peut pas traduire pour l'instant, {1} s'en est chargé", onlyOne: "Un seul moteur est configuré. Ajoutez des clés gratuites dans les réglages du plugin (menu du groupe).",
         othersUsed: "Les autres moteurs sont épuisés pour l'instant.",
@@ -40,7 +42,7 @@ const T = {
         rate: "{0} demande d'attendre" },
   de: { auto: "Automatisch erkennen", srcPh: "Text hier eingeben oder einfügen (Strg+Eingabe übersetzt)", dstPh: "Die Übersetzung erscheint hier",
         translate: "Übersetzen", copy: "Kopieren", clear: "Leeren", engine: "Dienst: {0}", sw: "Dienst wechseln",
-        translating: "Übersetzung mit {0}…", pickSrc: "Sprache des Textes", pickDst: "Übersetzen nach", back: "Zurück",
+        translating: "Übersetzung mit {0}…", pickSrc: "Sprache des Textes", pickDst: "Übersetzen nach",
         swap: "Sprachen tauschen", swapAuto: "Zuerst die Sprache des Textes wählen", copied: "Kopiert", failed: "Übersetzung fehlgeschlagen: {0}",
         fellBack: "{0} kann gerade nicht übersetzen, {1} hat es übernommen", onlyOne: "Nur ein Dienst ist eingerichtet. Kostenlose Schlüssel in den Plugin-Einstellungen eintragen (Bereichsmenü).",
         othersUsed: "Die anderen Dienste sind vorerst aufgebraucht.",
@@ -52,7 +54,7 @@ const T = {
         rate: "{0} bittet zu warten" },
   es: { auto: "Detectar idioma", srcPh: "Escribe o pega el texto aquí (Ctrl+Intro traduce)", dstPh: "La traducción aparece aquí",
         translate: "Traducir", copy: "Copiar", clear: "Borrar", engine: "Motor: {0}", sw: "Cambiar de motor",
-        translating: "Traduciendo con {0}…", pickSrc: "Idioma del texto", pickDst: "Traducir a", back: "Volver",
+        translating: "Traduciendo con {0}…", pickSrc: "Idioma del texto", pickDst: "Traducir a",
         swap: "Intercambiar idiomas", swapAuto: "Elige primero el idioma del texto", copied: "Copiado", failed: "La traducción falló: {0}",
         fellBack: "{0} no puede traducir ahora, lo hizo {1}", onlyOne: "Solo hay un motor configurado. Añade claves gratuitas en los ajustes del plugin (menú del grupo).",
         othersUsed: "Los demás motores están agotados por ahora.",
@@ -303,7 +305,7 @@ const LINKS = {
 let state = { src: "auto", dst: defaultTarget(), engine: "", source: "", result: "", detected: "" };
 let usage = {}; // engine -> { period, chars, limit?, exhausted }, shared by the fences of the plugin
 const cool = {}; // engine -> time (ms) before which it is not asked again
-let mode = "main", running = false, busy = "", note = "", problem = "", help = false;
+let running = false, busy = "", note = "", problem = "", help = false;
 
 const settings = () => pf.settings || {};
 const configured = (id) => !!String(ENGINES[id].key(settings()) || "").trim();
@@ -400,62 +402,91 @@ function switchEngine() {
 }
 
 // ---- view ----
-function langButton(id, label) { return { id, text: label + " ▾", fill: true }; }
-function counter() {
+const ICON = { swap: "\uE8AB", clear: "\uE894", copy: "\uE8C8" };
+
+function sideBySide() {
+  const layout = settings().layout;
+  return layout === "horizontal" || (layout !== "vertical" && pf.fence.width >= WIDE);
+}
+
+// A drop-down of the languages (type a letter to go to one, arrows to move through the list).
+function languageList(id, value, tip) {
+  const options = LANGS.map((l) => ({ value: l[0], label: l[1] }));
+  if (id === "src") {
+    const found = state.detected && lang(state.detected) ? " (" + lang(state.detected)[1] + ")" : "";
+    options.unshift({ value: "auto", label: t.auto + found });
+  }
+  return { input: { type: "select", id, value, options }, tip, style: { minWidth: 0 } };
+}
+
+function swapButton() {
+  return { input: { type: "button", id: "swap", value: ICON.swap }, tip: t.swap,
+    // Without a fontSize, PecoFence 0.5.7 draws the icon as an empty box when the fence's text is large.
+    style: { backgroundColor: "transparent", width: 32, height: 32, alignSelf: "flex-start", fontSize: 14 } };
+}
+
+// A text box with one small button in its corner.
+function box(id, value, placeholder, button, tip) {
+  return { style: { flexDirection: "column", minWidth: 0 }, children: [
+    { input: { type: "text", id, lines: LINES, value, placeholder, ...(id === "source" && { max: MAX_CHARS }) },
+      // minWidth stays above paddingRight: a box narrower than its padding makes the layout of
+      // PecoFence 0.5.7 assert (a debug build of it crashes).
+      style: { paddingRight: 32, minWidth: 40 } },
+    { input: { type: "button", id: button, value: ICON[button] }, tip,
+      style: { position: "absolute", top: 4, right: 4, width: 24, height: 24, backgroundColor: "transparent", fontSize: 12 } },
+  ] };
+}
+
+// Translate on the left, then which engine works, its quota and the button that changes it.
+function footer() {
   const id = current(), e = ENGINES[id], u = slot(id), lim = limitOf(id);
   const per = e.period === "day" ? t.perDay : t.perMonth;
   const used = (lim === null ? num(u.chars) + " " + t.noLimit : num(u.chars) + "/" + num(lim)) + " " + per;
   const full = u.exhausted || (lim !== null && u.chars >= lim);
-  const dim = { text: "|", color: "gray", width: 12, align: "center" };
-  return { cells: [
-    { text: fmt(t.engine, e.name), bold: true, fill: true },
-    dim,
-    { text: used, color: full ? "orange" : "gray", tip: fmt(t.tipUsed, e.period === "day" ? t.day : t.month) },
-    dim,
-    { id: "switch", text: t.sw },
+  const translateButton = busy
+    ? { type: "button", value: "…" } // no id: it takes no click while a translation runs
+    : { type: "submit", id: "translate", value: t.translate };
+  return { style: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [
+    { input: translateButton },
+    { style: { flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 }, children: [
+      { spans: [{ text: fmt(t.engine, e.name), style: { fontWeight: "bold" } }, { text: "  |  ", style: { color: "GrayText" } },
+          { text: used, style: { color: full ? "orange" : "GrayText" } }],
+        tip: fmt(t.tipUsed, e.period === "day" ? t.day : t.month), style: { minWidth: 0 } },
+      { input: { type: "button", id: "switch", value: t.sw }, style: { backgroundColor: "transparent" } },
+    ] },
   ] };
 }
 
 function draw() {
+  const from = languageList("src", state.src, t.pickSrc);
+  const to = languageList("dst", state.dst, t.pickDst);
+  const source = box("source", state.source, t.srcPh, "clear", t.clear);
+  const result = box("result", state.result, t.dstPh, "copy", t.copy);
+  const column = (children) => ({ style: { flex: "1 1 0", minWidth: 0, flexDirection: "column", gap: 8 }, children });
   const rows = [];
-  if (mode !== "main") {
-    const pickSrc = mode === "src";
-    rows.push({ cells: [{ text: pickSrc ? t.pickSrc : t.pickDst, bold: true, fill: true }, { id: "back", text: t.back }] });
-    const items = pickSrc ? [["auto", t.auto]] : [];
-    LANGS.forEach((l) => items.push([l[0], l[1]]));
-    const chosen = pickSrc ? state.src : state.dst;
-    items.forEach(([c, name], i) => {
-      const row = { id: "lang:" + c, text: (c === chosen ? "✓ " : "   ") + name, bold: c === chosen };
-      if (i === 0) row.pane = "langs";
-      rows.push(row);
-    });
-    pf.show({ rows });
-    return;
+  if (sideBySide()) {
+    rows.push({ style: { flexDirection: "row", gap: 8 }, children: [column([from, source]), swapButton(), column([to, result])] });
+  } else {
+    const grow = (list) => ({ ...list, style: { flex: "1 1 0", minWidth: 0 } });
+    rows.push({ style: { flexDirection: "row", gap: 8 }, children: [grow(from), swapButton(), grow(to)] });
+    rows.push(source);
+    rows.push(result);
   }
-  const dl = state.detected && lang(state.detected) ? " (" + lang(state.detected)[1] + ")" : "";
-  const srcName = state.src === "auto" ? t.auto + dl : lang(state.src)[1];
-  rows.push({ cells: [langButton("pick-src", srcName), { id: "swap", text: "⇄", width: 36, align: "center", tip: t.swap }, langButton("pick-dst", lang(state.dst)[1])] });
-  rows.push({ input: { type: "text", id: "source", lines: 6, value: state.source, placeholder: t.srcPh, max: MAX_CHARS } });
-  rows.push({ cells: [{ id: "translate", text: busy ? "…" : t.translate, fill: true, bold: true }, { id: "copy", text: t.copy }, { id: "clear", text: t.clear }] });
-  rows.push({ input: { type: "text", id: "result", lines: 6, value: state.result, placeholder: t.dstPh } });
+  rows.push(footer());
   if (busy) rows.push({ text: fmt(t.translating, busy), color: "gray", size: "small" });
   if (note) rows.push({ text: note, color: "gray", size: "small" });
   if (problem) rows.push({ text: problem, color: "red", size: "small" });
   if (help) {
     rows.push({ text: t.allUsed, color: "orange", size: "small" });
-    rows.push({ id: "open:deepl", text: t.linkDeepl, color: "blue", size: "small" });
-    rows.push({ id: "open:azure", text: t.linkAzure, color: "blue", size: "small" });
-    rows.push({ id: "open:gemini", text: t.linkGemini, color: "blue", size: "small" });
-    rows.push({ id: "open:google", text: t.linkGoogle, color: "blue", size: "small" });
+    const links = [["deepl", t.linkDeepl], ["azure", t.linkAzure], ["gemini", t.linkGemini], ["google", t.linkGoogle]];
+    links.forEach(([id, text]) => rows.push({ spans: [{ text, href: LINKS[id] }], size: "small" }));
   }
-  rows.push({ separator: true });
-  rows.push(counter());
   pf.show({ rows });
 }
 
 // ---- events ----
-function choose(c) {
-  if (mode === "src") {
+function choose(which, c) {
+  if (which === "src") {
     const old = state.src;
     state.src = c;
     if (c === state.dst) state.dst = old !== "auto" ? old : c === "en" ? "fr" : "en";
@@ -465,19 +496,13 @@ function choose(c) {
     if (c === state.src) state.src = old;
   }
   state.detected = "";
-  mode = "main";
   saveState();
   draw();
 }
 
 pf.on("click", (e) => {
   const id = e.id || "";
-  if (id.startsWith("lang:")) return choose(id.slice(5));
-  if (id.startsWith("open:")) { try { pf.open(LINKS[id.slice(5)]); } catch (err) { /* refused */ } return; }
-  if (id === "pick-src") { mode = "src"; draw(); }
-  else if (id === "pick-dst") { mode = "dst"; draw(); }
-  else if (id === "back") { mode = "main"; draw(); }
-  else if (id === "swap") {
+  if (id === "swap") {
     const from = state.src === "auto" ? state.detected : state.src;
     if (!from || !lang(from)) { note = t.swapAuto; draw(); return; }
     state.src = state.dst; state.dst = from;
@@ -491,8 +516,12 @@ pf.on("click", (e) => {
     pf.clipboard.setText(state.result).then(() => { note = t.copied; draw(); }).catch(() => {});
   }
 });
-pf.on("change", (e) => { if (e.id === "source") { state.source = e.text; saveState(); } });
+pf.on("change", (e) => {
+  if (e.id === "src" || e.id === "dst") choose(e.id, e.value);
+  else if (e.id === "source" || e.id === "result") { state[e.id] = e.text; saveState(); } // a corrected translation is kept
+});
 pf.on("submit", (e) => { if (e.id === "source") translate(); });
+pf.on("resize", () => draw());
 pf.on("settings", () => { for (const k in cool) delete cool[k]; draw(); });
 pf.on("lang", () => { t = texts(); draw(); });
 
