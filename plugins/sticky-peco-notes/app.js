@@ -21,7 +21,6 @@ const labels = {
 		pending: "Save or resolve your drafts before switching modes or folders.", draftError: "Draft recovery storage is full or unavailable.",
 		copySuffix: "draft", editor: "Note text", folderLabel: "Folder: ", grant: "Allow folder access",
 		indentHint: "Tab indents. Shift+Tab outdents. Press Esc, then Tab to leave the editor.",
-		pathHint: "Enter an absolute folder path in plugin settings, or leave it blank to choose here.",
 		accessHint: "Check that this folder exists, then select it to allow access:"
 	},
 	"zh-TW": {
@@ -44,7 +43,6 @@ const labels = {
 		pending: "切換模式或資料夾前，請先儲存或處理草稿。", draftError: "草稿復原空間已滿或無法使用。",
 		copySuffix: "草稿", editor: "筆記內文", folderLabel: "資料夾：", grant: "授權資料夾",
 		indentHint: "Tab 增加縮排，Shift+Tab 減少縮排。按 Esc 再按 Tab 可離開編輯器。",
-		pathHint: "請在小工具設定填入完整的資料夾路徑，或留白後在這裡選擇。",
 		accessHint: "請確認資料夾已存在，再選取它以授權讀寫："
 	},
 	"zh-CN": {
@@ -67,7 +65,6 @@ const labels = {
 		pending: "切换模式或文件夹前，请先保存或处理草稿。", draftError: "草稿恢复空间已满或不可用。",
 		copySuffix: "草稿", editor: "笔记正文", folderLabel: "文件夹：", grant: "授权文件夹",
 		indentHint: "Tab 增加缩进，Shift+Tab 减少缩进。按 Esc 再按 Tab 可离开编辑器。",
-		pathHint: "请在小工具设置填写完整的文件夹路径，或留空后在这里选择。",
 		accessHint: "请确认文件夹已存在，再选择它以授权读写："
 	}
 
@@ -79,8 +76,9 @@ const drafts = new Map();
 const pendingSaves = new WeakMap();
 let folder = "", name = "", base = "", seenVersion = "";
 let editorDocument = "";
-let manualFolder = "", settingAtPick = null, folderReady = false;
+let manualFolder = "", folderReady = false;
 let conflict = false, preview = false, visible = true, draftStorageFailed = false;
+let updatingEditor = false;
 let missingDirectory = false;
 let recoveryFolder = "";
 let message = "", pollTimer = 0, jobs = 0;
@@ -89,14 +87,20 @@ let t = labels[pf.lang] || labels.en;
 let mode = "quick";
 const sessions = { quick: {}, project: {} };
 
-function run(work) {
+// UI and CLI operations share one queue. Only UI errors belong in the status bar.
+function enqueue(work) {
 	jobs++;
-	queue = queue.then(work).catch(error => {
+	const result = queue.then(work).finally(() => { jobs--; });
+
+	queue = result.catch(() => {});
+	return result;
+}
+
+function run(work) {
+	return enqueue(work).catch(error => {
 		message = error.message || String(error);
 		draw();
-	}).finally(() => { jobs--; });
-
-	return queue;
+	});
 }
 
 function currentSession() {
@@ -125,7 +129,7 @@ function remember() {
 	sessions[mode] = currentSession();
 
 	try {
-		localStorage.setItem(key, JSON.stringify({ ...sessions.project, folder, manualFolder, settingAtPick, mode, quick: sessions.quick }));
+		localStorage.setItem(key, JSON.stringify({ ...sessions.project, folder, manualFolder, mode, quick: sessions.quick }));
 
 		draftStorageFailed = false;
 	}
@@ -142,19 +146,7 @@ function writablePath(file, root = folder) { return ! pathFor(file, root).split(
 
 function needsRecoveryFolder() { return ! folderReady || ! writablePath(""); }
 
-function configuredFolder() {
-	const value = (pf.settings?.notebookPath || "").trim().replace(/\//g, "\\");
-
-	return (/^[a-z]:\\+$/i.test(value)) ? value.slice(0, 3) : value.replace(/\\+$/, "");
-}
-
-function targetFolder() {
-	const setting = configuredFolder();
-
-	return (manualFolder && setting.toLowerCase() === settingAtPick) ? manualFolder : setting || manualFolder;
-}
-
-function folderChangePending() { return targetFolder().toLowerCase() !== folder.toLowerCase(); }
+function folderChangePending() { return manualFolder.toLowerCase() !== folder.toLowerCase(); }
 
 function absoluteFolder(path) {
 	return /^(?:[a-z]:\\(?:[^\\]|$)|\\\\[^\\]+\\[^\\]+)/i.test(path) && ! path.split("\\").some(part => part === "." || part === "..");
@@ -222,14 +214,12 @@ function draw() {
 	ui.add.hidden = ! quick && ! folderReady;
 	ui.add.disabled = ! quick && ! writablePath(selectedDir);
 	ui.noteFormat.hidden = ! quick || ! name || preview || Boolean(renamingPage);
-	ui.noteFormat.disabled = ui.noteFormat.hidden || ! editable;
+	ui.noteFormat.disabled = ui.noteFormat.hidden || ! editable || updatingEditor;
 	ui.noteFormat.ariaLabel = ui.noteFormat.title = t.format;
 	ui.folder.hidden = ui.folderPath.hidden = quick;
 	ui.empty.hidden = Boolean(name);
 	ui.hint.hidden = quick;
-	ui.hint.textContent = quick ? t.quick : folderReady ? t.empty : (! folder) ? t.pathHint :
-		absoluteFolder(folder) ? t.accessHint + " " + folder : t.pathHint;
-	ui.start.hidden = ! quick && Boolean(folder) && ! absoluteFolder(folder);
+	ui.hint.textContent = quick ? t.quick : folderReady ? t.empty : folder ? t.accessHint + " " + folder : t.choose;
 	ui.start.textContent = (quick || folderReady) ? t.add : folder ? t.grant : t.pick;
 	ui.folder.textContent = folder ? t.folderLabel + (folder.split(/[\\/]/).pop() || folder) : t.openProject;
 	ui.folderPath.textContent = folder || t.openProject;
@@ -255,8 +245,9 @@ function draw() {
 	ui.save.textContent = t.save;
 	ui.save.title = name ? (quick ? noteTitle(name) : pathFor(name)) : "";
 	ui.editPane.hidden = ! name || preview;
+	updateMarkdownCheck();
 	drawChangeLines(ui.editPane.hidden ? null : drafts.get(name));
-	ui.editor.readOnly = ! editable || Boolean(trashInProgress);
+	ui.editor.readOnly = ! editable || Boolean(trashInProgress) || updatingEditor;
 	ui.editor.setAttribute("aria-label", t.editor);
 	ui.editor.title = t.indentHint;
 	ui.preview.hidden = ! name || ! preview;
@@ -307,7 +298,7 @@ async function scan(wanted = name, force = false, requireNote = false, closing =
 	let root;
 
 	try {
-		if (! absoluteFolder(folder)) throw new Error(t.pathHint);
+		if (! absoluteFolder(folder)) throw new Error(t.choose);
 		root = await listDirectory("");
 		if (! wasReady) message = "";
 		folderReady = true;
@@ -422,13 +413,8 @@ async function save(file, draft, snapshot) {
 async function applyFolder(wanted = name) {
 	if (mode !== "project") return;
 	message = "";
-	if (settingAtPick !== null && configuredFolder().toLowerCase() !== settingAtPick) {
-		settingAtPick = null;
-		remember();
-	}
-
 	if (folderChangePending() && ! drafts.size) {
-		folder = targetFolder();
+		folder = manualFolder;
 		name = base = seenVersion = wanted = "";
 		opened = [];
 		directories.clear();
@@ -454,9 +440,11 @@ async function pickFolder() {
 
 	const picked = await pf.folder.pick();
 
-	if (! picked) return;
+	if (picked) await selectProjectFolder(picked);
+}
+
+async function selectProjectFolder(picked) {
 	manualFolder = picked;
-	settingAtPick = configuredFolder().toLowerCase();
 	recoveryFolder = (folder.toLowerCase() !== picked.toLowerCase()) ? picked : "";
 	remember();
 	await applyFolder();
@@ -649,7 +637,7 @@ function draftUnchanged(file, draft, includeTitle = true) {
 function editDraft(changes = {}) {
 	const quick = mode === "quick";
 
-	if (! name || trashInProgress || (quick ? activeQuickPage !== name : ! folderReady || ! writablePath(name))) return;
+	if (! name || trashInProgress || updatingEditor || (quick ? activeQuickPage !== name : ! folderReady || ! writablePath(name))) return;
 
 	let draft = drafts.get(name);
 
@@ -1035,12 +1023,14 @@ function watch() {
 window.addEventListener("focus", pollProject);
 pf.on("hide", () => {
 	visible = false;
+	updateMarkdownCheck();
 	ui.preview.scrollTo({ top: ui.preview.scrollTop, behavior: "instant" });
 	watch();
 });
 
 pf.on("show", () => {
 	visible = true;
+	updateMarkdownCheck();
 	watch();
 	if (mode === "project") run(() => applyFolder());
 	else if (unreadPages.size) run(async () => {
@@ -1051,9 +1041,6 @@ pf.on("show", () => {
 	});
 });
 
-pf.on("settings", () => {
-	if (mode === "project") run(() => applyFolder());
-});
 pf.on("theme", theme => document.documentElement.classList.toggle("dark", theme === "dark"));
 pf.on("lang", lang => {
 	t = labels[lang] || labels.en;
@@ -1067,6 +1054,7 @@ document.documentElement.classList.toggle("dark", pf.theme === "dark");
 bindProject();
 bindNotebookMenu();
 bindImagePaste();
+bindMarkdownCheck();
 draw();
 
 run(async () => {
@@ -1081,8 +1069,11 @@ run(async () => {
 	}
 
 	folder = state.folder || "";
-	manualFolder = state.manualFolder ?? folder;
-	settingAtPick = state.settingAtPick ?? null;
+	// Older sessions may have a different last picker value and active project.
+	const pending = state.drafts?.length && (! Object.hasOwn(state, "settingAtPick") || state.settingAtPick !== null);
+
+	manualFolder = ((pending || ! absoluteFolder(folder)) && state.manualFolder) || folder;
+	if (pending && folderChangePending()) recoveryFolder = manualFolder;
 	mode = state.mode || ((folder || manualFolder || state.drafts?.length) ? "project" : "quick");
 	sessions.project = { name: state.name, opened: state.opened, treeVisible: state.treeVisible, preview: state.preview, drafts: state.drafts };
 	sessions.quick = state.quick || {};
@@ -1091,3 +1082,5 @@ run(async () => {
 	draw();
 	await activateMode();
 });
+
+bindNoteMethods();

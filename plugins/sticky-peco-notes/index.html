@@ -46,6 +46,10 @@
 			<article id="preview" hidden></article>
 			</main>
 		</div>
+		<section id="diagnostics" hidden>
+			<div id="issues"></div>
+			<div id="syntaxTips"></div>
+		</section>
 		<div id="treeMenu" popover>
 			<button id="renameNote" type="button" hidden></button>
 			<button id="treeAction" type="button"></button>
@@ -65,6 +69,7 @@
 			<button id="folder" type="button" aria-describedby="folderPath" hidden></button>
 			<span id="folderPath" role="tooltip"></span>
 			<span id="status" role="status"></span>
+			<button id="check" type="button" aria-controls="diagnostics" aria-expanded="false" hidden></button>
 			<button id="view" type="button" aria-pressed="false" hidden></button>
 			<button id="edit" type="button" aria-pressed="false" hidden></button>
 			<button id="save" type="button" hidden></button>
@@ -79,6 +84,8 @@
 		<script src="attachments.js"></script>
 		<script src="notebook-tree.js"></script>
 		<script src="changes.js"></script>
+		<script src="diagnostics.js"></script>
+		<script src="methods.js"></script>
 		<script defer src="app.js"></script>
 	</body>
 </html>

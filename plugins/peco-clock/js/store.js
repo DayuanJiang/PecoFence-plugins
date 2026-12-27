@@ -75,7 +75,7 @@
     if (ease === "random" || ease === "随机") out.ease = "random";
     else if (WP_FX_EASES.includes(ease)) out.ease = ease;
     const dur = parseInt(pick("时长|duration|dur"), 10);
-    if (Number.isFinite(dur) && dur >= 1000 && dur <= 15000) out.duration = dur;
+    if (Number.isFinite(dur)) out.duration = Math.max(1000, Math.min(15000, dur));
     return out;
   }
 
@@ -282,7 +282,7 @@
       if (s === undefined || s === null) continue;
       if (b && typeof b === "object" && !Array.isArray(b)) {
         out[k] = merge(b, s);
-      } else if (typeof b === typeof s || (typeof b === "number" && typeof s === "number")) {
+      } else if (typeof b === typeof s) {
         out[k] = s;
       }
     }
@@ -362,7 +362,7 @@
       ? Math.max(0, Math.min(100, Math.round(plate)))
       : Object.prototype.hasOwnProperty.call(legacyPlate, String(plate))
         ? legacyPlate[String(plate)]
-        : 45;
+        : DEFAULTS.look.plateAlpha;
     const wpAlphaSaved = saved.look && saved.look.wallpaperAlpha !== undefined
       ? saved.look.wallpaperAlpha
       : cfg.look.wallpaperAlpha;
@@ -378,7 +378,7 @@
     const fit = cfg.look.wallpaperFit;
     cfg.look.wallpaperFit = ["auto", "cover", "contain", "stretch", "tile", "center"].includes(fit)
       ? fit
-      : "auto";
+      : DEFAULTS.look.wallpaperFit;
     // 圆角只接受 0~120 的整数像素（可带 px）；非法值回到宿主默认的 8px。
     const layoutSpec = parseLayoutSpec(cfg.look.cornerRadius);
     const radiusRaw = layoutSpec.radius !== null
@@ -421,7 +421,7 @@
       "; 材质2=" + alpha.plate2 + "; 壁纸2=" + alpha.wallpaper2 + "; 整体2=" + alpha.overall2;
     // 色彩动效 16 种全部恢复；非法值回到「不变」。
     const FX_KINDS = ["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"];
-    if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = "static";
+    if (!FX_KINDS.includes(cfg.look.colorFx)) cfg.look.colorFx = DEFAULTS.look.colorFx;
     if (!["vivid", "auto", "transparent"].includes(cfg.look.textTone)) cfg.look.textTone = "vivid";
     // timeSize 已改为 20~100 的百分比，上面已归一；旧的档位校验不再需要。
     // 旧版 background="wallpaper" 迁移为 "host"（壁纸已独立为只要有路径即显示）。
@@ -453,14 +453,15 @@
     const interval = String(cfg.look.wallpaperInterval == null ? "" : cfg.look.wallpaperInterval);
     cfg.look.wallpaperInterval = ["off", "300", "900", "1800", "3600", "10800", "21600", "43200", "86400"].includes(interval)
       ? interval
-      : (["10", "30", "60"].includes(interval) ? "300" : "off");
-    if (!["sequence", "random"].includes(cfg.look.wallpaperOrder)) cfg.look.wallpaperOrder = "sequence";
+      : (["10", "30", "60"].includes(interval) ? "300" : DEFAULTS.look.wallpaperInterval);
+    if (!["sequence", "random"].includes(cfg.look.wallpaperOrder)) cfg.look.wallpaperOrder = DEFAULTS.look.wallpaperOrder;
     // 壁纸切换动效：非法值回默认；有效值归一成标准写法，方便宿主面板回显。
     const wfx = parseWallpaperFx(cfg.look.wallpaperFx);
     const fxName = typeof wfx.fx === "number" ? String(wfx.fx) : (wfx.fx === "off" ? "关闭" : wfx.fx === "fade" ? "淡入" : "随机");
     const easeName = wfx.ease === "random" ? "随机" : wfx.ease;
     cfg.look.wallpaperFx = "动效=" + fxName + "; 曲线=" + easeName + "; 时长=" + wfx.duration;
-    cfg.wx = Object.assign({}, DEFAULTS.wx, { city: (saved.wx && saved.wx.city) || DEFAULTS.wx.city });
+    const savedCity = saved.wx && typeof saved.wx.city === "string" ? saved.wx.city : DEFAULTS.wx.city;
+    cfg.wx = Object.assign({}, DEFAULTS.wx, { city: savedCity });
     cfg.places = Object.assign({}, saved.places || {});
     cfg.host = Object.assign({}, saved.host || {});
     return cfg;

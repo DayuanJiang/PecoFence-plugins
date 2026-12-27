@@ -321,7 +321,7 @@
 
   // 解析「采色微调」参数：色相偏移(0~180)、饱和度(0~100)、亮度(15~90)、融合度(0~100)
   function parseToneSpec() {
-    const out = { hueShift: 45, sat: 55, lum: 64, mix: 65 };
+    const out = { hueShift: 45, sat: 55, lum: 64, mix: 65, plateTone: "auto" };
     const raw = cfg && cfg.look && typeof cfg.look.toneSpec === "string" ? cfg.look.toneSpec.trim() : "";
     if (!raw) return out;
     const aliases = {
@@ -358,14 +358,18 @@
 
   // 文字色固定自动跟随宿主；有插件壁纸时，按壁纸采样亮度与宿主桌面壁纸的叠加结果共同判定亮/暗，
   // 并提取壁纸中色彩最重/最鲜艳的颜色作为时间主色调，同时联动全部色彩动效。
+  let sampleCanvas = null;
   function sampleImageProfile(img) {
     try {
       const size = 24;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!sampleCanvas) {
+        sampleCanvas = document.createElement("canvas");
+        sampleCanvas.width = size;
+        sampleCanvas.height = size;
+      }
+      const ctx = sampleCanvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) return null;
+      ctx.clearRect(0, 0, size, size);
       ctx.drawImage(img, 0, 0, size, size);
       const data = ctx.getImageData(2, 2, 20, 20).data;
       let lumSum = 0;
@@ -914,7 +918,6 @@
     return p;
   }
   let pickingWallpaper = false;
-  let lastBackground = null;
   let wallpaperUrlPath = "";
   let wallpaperUrl = "";
   let pendingWallpaperPick = false; // 右键菜单点击可能早于配置读取完成
@@ -929,7 +932,6 @@
   let pendingSetOrder = null; // 右键「顺序切换」可能早于配置读取完成
   let pendingSetShadow = null; // 右键「阴影」选择可能早于配置读取完成
   let pendingSelectSource = null;
-  let wallpaperAuthPath = ""; // 最近一次由用户选图/选文件夹授权的目录（整棵目录可读）
   let folderImages = []; // 当前文件夹里的图片，按文件名排序
   let wallpaperDenied = []; // 宿主拒绝访问的来源（手填路径未授权），只用于提示用户重新选一次
   let sourceCounts = []; // 每个来源枚举到的图片数（-1=未枚举），右键管理页显示用
@@ -1693,7 +1695,6 @@
         cfg.wallpaperPicked = true;
       }
       set("wallpaperSource", -1);
-      wallpaperAuthPath = picked;
       wallpaperUrlPath = "";
       wallpaperUrl = "";
       wallpaperRatio = 0;
@@ -1810,7 +1811,6 @@
     wallpaperUrlPath = "";
     wallpaperUrl = "";
     wallpaperRatio = 0;
-    wallpaperAuthPath = "";
     folderIndex = 0;
     save();
     await loadWallpaperList(cfg.wallpaper);
@@ -1837,7 +1837,6 @@
     wallpaperUrlPath = "";
     wallpaperUrl = "";
     wallpaperRatio = 0;
-    wallpaperAuthPath = "";
     folderIndex = 0;
     save();
     await loadWallpaperList(cfg.wallpaper);
@@ -1871,11 +1870,12 @@
     cfg.wallpaperSource = -1;
     folderImages = [];
     wallpaperDenied = [];
+    sourceCounts = [];
+    imageSourceIdx = [];
     folderIndex = 0;
     syncAuthHint();
     wallpaperUrlPath = "";
     wallpaperUrl = "";
-    wallpaperAuthPath = "";
     save();
     await applyWallpaper();
   }
@@ -2049,14 +2049,12 @@
     syncRotateTimer();
     // 无壁纸模式：整层隐藏（data-wallpaper=0），不丢已选路径与轮播索引。
     if (cfg && cfg.noWallpaper) {
-      wallpaperAuthPath = "";
       setWallpaperUrl("");
       notifyWallpaper();
       return;
     }
     const path = currentWallpaperPath();
     if (!path) {
-      wallpaperAuthPath = "";
       setWallpaperUrl("");
       notifyWallpaper();
       return;
@@ -2128,7 +2126,6 @@
         cfg.wallpaperKind = kind;
         cfg.wallpaperPicked = true;
         cfg.wallpaperSource = -1; // 换了新路径，旧的来源选择作废
-        wallpaperAuthPath = kind === "folder" ? path : ""; // 选文件夹时整棵目录已授权
         wallpaperUrlPath = "";
         wallpaperUrl = "";
         wallpaperRatio = 0;
@@ -2166,7 +2163,6 @@
       cfg.wallpaperKind = "folder";
       cfg.wallpaperPicked = true;
       cfg.wallpaperSource = idx;
-      wallpaperAuthPath = picked;
       wallpaperUrlPath = "";
       wallpaperUrl = "";
       wallpaperRatio = 0;
@@ -2368,19 +2364,21 @@
     const ch = content.clientHeight;
     if (cw < 4 || ch < 4) return;
     if (!punchCanvas) punchCanvas = document.createElement("canvas");
-    punchCanvas.width = cw;
-    punchCanvas.height = ch;
+    if (punchCanvas.width !== cw || punchCanvas.height !== ch) {
+      punchCanvas.width = cw;
+      punchCanvas.height = ch;
+    }
     const ctx = punchCanvas.getContext("2d");
     if (!ctx) return;
 
     ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, cw, ch);
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, cw, ch);
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "#000000";
 
     const cr = content.getBoundingClientRect();
-    const isAll = tone === "transparentAll";
     const children = timeEl.children;
     const isStrokeOnly = ["outline", "neon", "hollow"].includes(cfg.style);
 
@@ -2388,11 +2386,6 @@
       const el = children[i];
       const er = el.getBoundingClientRect();
       if (er.width <= 0 || er.height <= 0) continue;
-      if (isAll) {
-        const rad = parseFloat(getComputedStyle(el).borderRadius) || Math.min(er.width, er.height) * 0.14;
-        punchRoundedRect(ctx, er.left - cr.left, er.top - cr.top, er.width, er.height, rad);
-        continue;
-      }
       // 「仅数字透明」：只挖空数字笔画本身，翻页/衬线字牌同步套用遮罩以穿透到系统桌面
       if (el.classList.contains("dot-digit") || el.classList.contains("dot-colon") ||
           el.classList.contains("seg-digit") || el.classList.contains("seg-colon") ||
@@ -2452,7 +2445,7 @@
     bgLayer.style.setProperty("-webkit-mask-image", url);
     bgLayer.style.setProperty("mask-image", url);
     for (const slot of digitSlots) {
-      if (!isAll && (slot.classList.contains("flip-tile") || slot.classList.contains("serif-tile"))) {
+      if (slot.classList.contains("flip-tile") || slot.classList.contains("serif-tile")) {
         const sr = slot.getBoundingClientRect();
         slot.style.setProperty("-webkit-mask-image", url);
         slot.style.setProperty("mask-image", url);
@@ -2490,10 +2483,12 @@
     // 设置），就直接跳过，避免静止时反复重排。任何输入变化都会改指纹，正常重排照旧。
     const stamp = [
       stage.clientWidth, stage.clientHeight, timeEl.textContent,
+      dateEl.textContent, weekdayEl.textContent,
       wxCond.textContent, wxTemp.textContent, wxCity.textContent,
       wxFeels.textContent, wxHumid.textContent, wxRange.textContent,
       lunarEl.textContent, periodEl.textContent,
-      cfg.timeSize, cfg.look.wallpaperFit, cfg.look.font,
+      cfg.timeSize, cfg.style, cfg.displaySpec,
+      cfg.look.pad, cfg.look.cornerRadius, cfg.look.wallpaperFit, cfg.look.font,
       parseInfo().side, parseInfo().rows, parseInfo().order, parseInfo().badge,
     ].join("|");
     if (stamp === lastFitStamp) return;
@@ -2509,6 +2504,8 @@
             (parseFloat(ci.paddingLeft) || 0) + (parseFloat(ci.paddingRight) || 0),
         py: (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) +
             (parseFloat(ci.paddingTop) || 0) + (parseFloat(ci.paddingBottom) || 0),
+        rowGap: parseFloat(ci.rowGap) || 0,
+        colGap: parseFloat(ci.columnGap) || 0,
       };
     };
 
@@ -2536,11 +2533,8 @@
         const th = timeEl.offsetHeight;
         const ih = info.offsetHeight;
         if (!tw || !th) { converged = false; break; }
-        const csContent = window.getComputedStyle(content);
-        const rowGap = parseFloat(csContent.rowGap) || 0;
-        const colGap = parseFloat(csContent.columnGap) || 0;
-        const side = isSide && ih > 0 ? info.offsetWidth + colGap : 0;
-        const usedH = isSide ? Math.max(th, ih) : th + (ih > 0 ? ih + rowGap : 0);
+        const side = isSide && ih > 0 ? info.offsetWidth + pad.colGap : 0;
+        const usedH = isSide ? Math.max(th, ih) : th + (ih > 0 ? ih + pad.rowGap : 0);
         const k = Math.min((aw - side) / tw, ah / usedH);
         if (!Number.isFinite(k) || k <= 0) { converged = false; break; }
         if (Math.abs(k - 1) < 0.002) break;
@@ -2959,7 +2953,7 @@
     if (m === "glyphmorph") return;
     // 先回流再挂类，保证同一类连续触发时动画能重播。
     void slot.offsetWidth;
-    if (m === "auto" || m === "glyphmorph") {
+    if (m === "auto") {
       if (!STYLE_OWN_ANIM.includes(cfg.style)) slot.classList.add("slot-auto");
       return;
     }
@@ -3067,6 +3061,7 @@
     return "深夜";
   }
 
+  let lastDateInfoKey = "";
   function renderTime() {
     if (!cfg) return;
     ensureStructure();
@@ -3084,6 +3079,14 @@
     bar.style.setProperty("--p", String(p));
 
     const en = activeLang() === "en";
+    const infoKey = [
+      d.getFullYear(), d.getMonth(), d.getDate(), h, en ? 1 : 0,
+      lv.year ? 1 : 0, lv.date ? 1 : 0, lv.weekday ? 1 : 0,
+      lv.lunar ? 1 : 0, lv.terms ? 1 : 0, lv.period,
+    ].join("|");
+    if (infoKey === lastDateInfoKey) return;
+    lastDateInfoKey = infoKey;
+
     const mdEn = lv.date ? MONTH_EN[d.getMonth()] + " " + d.getDate() : "";
     dateEl.textContent = en
       ? (mdEn && lv.year ? mdEn + ", " + d.getFullYear() : mdEn || (lv.year ? String(d.getFullYear()) : ""))
@@ -3254,9 +3257,9 @@
           if (get("timeSize") !== t) { set("timeSize", t); changed = true; }
         }
       }
-      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"].includes(value)) value = "static";
+      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"].includes(value)) value = "rainbowwave";
       if (key === "textTone" && !["vivid", "auto", "transparent"].includes(value)) value = "vivid";
-      if (key === "wallpaperOrder" && !["sequence", "random"].includes(value)) value = "sequence";
+      if (key === "wallpaperOrder" && !["sequence", "random"].includes(value)) value = "random";
       if (key === "wallpaperFx") {
         const store = typeof window !== "undefined" ? window.PecoStore : null;
         const wfx = (store && store.parseWallpaperFx) ? store.parseWallpaperFx(value) : { fx: "random", ease: "random", duration: 5000 };
@@ -3544,8 +3547,9 @@
       pendingSelectSource = null;
       selectWallpaperSource(idx);
     }
+    const prevPlacesJson = JSON.stringify(cfg.places || {});
     weather.restore(cfg.wx.city, cfg.places).then(() => {
-      save();
+      if (JSON.stringify(cfg.places || {}) !== prevPlacesJson) save();
       renderWeather();
     });
     weather.start();
@@ -3656,7 +3660,12 @@
         if (changed) armThemeFade();
         applyLook();
         fit();
+        syncRotateTimer();
         syncColorFx();
+        if (cfg && cfg.look && cfg.look.textTone === "transparent" && document.body.clientWidth > 4) {
+          renderPunchMask();
+        }
+        weather.refresh(false);
         syncQuiet(true);
       } else {
         // 不再 stopTick：静默态要求时钟照常走，停的只是视觉开销。
