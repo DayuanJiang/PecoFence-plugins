@@ -281,12 +281,37 @@ function load() {
   });
 }
 
+const fileUrlCache = new Map();
+function revokeFileUrl(name) {
+  const url = fileUrlCache.get(name);
+  if (url) {
+    try { URL.revokeObjectURL(url); } catch (_) {}
+    fileUrlCache.delete(name);
+  }
+}
+function loadFileObjectUrl(name) {
+  if (!name || !validName(name)) return Promise.resolve(null);
+  if (fileUrlCache.has(name)) return Promise.resolve(fileUrlCache.get(name));
+  if (!pf.data || typeof pf.data.readBytes !== "function") return Promise.resolve(null);
+  return pf.data.readBytes(name).then(b64 => {
+    if (!b64) return null;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: imageMimeFromName(name) });
+    const url = URL.createObjectURL(blob);
+    fileUrlCache.set(name, url);
+    return url;
+  }).catch(() => null);
+}
+
 function cleanupFileRef(ref) {
   if (!ref || ref.indexOf("file:") !== 0) return;
   const name = ref.slice(5);
   if (!validName(name)) return;
   const stillUsed = state.items.some(it => it.images.indexOf(ref) >= 0);
   if (stillUsed) return;
+  revokeFileUrl(name);
   if (pf.data && pf.data.remove) {
     pf.data.remove(name).catch(() => {});
   }
@@ -1931,11 +1956,37 @@ function menuPanel(item, c) {
         img.addEventListener("click", e => { e.stopPropagation(); openLightbox(ref); });
         imgWrap.appendChild(img);
       } else {
+        const fname = ref.slice(5);
         const saved = el("div", "saved-img");
         saved.title = t.fileNoPreview;
+        saved.style.cursor = "pointer";
         saved.appendChild(el("span", "ic", G.image));
-        saved.appendChild(el("span", "", ref.slice(5)));
+        saved.appendChild(el("span", "", fname));
+        saved.addEventListener("click", e => {
+          e.stopPropagation();
+          if (pf.data && typeof pf.data.reveal === "function") pf.data.reveal(fname).catch(() => {});
+        });
         imgWrap.appendChild(saved);
+        if (pf.data && typeof pf.data.readBytes === "function") {
+          loadFileObjectUrl(fname).then(url => {
+            if (!url || !imgWrap.isConnected) return;
+            const img = el("img", "thumb");
+            img.src = url;
+            img.alt = fname;
+            img.style.cursor = "zoom-in";
+            img.addEventListener("click", e => { e.stopPropagation(); openLightbox(url); });
+            if (saved.parentNode === imgWrap) imgWrap.replaceChild(img, saved);
+          });
+        }
+        if (pf.data && typeof pf.data.reveal === "function") {
+          const rev = el("span", "img-reveal ic", G.folder || G.image);
+          rev.title = t.revealFile || t.fileNoPreview;
+          rev.addEventListener("click", e => {
+            e.stopPropagation();
+            pf.data.reveal(fname).catch(() => {});
+          });
+          imgWrap.appendChild(rev);
+        }
       }
       const del = el("span", "img-del ic", G.cancel);
       del.title = t.removeImg;
@@ -3298,6 +3349,7 @@ document.addEventListener("keydown", e => {
 });
 
 let themeSyncTimer = null;
+let isOccluded = false;
 function syncThemeIfChanged(explicitTheme) {
   const mode = resolveTheme(explicitTheme || "");
   if (document.body.dataset.pop !== mode || document.documentElement.dataset.theme !== mode) {
@@ -3320,7 +3372,14 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) syncThemeIfChanged("");
 });
 
-pf.on("show", () => { syncThemeIfChanged(""); render(); });
+pf.on("show", () => { isOccluded = false; document.body.classList.remove("is-occluded"); syncThemeIfChanged(""); render(); });
+pf.on("occluded", data => {
+  const next = !!(data && data.occluded);
+  if (next === isOccluded) return;
+  isOccluded = next;
+  document.body.classList.toggle("is-occluded", isOccluded);
+  if (!isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
+});
 pf.on("hide", () => {
   flushSave();
   hideHoverCard();
@@ -3357,6 +3416,11 @@ pf.on("timechange", () => render());
 pf.on("command", data => {
   if (!data || typeof data !== "object") return;
   if (data.id === "quick-add") focusAddInput();
+});
+pf.on("settingsAction", data => {
+  if (data && data.key === "revealData" && pf.data && typeof pf.data.reveal === "function") {
+    pf.data.reveal(DATA_FILE).catch(() => {});
+  }
 });
 pf.on("message", data => {
   if (!data || typeof data !== "object") return;
@@ -3443,5 +3507,5 @@ if (reminderTimer) clearInterval(reminderTimer);
 reminderTimer = setInterval(checkReminders, 30000);
 if (themeSyncTimer) clearInterval(themeSyncTimer);
 themeSyncTimer = setInterval(() => {
-  if (!document.hidden && cfg().popupTheme === "auto") syncThemeIfChanged("");
+  if (!document.hidden && !isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
 }, 3000);

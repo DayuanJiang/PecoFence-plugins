@@ -1791,6 +1791,13 @@ body[data-pop="light"] .mi-picker { color-scheme: light; }
   text-align: center; cursor: pointer; text-shadow: none;
 }
 .img-del .ic { font-size: 10px; line-height: 1; }
+.img-reveal {
+  position: absolute; bottom: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%;
+  background: rgb(var(--pop-tint) / 0.92); color: var(--pop-text); border: 1px solid var(--pop-line);
+  font-size: 10px; line-height: 18px; text-align: center; cursor: pointer; text-shadow: none;
+  box-sizing: border-box;
+}
+.img-reveal .ic { font-size: 10px; line-height: 1; }
 
 .empty {
   color: var(--fg-dim);
@@ -2106,4 +2113,9 @@ body[data-pop="light"] .task[data-bg]:hover {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Pause visual pulse/marquee animations when another maximised/full-screen window covers the fence. */
+body.is-occluded .task *::after,
+body.is-occluded .t-label.marquee {
+  animation-play-state: paused !important;
 }
