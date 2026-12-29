@@ -108,20 +108,25 @@ body {
 .ic { font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets"; font-weight: 400; font-style: normal; }
 body[data-pop="dark"] {
   color-scheme: dark;
-  --fg: #f3f5f8;
-  --fg-dim: #cfd6e2;
-  --fg-mute: #9aa5b8;
-  --line: rgb(255 255 255 / 0.18);
-  --line-soft: rgb(255 255 255 / 0.11);
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
+  --fg: #f4f7fb;
+  --fg-dim: #d2dae7;
+  --fg-mute: #94a1b7;
+  --line: rgb(255 255 255 / 0.16);
+  --line-soft: rgb(255 255 255 / 0.09);
+  --accent: #5b8ff9;
+  --accent-hover: #4678e8;
+  --accent-grad: linear-gradient(135deg, #4f8ef7 0%, #6366f1 100%);
+  --accent-shadow: 0 2px 10px rgb(79 142 247 / 0.34), inset 0 1px 0 rgb(255 255 255 / 0.28);
   --accent-ink: #ffffff;
-  --accent-wash: rgb(59 130 246 / 0.16);
+  --accent-wash: rgb(91 143 249 / 0.18);
   --green: #34d399;
-  --card-bg: rgb(33 41 53 / 0.90);
-  --card-bg-hover: rgb(44 53 68 / 0.94);
-  --card-border: rgb(255 255 255 / 0.12);
-  --card-border-hover: rgb(255 255 255 / 0.22);
+  --card-bg: linear-gradient(180deg, rgb(38 46 61 / 0.80) 0%, rgb(24 30 41 / 0.86) 100%);
+  --card-bg-hover: linear-gradient(180deg, rgb(48 58 76 / 0.86) 0%, rgb(31 39 53 / 0.90) 100%);
+  --card-border: rgb(255 255 255 / 0.14);
+  --card-border-hover: rgb(255 255 255 / 0.26);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 14px rgb(0 0 0 / 0.24);
+  --card-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 0.20), 0 8px 22px rgb(0 0 0 / 0.32);
+  --pop-accent: #5b8ff9; --pop-accent-hover: #4678e8; --pop-on-accent: #ffffff;
   text-shadow: none;
 }
 body[data-pop="light"] {
@@ -129,17 +134,22 @@ body[data-pop="light"] {
   --fg: #0f172a;
   --fg-dim: #1e293b;
   --fg-mute: #475569;
-  --line: rgb(15 23 42 / 0.20);
-  --line-soft: rgb(15 23 42 / 0.12);
+  --line: rgb(15 23 42 / 0.16);
+  --line-soft: rgb(15 23 42 / 0.09);
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
+  --accent-grad: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  --accent-shadow: 0 2px 10px rgb(37 99 235 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.30);
   --accent-ink: #ffffff;
-  --accent-wash: rgb(37 99 235 / 0.10);
+  --accent-wash: rgb(37 99 235 / 0.12);
   --green: #15803d;
-  --card-bg: rgb(248 250 252 / 0.94);
-  --card-border: rgb(15 23 42 / 0.12);
-  --card-bg-hover: #ffffff;
-  --card-border-hover: rgb(15 23 42 / 0.22);
+  --card-bg: linear-gradient(180deg, rgb(255 255 255 / 0.88) 0%, rgb(241 245 252 / 0.82) 100%);
+  --card-bg-hover: linear-gradient(180deg, rgb(255 255 255 / 0.96) 0%, rgb(246 249 255 / 0.92) 100%);
+  --card-border: rgb(255 255 255 / 0.78);
+  --card-border-hover: rgb(37 99 235 / 0.26);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 4px 14px rgb(15 23 42 / 0.10), 0 0 0 1px rgb(15 23 42 / 0.08);
+  --card-shadow-hover: inset 0 1px 0 rgb(255 255 255 / 1), 0 8px 20px rgb(15 23 42 / 0.14), 0 0 0 1px rgb(37 99 235 / 0.16);
+  --pop-accent: #2563eb; --pop-accent-hover: #1d4ed8; --pop-on-accent: #ffffff;
   text-shadow: none;
 }
 
@@ -173,15 +183,18 @@ body[data-pop="light"] {
 .entry-box {
   display: flex; align-items: center;
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: 10px;
   padding-right: 4px; min-width: 0;
   background: var(--card-bg);
-  transition: border-color .15s ease, background .15s ease;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--card-shadow);
+  transition: border-color .18s ease, box-shadow .18s ease;
 }
 body[data-pop="light"] .entry-box {
   border-color: var(--card-border);
   background: var(--card-bg);
-  box-shadow: 0 1px 4px rgb(15 23 42 / 0.10);
+  box-shadow: var(--card-shadow);
 }
 .entry-box:focus-within {
   border-color: var(--accent);
@@ -236,7 +249,8 @@ body[data-density="compact"] .inline-subadd { font-size: 13px; }
   padding: 0;
   border: none;
   border-radius: 6px;
-  background: var(--accent);
+  background: var(--accent-grad);
+  box-shadow: var(--accent-shadow);
   color: #ffffff;
   cursor: pointer;
   display: inline-flex;
@@ -285,7 +299,7 @@ body[data-density="compact"] .inline-subadd { font-size: 13px; }
   transition: background-color .14s ease, color .14s ease, border-color .14s ease;
 }
 .filter-mgr-btn:hover { background: var(--hover); color: var(--fg); border-color: var(--card-border-hover); }
-.filter-mgr-btn.on { background: var(--accent); color: #ffffff; border-style: solid; border-color: var(--accent); }
+.filter-mgr-btn.on { background: var(--accent-grad); color: #ffffff; border-style: solid; border-color: transparent; box-shadow: var(--accent-shadow); }
 .filter-clear {
   position: absolute;
   right: 6px;
@@ -342,9 +356,12 @@ body[data-pop="light"] .filter-wrap .input {
   scrollbar-width: none;
   height: 34px;
   padding: 0 3px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--card-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
 }
 .quick-bar::-webkit-scrollbar { display: none; }
 .qb-seg {
@@ -451,7 +468,8 @@ body[data-pop="light"] .qb:hover::before { background: rgb(15 23 42 / 0.08); }
 }
 .qb.on::before,
 .qb-seg .qb.on::before {
-  background: var(--accent);
+  background: var(--accent-grad);
+  box-shadow: var(--accent-shadow);
 }
 .qb.on .ic { opacity: 1; }
 body[data-pop="light"] .qb.on,
@@ -461,7 +479,8 @@ body[data-pop="light"] .qb-seg .qb.on {
 }
 body[data-pop="light"] .qb.on::before,
 body[data-pop="light"] .qb-seg .qb.on::before {
-  background: var(--accent);
+  background: var(--accent-grad);
+  box-shadow: var(--accent-shadow);
 }
 .qb.danger:hover { color: #ffffff; background: transparent; }
 .qb.danger:hover::before { background: #a83c3e; }
@@ -561,13 +580,15 @@ body[data-pop="light"] .entry-progress:hover {
   flex-direction: column;
   justify-content: center;
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 5px 10px;
   cursor: pointer;
   background: var(--card-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--card-border);
-  box-shadow: none;
-  transition: background .22s ease, border-color .22s ease, opacity .18s ease, filter .16s ease, transform .18s ease;
+  box-shadow: var(--card-shadow);
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease, opacity .18s ease, filter .16s ease, transform .18s ease;
   --task-prog-bg: rgb(255 255 255 / 0.08);
   --card-accent: transparent;
 }
@@ -714,28 +735,28 @@ body[data-pop="light"] .task:hover {
   .popover { width: calc(100vw - 12px); }
 }
 
-/* Clean, true-to-swatch card colours: zero glow, zero white neon border, matches picker dot 1:1. */
+/* Rich translucent jewel glass cards with crisp top specular rim highlight. */
 .task[data-bg],
 body[data-pop="light"] .task[data-bg] {
-  background: var(--card-accent);
-  border-color: rgb(255 255 255 / 0.10);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  --task-prog-bg: rgb(255 255 255 / 0.16);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--card-accent) 82%, #ffffff 18%) 0%,
+    color-mix(in srgb, var(--card-accent) 86%, #0f172a 14%) 100%);
+  border-color: rgb(255 255 255 / 0.22);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  --task-prog-bg: rgb(255 255 255 / 0.18);
   --fg: #f8fafc;
-  --fg-dim: rgb(255 255 255 / 0.88);
-  --fg-mute: rgb(255 255 255 / 0.72);
+  --fg-dim: rgb(255 255 255 / 0.90);
+  --fg-mute: rgb(255 255 255 / 0.76);
   color: #f8fafc;
-  text-shadow: none;
-  box-shadow: none;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.18);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.30), 0 4px 14px color-mix(in srgb, var(--card-accent) 32%, rgb(0 0 0 / 0.28));
 }
-/* Hover keeps the exact same hue with only a subtle brightness lift. */
 .task[data-bg]:hover,
 body[data-pop="light"] .task[data-bg]:hover {
-  background: var(--card-accent);
-  border-color: rgb(255 255 255 / 0.22);
-  filter: brightness(1.08);
-  box-shadow: none;
+  border-color: rgb(255 255 255 / 0.34);
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.38), 0 8px 20px color-mix(in srgb, var(--card-accent) 42%, rgb(0 0 0 / 0.34));
 }
 .task[data-bg] .t-chk {
   border-color: rgb(255 255 255 / 0.75);
@@ -769,10 +790,13 @@ body[data-pop="dark"] .task[data-bg="gold"],   body[data-pop="light"] .task[data
   position: relative;
   overflow: hidden;
   flex: 0 0 auto;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--card-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid var(--card-border);
-  transition: background .22s ease, border-color .22s ease;
+  box-shadow: var(--card-shadow);
+  transition: background .22s ease, border-color .22s ease, box-shadow .22s ease;
   --card-accent: transparent;
 }
 .sub-wrap {
@@ -1052,8 +1076,12 @@ body[data-pop="light"] .t-color-dot {
   padding: 0;
   gap: 0;
   overflow: hidden;
+  border-radius: 10px;
   background: var(--card-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  backdrop-filter: blur(20px) saturate(1.45);
   border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
   color: var(--fg);
 }
 .panel-sticky-head {
@@ -1170,7 +1198,8 @@ body[data-pop="light"] .set-tabs-inline {
 .set-tab:hover { background: var(--hover); color: var(--fg); }
 .set-tab.on,
 .set-tab.on:hover {
-  background: var(--accent);
+  background: var(--accent-grad);
+  box-shadow: var(--accent-shadow);
   color: #ffffff;
 }
 .set-body {
@@ -1273,8 +1302,9 @@ body[data-pop="light"] .set-toggle {
 }
 .set-toggle.on,
 body[data-pop="light"] .set-toggle.on {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-grad);
+  border-color: transparent;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 36%, transparent);
 }
 .set-toggle-thumb {
   position: absolute;
@@ -1331,8 +1361,9 @@ body[data-pop="light"] .set-pill:hover {
 .set-pill.on:hover,
 body[data-pop="light"] .set-pill.on,
 body[data-pop="light"] .set-pill.on:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-grad);
+  border-color: transparent;
+  box-shadow: var(--accent-shadow);
   color: #ffffff;
 }
 .set-card {
@@ -1358,7 +1389,7 @@ body[data-pop="light"] .set-card {
 .set-meter-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--accent-grad);
   transition: width .3s ease;
 }
 .set-meter-fill.warn { background: #dc2626; }
@@ -2070,8 +2101,8 @@ body[data-pop="light"] .mi-chip.prio-chip-low:not(.on)  { color: #1d4ed8; }
 .mi-chip:not(:has(.ic)) { padding-left: 10px; }
 .mi-chip:hover { background: var(--ctl-hover); }
 .mi-chip:active { background: var(--ctl-press); color: var(--pop-text2); }
-.mi-chip.on { background: var(--pop-accent); border-color: transparent; color: var(--pop-on-accent); }
-.mi-chip.on:hover { background: var(--pop-accent-hover); }
+.mi-chip.on { background: var(--accent-grad); border-color: transparent; color: #ffffff; box-shadow: var(--accent-shadow); }
+.mi-chip.on:hover { filter: brightness(1.06); }
 /* Popup tag chips aligned with the unified deep jewel palette & 7px radius. */
 .mi-chip .tag-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 7px; }
 .mi-chip.tag-red, .mi-chip.tag-orange, .mi-chip.tag-yellow, .mi-chip.tag-green, .mi-chip.tag-blue, .mi-chip.tag-purple {
@@ -2294,8 +2325,9 @@ body[data-pop="light"] .inline-panel .hist-bar {
 .hist-row .sw:hover { background: var(--card-bg-hover); border-color: var(--card-border-hover); }
 .hist-archive-inline .sw.on {
   color: #ffffff;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-grad);
+  border-color: transparent;
+  box-shadow: var(--accent-shadow);
 }
 .hist-item {
   display: flex; align-items: center; gap: 8px;
@@ -2467,17 +2499,20 @@ body[data-pop="light"] .inline-panel .hist-bar {
   to { opacity: 1; }
 }
 
-/* Unified calm aesthetic: no distracting neon breathing glows or heavy text-shadow halos. */
+/* Unified refined glass hover & lift across neutral and jewel cards. */
 .task:hover {
+  background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
+  box-shadow: var(--card-shadow-hover);
 }
 body[data-pop="light"] .task:hover {
+  background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
-  box-shadow: 0 2px 6px rgb(15 23 42 / 0.06);
+  box-shadow: var(--card-shadow-hover);
 }
 .task[data-bg]:hover,
 body[data-pop="light"] .task[data-bg]:hover {
-  border-color: rgb(255 255 255 / 0.28);
+  border-color: rgb(255 255 255 / 0.36);
 }
 
 @media (prefers-reduced-motion: reduce) {
