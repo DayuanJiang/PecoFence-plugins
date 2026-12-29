@@ -179,7 +179,21 @@ body[data-pop="light"] {
 #app::before { display: none; }
 
 /* ---------- Add box ---------- */
-#entry { flex: 0 0 auto; }
+#entry {
+  flex: 0 0 auto;
+  overflow: hidden;
+  max-height: 52px;
+  opacity: 1;
+  transform: translateY(0);
+  transition: max-height .24s cubic-bezier(.22, 1, .36, 1), opacity .18s ease, transform .22s cubic-bezier(.22, 1, .36, 1), margin-top .22s ease;
+}
+#entry.entry-collapsed {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  margin-top: -6px;
+}
 .entry-box {
   display: flex; align-items: center;
   border: 1px solid var(--card-border);
@@ -1084,6 +1098,20 @@ body[data-pop="light"] .t-color-dot {
   box-shadow: var(--card-shadow);
   color: var(--fg);
 }
+.panel-full-card.anim-panel-in {
+  animation: panelFadeUp .24s cubic-bezier(.22, 1, .36, 1) both;
+}
+.set-body.anim-tab {
+  animation: tabSlideIn .2s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes panelFadeUp {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes tabSlideIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 .panel-sticky-head {
   flex: 0 0 auto;
   display: flex;
@@ -1825,29 +1853,57 @@ body[data-pop="light"] .bdg {
 .bdg.clickable:hover { background: color-mix(in srgb, var(--fg) 16%, transparent); }
 .bdg .ic { font-size: 11px; line-height: 1; margin-right: 3px; vertical-align: 0; }
 .bdg .ic:only-child { margin-right: 0; }
-.bdg.prio-high,
-.bdg.prio-med,
-.bdg.prio-low {
-  min-width: 20px;
-  height: 20px;
+/* ---------- Unified Linear-style 3-bar priority indicators ---------- */
+.prio-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  width: 14px;
+  height: 12px;
+  vertical-align: middle;
+}
+.prio-bars .pb-bar {
+  display: block;
+  width: 2.5px;
+  border-radius: 1.5px;
+  background: currentColor;
+  opacity: 0.24;
+  transition: opacity .15s ease, background-color .15s ease;
+}
+.prio-bars .pb-bar.b1 { height: 4px; }
+.prio-bars .pb-bar.b2 { height: 7.5px; }
+.prio-bars .pb-bar.b3 { height: 11px; }
+.prio-bars.prio-none .pb-bar { opacity: 0.28; }
+.prio-bars.prio-low .pb-bar.b1 { opacity: 1; }
+.prio-bars.prio-med .pb-bar.b1,
+.prio-bars.prio-med .pb-bar.b2 { opacity: 1; }
+.prio-bars.prio-high .pb-bar { opacity: 1; }
+.mi-ico.prio-ico-slot { margin-right: 11px; }
+.mi-chip.prio-chip { gap: 5px; }
+.mi-chip.prio-chip.on .prio-bars .pb-bar { color: #ffffff; }
+.mi-chip.prio-chip.on .prio-bars.prio-none .pb-bar { opacity: 0.45; }
+
+.bdg.prio-badge {
+  min-width: 22px;
+  height: 22px;
   padding: 0;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: 6px;
   border: 1px solid transparent;
   box-sizing: border-box;
+  transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
 }
-.bdg.prio-high .ic,
-.bdg.prio-med .ic,
-.bdg.prio-low .ic { margin-right: 0; font-size: 11.5px; }
-.bdg.prio-high { color: #ff857d; background: rgb(255 69 58 / 0.22); border-color: rgb(255 105 97 / 0.32); }
-.bdg.prio-med  { color: #ffc266; background: rgb(255 159 10 / 0.22); border-color: rgb(255 179 64 / 0.32); }
-.bdg.prio-low  { color: #6cb6ff; background: rgb(10 132 255 / 0.22); border-color: rgb(64 156 255 / 0.32); }
+.bdg.prio-badge:active { transform: scale(0.90); }
+.bdg.prio-high { color: #ff7b72; background: rgb(255 86 78 / 0.16); border-color: rgb(255 123 114 / 0.30); }
+.bdg.prio-med  { color: #f6b64c; background: rgb(245 165 36 / 0.16); border-color: rgb(246 182 76 / 0.30); }
+.bdg.prio-low  { color: #60a5fa; background: rgb(59 130 246 / 0.16); border-color: rgb(96 165 250 / 0.30); }
 .task[data-bg] .bdg.prio-high,
-.task-group[data-bg] .bdg.prio-high { color: #ffb3ae; background: rgb(10 14 22 / 0.50); border-color: rgb(255 133 125 / 0.55); }
+.task-group[data-bg] .bdg.prio-high { color: #ffb3ae; background: rgb(10 14 22 / 0.42); border-color: rgb(255 133 125 / 0.48); }
 .task[data-bg] .bdg.prio-med,
-.task-group[data-bg] .bdg.prio-med  { color: #ffd48a; background: rgb(10 14 22 / 0.50); border-color: rgb(255 194 102 / 0.55); }
+.task-group[data-bg] .bdg.prio-med  { color: #ffd48a; background: rgb(10 14 22 / 0.42); border-color: rgb(255 194 102 / 0.48); }
 .task[data-bg] .bdg.prio-low,
-.task-group[data-bg] .bdg.prio-low  { color: #90cbff; background: rgb(10 14 22 / 0.50); border-color: rgb(108 182 255 / 0.55); }
+.task-group[data-bg] .bdg.prio-low  { color: #90cbff; background: rgb(10 14 22 / 0.42); border-color: rgb(108 182 255 / 0.48); }
 .bdg.overdue   { color: #ff6961; background: rgb(255 69 58 / 0.26); font-weight: 600; }
 .bdg.today     { color: #ffb340; background: rgb(255 159 10 / 0.24); }
 .bdg.tag       { color: #da8fff; background: rgb(191 90 242 / 0.24); }

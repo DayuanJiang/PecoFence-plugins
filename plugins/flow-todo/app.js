@@ -1226,6 +1226,14 @@ function badgeIc(glyph, text, cls) {
 
 function icEl(glyph, cls) { return el("span", "ic" + (cls ? " " + cls : ""), glyph); }
 
+// Unified Linear-style 3-bar priority signal indicator (used identically in rows, badges, and popups).
+function prioBarsEl(level) {
+  const wrap = el("span", "prio-bars prio-" + (level || "none"));
+  wrap.setAttribute("aria-hidden", "true");
+  for (let i = 1; i <= 3; i++) wrap.appendChild(el("i", "pb-bar b" + i));
+  return wrap;
+}
+
 function startInlineRename(item, textEl) {
   if (!textEl || textEl.querySelector("input")) return;
   const inp = el("input", "inline-rename");
@@ -1436,8 +1444,10 @@ function taskNode(item, isChild, c, animParentId) {
     return b;
   };
   if (item.priority !== "none") {
-    const pb = clickable(PRIO_ICON[item.priority], "", "prio-" + item.priority, "priority");
+    const pb = el("span", "bdg prio-badge prio-" + item.priority + " clickable");
+    pb.appendChild(prioBarsEl(item.priority));
     pb.title = t.priority + ": " + ({ low: t.prioLow, med: t.prioMed, high: t.prioHigh })[item.priority];
+    pb.addEventListener("click", e => { e.stopPropagation(); toggleMenu(item.id, "priority", pb, false); });
     badges.appendChild(pb);
   }
 
@@ -1794,7 +1804,14 @@ function menuPanel(item, c) {
     wrap.appendChild(menuHeader(t.priority));
     for (const p of PRIORITIES) {
       const label = ({ none: t.prioNone, low: t.prioLow, med: t.prioMed, high: t.prioHigh })[p];
-      wrap.appendChild(menuItem(PRIO_ICON[p], label, () => { setField(item.id, "priority", p); closeMenu(); }, { on: item.priority === p, radio: true }));
+      const mi = menuItem("", label, () => { setField(item.id, "priority", p); closeMenu(); }, { on: item.priority === p, radio: true });
+      const icoSlot = mi.querySelector(".mi-ico");
+      if (icoSlot) {
+        icoSlot.className = "mi-ico prio-ico-slot";
+        icoSlot.textContent = "";
+        icoSlot.appendChild(prioBarsEl(p));
+      }
+      wrap.appendChild(mi);
     }
   } else if (menuField === "color") {
     wrap.appendChild(menuHeader(t.cardColor));
@@ -2265,11 +2282,11 @@ function menuPanel(item, c) {
     const prioRow = el("div", "mi-grid-4");
     for (const p of PRIORITIES) {
       const lbl = ({ none: t.prioNone, low: t.prioLow, med: t.prioMed, high: t.prioHigh })[p];
-      const ch = chip(PRIO_ICON[p], lbl, item.priority === p, () => {
-        setField(item.id, "priority", p);
-        closeMenu();
-      });
-      if (p !== "none") ch.classList.add("prio-chip-" + p);
+      const ch = el("button", "mi-chip prio-chip" + (item.priority === p ? " on" : "") + (p !== "none" ? " prio-chip-" + p : ""));
+      ch.type = "button";
+      ch.appendChild(prioBarsEl(p));
+      ch.appendChild(document.createTextNode(lbl));
+      ch.addEventListener("click", e => { e.stopPropagation(); setField(item.id, "priority", p); closeMenu(); });
       prioRow.appendChild(ch);
     }
     wrap.appendChild(prioRow);
@@ -3055,7 +3072,10 @@ function render(opts) {
     addBtn.hidden = !(add && add.value.trim());
   }
   const entryEl = $("entry");
-  if (entryEl) entryEl.hidden = !!(settingsOpen || historyOpen);
+  if (entryEl) {
+    entryEl.hidden = false;
+    entryEl.classList.toggle("entry-collapsed", !!(settingsOpen || historyOpen));
+  }
 
   const prog = $("progress");
   if (prog) {
@@ -3301,8 +3321,16 @@ function render(opts) {
     const prevScrollTop = prevPanelScroll ? prevPanelScroll.scrollTop : 0;
     if (panelKind === "settings") {
       const keepScroll = lastPanelKind === "settings" && lastSettingsTab === settingsTab;
+      const tabSwitched = lastPanelKind === "settings" && lastSettingsTab !== settingsTab;
       panelInner.innerHTML = "";
       renderSettingsPanel(panelInner, c);
+      if (tabSwitched) {
+        const nextBody = panelInner.querySelector(".set-body");
+        if (nextBody) nextBody.classList.add("anim-tab");
+      } else if (lastPanelKind !== "settings") {
+        const card = panelInner.querySelector(".panel-full-card");
+        if (card) card.classList.add("anim-panel-in");
+      }
       if (keepScroll && prevScrollTop > 0) {
         const nextScroll = panelInner.querySelector(".panel-scroll");
         if (nextScroll) nextScroll.scrollTop = prevScrollTop;
@@ -3318,6 +3346,10 @@ function render(opts) {
       const keepScroll = lastPanelKind === "hist";
       panelInner.innerHTML = "";
       renderHistoryPanel(panelInner, c);
+      if (!keepScroll) {
+        const card = panelInner.querySelector(".panel-full-card");
+        if (card) card.classList.add("anim-panel-in");
+      }
       if (keepScroll && prevScrollTop > 0) {
         const nextScroll = panelInner.querySelector(".panel-scroll");
         if (nextScroll) nextScroll.scrollTop = prevScrollTop;
