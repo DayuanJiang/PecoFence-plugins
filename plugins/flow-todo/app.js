@@ -1302,8 +1302,9 @@ function taskNode(item, isChild, c, animParentId) {
   }
   const main = el("div", "t-main");
 
-  const grip = el("span", "grip ic", G.more);
+  const grip = el("span", "grip");
   grip.title = t.dragTip;
+  grip.setAttribute("aria-label", t.dragTip);
   grip.addEventListener("mousedown", e => e.stopPropagation());
   grip.addEventListener("click", e => e.stopPropagation());
   grip.draggable = true;

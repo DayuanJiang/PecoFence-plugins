@@ -932,8 +932,8 @@ body[data-pop="light"] .t-color-dot {
 }
 .task[data-bg] .t-color-dot,
 .task-group[data-bg] .t-color-dot {
-  border-color: rgb(255 255 255 / 0.85);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  border: 1.5px solid rgb(255 255 255 / 0.92);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.42), inset 0 0 0 1.5px rgb(0 0 0 / 0.28);
 }
 .t-color-dot[data-c="amber"]  { background: #b4651a; }
 .t-color-dot[data-c="blue"]   { background: #2563a8; }
@@ -1433,16 +1433,24 @@ body[data-pop="light"] .set-card {
   text-decoration-color: color-mix(in srgb, var(--fg) 55%, transparent);
 }
 .task.dragging { opacity: 0.4; }
-/* Fixed, zero-jump controls: always occupy their slot at subtle opacity and brighten on hover. */
+/* Fixed 6-dot vertical drag grip (distinct from the right-side "..." menu icon). */
 .grip {
-  flex: 0 0 14px; width: 14px; color: var(--fg-mute);
-  font-size: 16px; line-height: 1; cursor: grab; text-align: center;
+  flex: 0 0 12px; width: 12px; height: 20px;
+  cursor: grab;
   user-select: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  opacity: 0.58;
+  display: inline-block;
+  border-radius: 3px;
+  opacity: 0.48;
+  background-image:
+    radial-gradient(circle, currentColor 1.2px, transparent 1.3px),
+    radial-gradient(circle, currentColor 1.2px, transparent 1.3px);
+  background-size: 5px 5px;
+  background-position: 1px 3px, 6px 3px;
+  background-repeat: repeat-y;
+  color: var(--fg-dim);
   transition: opacity .15s ease, color .15s ease;
 }
-.task:hover .grip, .task.open .grip, .task.kb-sel .grip { opacity: 0.85; }
+.task:hover .grip, .task.open .grip, .task.kb-sel .grip { opacity: 0.9; }
 .grip:hover { color: var(--fg); opacity: 1; }
 .grip:active { cursor: grabbing; }
 .t-chk {
@@ -1780,9 +1788,29 @@ body[data-pop="light"] .bdg {
 .bdg.clickable:hover { background: color-mix(in srgb, var(--fg) 16%, transparent); }
 .bdg .ic { font-size: 11px; line-height: 1; margin-right: 3px; vertical-align: 0; }
 .bdg .ic:only-child { margin-right: 0; }
-.bdg.prio-high { color: #ff6961; background: rgb(255 69 58 / 0.24); }
-.bdg.prio-med  { color: #ffb340; background: rgb(255 159 10 / 0.24); }
-.bdg.prio-low  { color: #409cff; background: rgb(10 132 255 / 0.24); }
+.bdg.prio-high,
+.bdg.prio-med,
+.bdg.prio-low {
+  min-width: 20px;
+  height: 20px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+.bdg.prio-high .ic,
+.bdg.prio-med .ic,
+.bdg.prio-low .ic { margin-right: 0; font-size: 11.5px; }
+.bdg.prio-high { color: #ff857d; background: rgb(255 69 58 / 0.22); border-color: rgb(255 105 97 / 0.32); }
+.bdg.prio-med  { color: #ffc266; background: rgb(255 159 10 / 0.22); border-color: rgb(255 179 64 / 0.32); }
+.bdg.prio-low  { color: #6cb6ff; background: rgb(10 132 255 / 0.22); border-color: rgb(64 156 255 / 0.32); }
+.task[data-bg] .bdg.prio-high,
+.task-group[data-bg] .bdg.prio-high { color: #ffb3ae; background: rgb(10 14 22 / 0.50); border-color: rgb(255 133 125 / 0.55); }
+.task[data-bg] .bdg.prio-med,
+.task-group[data-bg] .bdg.prio-med  { color: #ffd48a; background: rgb(10 14 22 / 0.50); border-color: rgb(255 194 102 / 0.55); }
+.task[data-bg] .bdg.prio-low,
+.task-group[data-bg] .bdg.prio-low  { color: #90cbff; background: rgb(10 14 22 / 0.50); border-color: rgb(108 182 255 / 0.55); }
 .bdg.overdue   { color: #ff6961; background: rgb(255 69 58 / 0.26); font-weight: 600; }
 .bdg.today     { color: #ffb340; background: rgb(255 159 10 / 0.24); }
 .bdg.tag       { color: #da8fff; background: rgb(191 90 242 / 0.24); }
