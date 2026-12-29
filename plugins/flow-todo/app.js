@@ -55,6 +55,7 @@ let prevEmptyKey = "";
 let qbRefs = null;
 let panelClearTimer = null;
 let lastPanelKind = "";
+let lastSettingsTab = "";
 
 let saveQueue = Promise.resolve();
 let saveTimer = null;
@@ -3292,20 +3293,34 @@ function render(opts) {
   };
 
   if (panelWrap && panelInner) {
+    const prevPanelScroll = panelInner.querySelector(".panel-scroll");
+    const prevScrollTop = prevPanelScroll ? prevPanelScroll.scrollTop : 0;
     if (panelKind === "settings") {
+      const keepScroll = lastPanelKind === "settings" && lastSettingsTab === settingsTab;
       panelInner.innerHTML = "";
       renderSettingsPanel(panelInner, c);
+      if (keepScroll && prevScrollTop > 0) {
+        const nextScroll = panelInner.querySelector(".panel-scroll");
+        if (nextScroll) nextScroll.scrollTop = prevScrollTop;
+      }
       setPanelExpanded(true, true);
       lastPanelKind = "settings";
+      lastSettingsTab = settingsTab;
       list.style.display = "none";
       renderPopover();
       return;
     }
     if (panelKind === "hist") {
+      const keepScroll = lastPanelKind === "hist";
       panelInner.innerHTML = "";
       renderHistoryPanel(panelInner, c);
+      if (keepScroll && prevScrollTop > 0) {
+        const nextScroll = panelInner.querySelector(".panel-scroll");
+        if (nextScroll) nextScroll.scrollTop = prevScrollTop;
+      }
       setPanelExpanded(true, true);
       lastPanelKind = "hist";
+      lastSettingsTab = "";
       list.style.display = "none";
       renderPopover();
       return;
