@@ -2112,11 +2112,39 @@ body[data-pop="light"] .task:not([data-bg]) .bdg.progress-badge { color: #15803d
   color: var(--pop-text2);
   opacity: 0.78;
 }
+.mi-tag-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mi-head-clear {
+  margin-left: auto;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--pop-text2);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 2px 6px;
+  cursor: pointer;
+  opacity: 0.78;
+  transition: opacity .15s ease, color .15s ease, background-color .15s ease;
+}
+.mi-head-clear:hover {
+  opacity: 1;
+  color: var(--pop-error);
+  background: var(--pop-error-bg);
+}
+.mi-tag-chips {
+  gap: 5px;
+  padding: 4px 12px 6px;
+}
 .mi-tag-add-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px 6px;
+  padding: 2px 12px 4px;
 }
 .mi-tag-add-row .mi-text { flex: 1 1 auto; height: 28px; font-size: 12.5px; }
 .mi-tag-add-btn { flex: 0 0 auto; padding: 0 9px; height: 28px; gap: 0; }

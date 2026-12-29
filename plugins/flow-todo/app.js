@@ -2012,32 +2012,58 @@ function menuPanel(item, c) {
     }
     wrap.appendChild(prRow);
   } else if (menuField === "tags") {
-    wrap.appendChild(menuHeader(fmt(t.tagCount, item.tags.length, MAX_TAGS)));
+    const headRow = el("div", "mi-title mi-head mi-tag-head");
+    if (menuFromMore) {
+      const back = el("button", "mi-back");
+      back.type = "button";
+      back.title = t.back;
+      back.appendChild(icEl(G.back));
+      back.addEventListener("click", e => {
+        e.stopPropagation();
+        menuField = "more";
+        menuFromMore = false;
+        editing = null;
+        render();
+      });
+      headRow.appendChild(back);
+    }
+    headRow.appendChild(el("span", "", t.addTag));
+    if (item.tags.length) {
+      const clr = el("button", "mi-head-clear", t.noteClear);
+      clr.type = "button";
+      clr.title = t.clearTags;
+      clr.addEventListener("click", e => {
+        e.stopPropagation();
+        item.tags = [];
+        save();
+        render();
+      });
+      headRow.appendChild(clr);
+    }
+    wrap.appendChild(headRow);
+
     const presetIds = new Set();
     const presets = (typeof PRESET_TAGS !== "undefined") ? PRESET_TAGS : [];
+    const chipWrap = el("div", "mi-chips mi-tag-chips");
     for (const p of presets) {
       if (!p.id) continue;
       presetIds.add(p.id);
       const on = item.tags.indexOf(p.id) >= 0;
-      const b = menuItem("", pickLang(p), () => toggleTag(item.id, p.id), { on });
-      const dot = el("span", "tag-dot " + (p.color ? "tag-" + p.color : "tag-none"));
-      const lblEl = b.querySelector(".mi-label");
-      if (lblEl) b.insertBefore(dot, lblEl);
-      wrap.appendChild(b);
+      const b = chip("", pickLang(p), on, () => toggleTag(item.id, p.id));
+      b.classList.add("tag-" + (p.color || "blue"));
+      b.insertBefore(el("span", "tag-dot"), b.firstChild);
+      chipWrap.appendChild(b);
     }
     const customTags = allTags().filter(tg => !presetIds.has(tg));
-    if (customTags.length) {
-      wrap.appendChild(menuSep());
-      for (const tg of customTags) {
-        const on = item.tags.indexOf(tg) >= 0;
-        const b = menuItem("", tg, () => toggleTag(item.id, tg), { on });
-        const dot = el("span", "tag-dot tag-" + tagColor(tg));
-        const lblEl = b.querySelector(".mi-label");
-        if (lblEl) b.insertBefore(dot, lblEl);
-        wrap.appendChild(b);
-      }
+    for (const tg of customTags) {
+      const on = item.tags.indexOf(tg) >= 0;
+      const b = chip("", tg, on, () => toggleTag(item.id, tg));
+      b.classList.add("tag-" + tagColor(tg));
+      b.insertBefore(el("span", "tag-dot"), b.firstChild);
+      chipWrap.appendChild(b);
     }
-    wrap.appendChild(menuSep());
+    wrap.appendChild(chipWrap);
+
     const customRow = el("div", "mi-tag-add-row");
     const inp = el("input", "mi-text");
     inp.type = "text";
@@ -2064,13 +2090,6 @@ function menuPanel(item, c) {
     customRow.appendChild(inp);
     customRow.appendChild(addBtn);
     wrap.appendChild(customRow);
-    if (item.tags.length) {
-      wrap.appendChild(menuItem(G.cancel, t.clearTags, () => {
-        item.tags = [];
-        save();
-        render();
-      }));
-    }
   } else if (menuField === "note") {
     wrap.appendChild(menuHeader(t.noteContent));
     const nwrap = el("div", "mi-note-wrap");
