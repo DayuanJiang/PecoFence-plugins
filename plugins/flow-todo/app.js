@@ -2813,26 +2813,20 @@ function renderSettingsPanel(container, c) {
   const p = state.prefs;
   const wrap = el("div", "inline-panel panel-full-card settings-panel");
 
-  const head = el("div", "panel-sticky-head");
-  const titleBox = el("div", "panel-title-group");
+  // Single merged compact header: title icon + segmented tabs + close button (saves a full row of height).
+  const head = el("div", "panel-sticky-head set-top-bar");
+  const titleBox = el("div", "panel-title-group set-title-mini");
   titleBox.appendChild(icEl(G.settings, "panel-title-ico"));
-  titleBox.appendChild(el("span", "panel-title-txt", t.settingsTitle));
+  titleBox.appendChild(el("span", "panel-title-txt", t.settings));
   head.appendChild(titleBox);
-  const closeBtn = el("button", "panel-close-btn", "×");
-  closeBtn.type = "button";
-  closeBtn.title = t.historyBack;
-  closeBtn.addEventListener("click", () => { settingsOpen = false; animateListSwap = true; render(); });
-  head.appendChild(closeBtn);
-  wrap.appendChild(head);
 
-  // Segmented tab bar
   const tabs = [
     ["display", t.settingsTabDisplay],
     ["tasks", t.settingsTabTasks],
     ["remind", t.settingsTabRemind],
     ["data", t.settingsTabData]
   ];
-  const tabBar = el("div", "set-tabs");
+  const tabBar = el("div", "set-tabs-inline");
   for (const [id, label] of tabs) {
     const tb = el("button", "set-tab" + (settingsTab === id ? " on" : ""), label);
     tb.type = "button";
@@ -2843,9 +2837,16 @@ function renderSettingsPanel(container, c) {
     });
     tabBar.appendChild(tb);
   }
-  wrap.appendChild(tabBar);
+  head.appendChild(tabBar);
 
-  const body = el("div", "panel-scroll set-body");
+  const closeBtn = el("button", "panel-close-btn", "×");
+  closeBtn.type = "button";
+  closeBtn.title = t.historyBack;
+  closeBtn.addEventListener("click", () => { settingsOpen = false; animateListSwap = true; render(); });
+  head.appendChild(closeBtn);
+  wrap.appendChild(head);
+
+  const body = el("div", "panel-scroll set-body" + (settingsTab === "data" ? " set-body-data" : " set-body-grid"));
 
   const addToggleRow = (label, checked, onChange) => {
     const row = el("label", "set-row set-row-toggle");
@@ -3052,6 +3053,8 @@ function render(opts) {
     addBtn.title = t.addTaskTip;
     addBtn.hidden = !(add && add.value.trim());
   }
+  const entryEl = $("entry");
+  if (entryEl) entryEl.hidden = !!(settingsOpen || historyOpen);
 
   const prog = $("progress");
   if (prog) {
