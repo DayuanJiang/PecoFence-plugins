@@ -2622,48 +2622,68 @@ function renderPopover() {
   let placedAbove = false;
   if (menuAnchor) {
     const a = menuAnchor;
-    const isPoint = a.left === a.right && a.top === a.bottom;
     const gap = 10;
     const margin = 8;
     const pw = pop.offsetWidth;
-    const anchorCenterX = (a.left + a.right) / 2;
-
-    // Offset horizontally away from click point on right-click; keep aligned with margin on button click.
-    let left = isPoint
-      ? (a.left + gap)
-      : (anchorCenterX < window.innerWidth / 2 ? a.left : (a.right - pw));
-    if (left + pw > window.innerWidth - margin) {
-      left = isPoint ? (a.left - pw - gap) : (window.innerWidth - pw - margin);
-    }
-    if (left < margin) left = margin;
-
-    // Pick whichever vertical side (below vs above) has more space and cap maxHeight to that space
-    // so the popover ALWAYS stays clear of the clicked row/button instead of overlapping it.
-    const spaceBelow = Math.max(0, window.innerHeight - (a.bottom + (isPoint ? 6 : gap)) - margin);
-    const spaceAbove = Math.max(0, (a.top - (isPoint ? 6 : gap)) - margin);
     const naturalH = pop.offsetHeight;
-    let maxH = spaceBelow;
-    let top = a.bottom + (isPoint ? 6 : gap);
+    const anchorCenterX = (a.left + a.right) / 2;
+    const anchorCenterY = (a.top + a.bottom) / 2;
 
-    if (spaceBelow >= naturalH || (spaceBelow >= spaceAbove && spaceBelow >= 120)) {
-      maxH = Math.max(100, spaceBelow);
-      pop.style.maxHeight = maxH + "px";
-      top = a.bottom + (isPoint ? 6 : gap);
-      placedAbove = false;
-    } else if (spaceAbove >= 100) {
-      maxH = Math.max(100, spaceAbove);
-      pop.style.maxHeight = maxH + "px";
+    const spaceRight = Math.max(0, window.innerWidth - (a.right + gap) - margin);
+    const spaceLeft = Math.max(0, (a.left - gap) - margin);
+    const spaceBelow = Math.max(0, window.innerHeight - (a.bottom + gap) - margin);
+    const spaceAbove = Math.max(0, (a.top - gap) - margin);
+    const bestX = Math.max(spaceRight, spaceLeft);
+    const bestY = Math.max(spaceBelow, spaceAbove);
+
+    let left = margin;
+    let top = margin;
+    let maxH = window.innerHeight - margin * 2;
+    let ox = 0;
+    let oy = 0;
+
+    // Prefer whichever axis actually has more room: in wide/short fences, open to the right or left
+    // so the menu gets the full fence height and stays completely clear of the clicked row.
+    const preferHorizontal = bestX >= pw && (bestY < naturalH || bestX > bestY * 1.1);
+    if (preferHorizontal) {
+      const putRight = spaceRight >= pw && (spaceRight >= spaceLeft || spaceLeft < pw);
+      left = putRight ? (a.right + gap) : (a.left - pw - gap);
+      maxH = Math.max(100, window.innerHeight - margin * 2);
       const actualH = Math.min(naturalH, maxH);
-      top = Math.max(margin, a.top - actualH - (isPoint ? 6 : gap));
-      placedAbove = true;
+      top = Math.max(margin, Math.min(window.innerHeight - actualH - margin, Math.round(anchorCenterY - actualH / 2)));
+      ox = putRight ? 0 : pw;
+      oy = Math.max(8, Math.min(actualH - 8, Math.round(anchorCenterY - top)));
+      placedAbove = false;
+    } else if (bestY >= 100) {
+      left = anchorCenterX < window.innerWidth / 2 ? a.left : (a.right - pw);
+      if (left + pw > window.innerWidth - margin) left = window.innerWidth - pw - margin;
+      if (left < margin) left = margin;
+
+      const putBelow = spaceBelow >= naturalH || spaceBelow >= spaceAbove;
+      if (putBelow) {
+        maxH = Math.max(100, spaceBelow);
+        top = a.bottom + gap;
+        placedAbove = false;
+        oy = 0;
+      } else {
+        maxH = Math.max(100, spaceAbove);
+        const actualH = Math.min(naturalH, maxH);
+        top = Math.max(margin, a.top - actualH - gap);
+        placedAbove = true;
+        oy = actualH;
+      }
+      ox = Math.max(8, Math.min(pw - 8, Math.round(anchorCenterX - left)));
     } else {
-      // Extreme tiny window: keep popover strictly to the left/right of the cursor if possible.
-      pop.style.maxHeight = Math.max(96, window.innerHeight - margin * 2) + "px";
+      // Extreme tiny window: put beside cursor on whichever side has more width.
+      const putRight = spaceRight >= spaceLeft;
+      left = putRight ? Math.min(window.innerWidth - pw - margin, a.right + gap) : Math.max(margin, a.left - pw - gap);
+      maxH = Math.max(96, window.innerHeight - margin * 2);
       top = margin;
+      ox = putRight ? 0 : pw;
+      oy = Math.round(maxH / 2);
     }
 
-    const ox = Math.max(8, Math.min(pw - 8, Math.round(anchorCenterX - left)));
-    const oy = placedAbove ? Math.min(naturalH, maxH) : 0;
+    pop.style.maxHeight = maxH + "px";
     pop.style.setProperty("--pop-ox", ox + "px");
     pop.style.setProperty("--pop-oy", oy + "px");
     pop.style.left = Math.round(left) + "px";
