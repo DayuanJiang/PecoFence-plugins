@@ -1617,7 +1617,8 @@ function taskNode(item, isChild, c, animParentId) {
     confirmDelId = 0;
     menuAnchorEl = null;
     menuAnchor = { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY };
-    render();
+    syncOpenRowClass();
+    renderPopover();
   });
 
   box.addEventListener("click", e => {
@@ -1656,6 +1657,19 @@ function toggleStar(item, starBtn) {
   }
 }
 
+function syncOpenRowClass() {
+  const listEl = $("list");
+  if (!listEl) return;
+  const openRows = listEl.querySelectorAll(".task.open");
+  for (const r of openRows) {
+    if (Number(r.dataset.id) !== expandedId) r.classList.remove("open");
+  }
+  if (expandedId) {
+    const target = listEl.querySelector('.task[data-id="' + expandedId + '"]');
+    if (target) target.classList.add("open");
+  }
+}
+
 function toggleMenu(id, field, anchor, fromMore) {
   if (expandedId === id && menuField === field) { closeMenu(); return; }
   if (menuCloseTimer) { clearTimeout(menuCloseTimer); menuCloseTimer = null; }
@@ -1672,7 +1686,10 @@ function toggleMenu(id, field, anchor, fromMore) {
     menuAnchorEl = null;
     menuAnchor = null;
   }
-  render();
+  // Update .open highlight in place and render only the popover — never rebuild #list
+  // (avoids tearing down backdrop-filter layers and eliminates row flicker on click).
+  syncOpenRowClass();
+  renderPopover();
 }
 
 function menuItem(icon, label, onClick, opts) {
