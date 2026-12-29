@@ -11,7 +11,16 @@
   // 地名解析规则的版本：1=取第一个结果（「阜阳」会错到江苏），2=中文补「市」并按人口择优。
   // 旧缓存里的坐标没有 rev 或 rev 不是这个值，升级后要重新解析一次。
   const GEOCODE_REV = 2;
-  const CURRENT = ["temperature_2m", "relative_humidity_2m", "apparent_temperature", "is_day", "weather_code"];
+  const CURRENT = [
+    "temperature_2m", "relative_humidity_2m", "apparent_temperature",
+    "is_day", "weather_code", "wind_speed_10m", "wind_direction_10m",
+    "pressure_msl", "precipitation",
+  ];
+  const HOURLY = ["temperature_2m", "precipitation_probability", "weather_code", "is_day"];
+  const DAILY = [
+    "weather_code", "temperature_2m_max", "temperature_2m_min",
+    "precipitation_probability_max", "sunrise", "sunset", "uv_index_max",
+  ];
 
   async function getJson(url) {
     const pf = root.pf;
@@ -84,33 +93,104 @@
 
   async function fetchWeather(place, wantAir) {
     const base = `latitude=${place.latitude}&longitude=${place.longitude}&timezone=auto`;
-    const url = `${FORECAST}?${base}&current=${CURRENT.join(",")}&daily=temperature_2m_max,temperature_2m_min&forecast_days=1`;
+    const url = `${FORECAST}?${base}&current=${CURRENT.join(",")}` +
+      `&hourly=${HOURLY.join(",")}&daily=${DAILY.join(",")}&forecast_days=7`;
     const j = await getJson(url);
     const c = (j && j.current) || {};
     const daily = (j && j.daily) || {};
+    const hourly = (j && j.hourly) || {};
+    const dTimes = Array.isArray(daily.time) ? daily.time : [];
+    const forecastDays = [];
+    for (let i = 0; i < Math.min(7, dTimes.length); i++) {
+      forecastDays.push({
+        date: dTimes[i],
+        code: num(daily.weather_code && daily.weather_code[i]),
+        high: num(daily.temperature_2m_max && daily.temperature_2m_max[i]),
+        low: num(daily.temperature_2m_min && daily.temperature_2m_min[i]),
+        pop: num(daily.precipitation_probability_max && daily.precipitation_probability_max[i]),
+        sunrise: daily.sunrise && daily.sunrise[i] ? String(daily.sunrise[i]) : "",
+        sunset: daily.sunset && daily.sunset[i] ? String(daily.sunset[i]) : "",
+        uv: num(daily.uv_index_max && daily.uv_index_max[i]),
+      });
+    }
+    const hTimes = Array.isArray(hourly.time) ? hourly.time : [];
+    const curTime = typeof c.time === "string" ? c.time.slice(0, 13) : "";
+    let hStart = 0;
+    if (curTime) {
+      const idx = hTimes.findIndex((t) => String(t).slice(0, 13) >= curTime);
+      if (idx >= 0) hStart = idx;
+    }
+    const forecastHours = [];
+    for (let i = hStart; i < Math.min(hTimes.length, hStart + 24); i++) {
+      forecastHours.push({
+        time: String(hTimes[i] || ""),
+        temp: num(hourly.temperature_2m && hourly.temperature_2m[i]),
+        pop: num(hourly.precipitation_probability && hourly.precipitation_probability[i]),
+        code: num(hourly.weather_code && hourly.weather_code[i]),
+        isDay: hourly.is_day && hourly.is_day[i] !== undefined ? hourly.is_day[i] === 1 : true,
+      });
+    }
     const out = {
       temperature: num(c.temperature_2m),
       humidity: num(c.relative_humidity_2m),
       feels: num(c.apparent_temperature),
       isDay: c.is_day === undefined ? true : c.is_day === 1,
       code: num(c.weather_code),
+      windSpeed: num(c.wind_speed_10m),
+      windDir: num(c.wind_direction_10m),
+      pressure: num(c.pressure_msl),
+      precip: num(c.precipitation),
       high: num(daily.temperature_2m_max && daily.temperature_2m_max[0]),
       low: num(daily.temperature_2m_min && daily.temperature_2m_min[0]),
+      sunrise: forecastDays[0] ? forecastDays[0].sunrise : "",
+      sunset: forecastDays[0] ? forecastDays[0].sunset : "",
+      uvMax: forecastDays[0] ? forecastDays[0].uv : null,
+      daily: forecastDays,
+      hourly: forecastHours,
       aqi: null,
       pm25: null,
+      pm10: null,
       at: Date.now(),
     };
     if (wantAir) {
       try {
-        const a = await getJson(`${AIR}?${base}&current=us_aqi,pm2_5`);
+        const a = await getJson(`${AIR}?${base}&current=us_aqi,pm2_5,pm10`);
         const cur = (a && a.current) || {};
         out.aqi = num(cur.us_aqi);
         out.pm25 = num(cur.pm2_5);
+        out.pm10 = num(cur.pm10);
       } catch (e) {
         // 空气质量拿不到不影响其它项。
       }
     }
     return out;
+  }
+
+  function windDirLabel(deg, en) {
+    if (deg === null || !isFinite(deg)) return "";
+    const zh = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
+    const enL = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+    return en ? enL[idx] : zh[idx] + "风";
+  }
+
+  function windScaleZh(kmh) {
+    if (kmh === null || !isFinite(kmh)) return "";
+    const caps = [1, 5, 11, 19, 28, 38, 49, 61, 74, 88, 102, 117];
+    let lvl = 12;
+    for (let i = 0; i < caps.length; i++) {
+      if (kmh <= caps[i]) { lvl = i; break; }
+    }
+    return lvl + "级";
+  }
+
+  function uvLabel(uv, en) {
+    if (uv === null || !isFinite(uv)) return "";
+    if (uv < 3) return en ? "Low" : "低";
+    if (uv < 6) return en ? "Moderate" : "中等";
+    if (uv < 8) return en ? "High" : "高";
+    if (uv < 11) return en ? "Very high" : "很强";
+    return en ? "Extreme" : "极强";
   }
 
   const num = (v) => (typeof v === "number" && isFinite(v) ? v : null);
@@ -204,10 +284,14 @@
   function create(opts) {
     const state = { place: null, data: null, stale: false, loading: false, error: null, city: "" };
     let inflight = null;
+    let inflightKey = "";
+    let reqSeq = 0;
+    let citySeq = 0;
     let lastAt = 0;
     let timer = null;
 
     const emit = () => opts.onUpdate(Object.assign({}, state));
+    const placeKey = (p) => (p ? (p.latitude + "," + p.longitude + "|" + state.city) : "");
 
     function applyCache(expectedCity) {
       const cache = opts.readCache();
@@ -220,40 +304,56 @@
 
     async function run(manual) {
       if (!state.place) return;
-      if (inflight) return inflight;
+      const key = placeKey(state.place);
+      if (inflight && inflightKey === key) return inflight;
       if (!manual && Date.now() - lastAt < MIN_GAP_MS) return;
+      const mySeq = ++reqSeq;
+      const myPlace = state.place;
+      const myCity = state.city;
       state.loading = true;
       state.error = null;
       emit();
-      inflight = (async () => {
+      inflightKey = key;
+      const p = (async () => {
         try {
-          const data = await fetchWeather(state.place, opts.wantAir ? opts.wantAir() : true);
+          const data = await fetchWeather(myPlace, opts.wantAir ? opts.wantAir() : true);
+          if (mySeq !== reqSeq) return;
           lastAt = Date.now();
           state.data = data;
           state.stale = false;
           state.error = null;
-          opts.writeCache({ city: state.city, place: state.place, data });
+          opts.writeCache({ city: myCity, place: myPlace, data });
         } catch (e) {
+          if (mySeq !== reqSeq) return;
           state.error = (e && e.message) || "天气获取失败";
-          applyCache(state.city);
+          applyCache(myCity);
         } finally {
-          state.loading = false;
-          inflight = null;
-          emit();
+          if (mySeq === reqSeq) {
+            state.loading = false;
+            inflight = null;
+            inflightKey = "";
+            emit();
+          }
         }
       })();
-      return inflight;
+      inflight = p;
+      return p;
     }
 
     return {
       state,
       /** 换城市：解析坐标后刷新。places 是 { 城市名: 坐标 } 的缓存。 */
       async setCity(city, places) {
+        const myCitySeq = ++citySeq;
         const name = String(city || "").trim();
         state.city = name;
         if (!name) {
+          reqSeq++;
+          inflight = null;
+          inflightKey = "";
           state.place = null;
           state.data = null;
+          state.loading = false;
           state.error = null;
           emit();
           return null;
@@ -268,9 +368,11 @@
           emit();
           try {
             const place = await geocode(name);
+            if (myCitySeq !== citySeq) return null;
             state.place = place;
             if (places) places[name] = place;
           } catch (e) {
+            if (myCitySeq !== citySeq) return null;
             state.loading = false;
             state.error = (e && e.message) || "城市解析失败";
             emit();
@@ -279,7 +381,7 @@
         }
         lastAt = 0;
         await run(true);
-        return state.place;
+        return myCitySeq === citySeq ? state.place : null;
       },
       refresh: (manual) => run(manual !== false),
       start() {
@@ -299,7 +401,10 @@
     };
   }
 
-  const api = { create, geocode, fetchWeather, describe, kindOf, iconSvg, aqiLabel, REFRESH_MS };
+  const api = {
+    create, geocode, fetchWeather, describe, kindOf, iconSvg,
+    aqiLabel, windDirLabel, windScaleZh, uvLabel, REFRESH_MS,
+  };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PecoWeather = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -7,11 +7,28 @@
   const LS_KEY = "peco-clock.config";
   const LS_CACHE = "peco-clock.weather";
 
+  // 按栅栏独立保存配置（官方规范：<fenceId>-config.json，删栅栏后宿主自动清理）。
+  // 首次启动若不存在栅栏专属文件，会自动回退读取旧的共享 peco-clock-config.json 实现无损迁移。
+  function safeFenceId() {
+    const id = root.pf && root.pf.fence && typeof root.pf.fence.id === "string"
+      ? root.pf.fence.id.trim()
+      : "";
+    return id.replace(/[^A-Za-z0-9._-]/g, "").slice(0, 48);
+  }
+  function configFile() {
+    const id = safeFenceId();
+    return id ? id + "-config.json" : FILE;
+  }
+  function configLsKey() {
+    const id = safeFenceId();
+    return id ? LS_KEY + "." + id : LS_KEY;
+  }
+
   // 这里的每一项都对应 plugin.json 里的一个宿主设置项（宿主「插件设置」页面是唯一的编辑入口）；
   // places / host 是插件自己的缓存。
   const DEFAULTS = {
     style: "flip", // dot/serif/sketch/flip/segment/neon/terminal/ring/bar/gradient/outline/calendar/morph/extrude/glass/fire/ice/rainbow/longshadow/hologram
-    motion: "glyphmorph", // auto 跟随样式 | fade | pop | roll | slide | blur | glitch | wave | elastic | dissolve | tumble | ripple | swing | flip3d | bounce | squash | spiral | sheen | magnet | focus | glyphmorph（笔画形变）
+    motion: "auto", // auto 跟随样式 | fade | pop | roll | slide | blur | glitch | wave | elastic | dissolve | tumble | ripple | swing | flip3d | bounce | squash | spiral | sheen | magnet | focus | glyphmorph（笔画形变）
     // 信息排版综合规格：语言=自动/中文/英文; 行数=1~3; 日期/天气总开关; 整体布局=1~4; 信息顺序=1~2; 徽章=0/1
     infoLayout: "语言=自动; 行数=2; 日期=1; 天气=1; 布局=1; 顺序=1; 徽章=0",
     timeSize: 100, // 时间大小：铺满可用空间后的百分比 20~100。旧版 small/medium/large 迁移为 62/80/100。
@@ -30,6 +47,7 @@
     hoverPlate: 100, // 悬停时材质不透明度（0~100）
     hoverWallpaper: 100, // 悬停时壁纸不透明度（0~100）
     hoverOverall: 100, // 悬停时整体背景不透明度（0~100）
+    uiTheme: "auto", // 内置设置/日历/天气页外观：auto 自动跟随壁纸明暗 | light 白天 | dark 黑夜
     wx: { city: "阜阳" },
     look: {
       background: "host", // host 跟随宿主 | glass 磨砂毛玻璃 | liquid 液态玻璃 | blend 壁纸融合 | obsidian 曜石陶瓷 | aurora 极光玻璃 | porcelain 陶瓷釉面 | metal 拉丝金属 | fabric 织物纹理 | neon 霓虹玻璃 | none 纯文字
@@ -333,10 +351,8 @@
     }
   };
 
-  async function load() {
-    const fromHost = parse(await dataRead(FILE));
-    const fromLocal = parse(lsGet(LS_KEY));
-    const saved = fromHost || fromLocal || {};
+  function normalizeConfig(saved) {
+    saved = saved && typeof saved === "object" ? saved : {};
     const migrated = migrate(saved);
     const cfg = merge(DEFAULTS, saved);
     // displaySpec 是显示内容的唯一来源：旧字段已在 migrate 里折算，空值回到默认。
@@ -449,6 +465,7 @@
     cfg.noWallpaper = cfg.noWallpaper === true;
     // 「悬浮时壁纸不透明」开关：只影响鼠标悬浮时的显示，不动已保存的透明度设置。
     cfg.hoverOpaque = cfg.hoverOpaque === true;
+    if (!["auto", "light", "dark"].includes(cfg.uiTheme)) cfg.uiTheme = "auto";
     // 旧的秒级短档（10/30/60）迁移到新的最小档 5 分钟；非法值回到不自动切换。
     const interval = String(cfg.look.wallpaperInterval == null ? "" : cfg.look.wallpaperInterval);
     cfg.look.wallpaperInterval = ["off", "300", "900", "1800", "3600", "10800", "21600", "43200", "86400"].includes(interval)
@@ -467,6 +484,33 @@
     return cfg;
   }
 
+  async function load() {
+    const fKey = configFile();
+    const lKey = configLsKey();
+    const fromFenceHost = parse(await dataRead(fKey));
+    const fromFenceLocal = parse(lsGet(lKey));
+    let saved = fromFenceHost || fromFenceLocal;
+    if (!saved && fKey !== FILE) {
+      saved = parse(await dataRead(FILE)) || parse(lsGet(LS_KEY));
+    }
+    return normalizeConfig(saved || {});
+  }
+
+  function cloneDefaults(keepWallpaperFrom) {
+    const base = JSON.parse(JSON.stringify(DEFAULTS));
+    if (keepWallpaperFrom) {
+      base.wallpaper = keepWallpaperFrom.wallpaper || "";
+      base.wallpaperKind = keepWallpaperFrom.wallpaperKind || "file";
+      base.wallpaperPicked = !!keepWallpaperFrom.wallpaperPicked;
+      base.wallpaperSource = Number.isFinite(keepWallpaperFrom.wallpaperSource) ? keepWallpaperFrom.wallpaperSource : -1;
+      base.autoRotatePaused = keepWallpaperFrom.autoRotatePaused === true;
+      base.noWallpaper = keepWallpaperFrom.noWallpaper === true;
+      base.hoverOpaque = keepWallpaperFrom.hoverOpaque === true;
+      base.places = Object.assign({}, keepWallpaperFrom.places || {});
+    }
+    return normalizeConfig(base);
+  }
+
   let timer = null;
   let pending = null;
   function flush() {
@@ -475,8 +519,8 @@
     timer = null;
     if (!cfg) return;
     const text = JSON.stringify(cfg);
-    lsSet(LS_KEY, text);
-    dataWrite(FILE, text);
+    lsSet(configLsKey(), text);
+    dataWrite(configFile(), text);
   }
   /** 改动后调用：400 毫秒内的多次改动合成一次写入。 */
   function save(cfg) {
@@ -498,7 +542,11 @@
     dataWrite(CACHE_FILE, text);
   }
 
-  const api = { DEFAULTS, load, save, flushNow, readCache, writeCache, merge, parseWallpaperFx, parseAlphaSpec, parseLayoutSpec, parseInfoLayout, WP_FX_EASES };
+  const api = {
+    DEFAULTS, load, save, flushNow, readCache, writeCache, merge,
+    normalizeConfig, cloneDefaults, configFile,
+    parseWallpaperFx, parseAlphaSpec, parseLayoutSpec, parseInfoLayout, WP_FX_EASES,
+  };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.PecoStore = api;
 })(typeof window !== "undefined" ? window : globalThis);
