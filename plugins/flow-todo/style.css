@@ -56,7 +56,7 @@ body[data-pop="dark"] {
   --pop-hot: #ffffff1f; --pop-line: #ffffff24;
   --ctl-bg: #ffffff14; --ctl-hover: #ffffff22; --ctl-press: #ffffff0f;
   --ctl-stroke: #ffffff1f; --ctl-stroke-b: #ffffff0d; --ctl-card: #ffffff10;
-  --pop-accent: #60cdff; --pop-accent-hover: #60cdffe6; --pop-on-accent: #000000;
+  --pop-accent: #3b82f6; --pop-accent-hover: #2563eb; --pop-on-accent: #ffffff;
   --pop-error: #ff99a4; --pop-error-bg: #ff99a41f;
   --pop-star: #ffd166;                  /* host caution star hue on dark glass */
   --pop-shadow: 0 1px 1px #00000026, 0 8px 20px #00000030, 0 22px 48px #00000029;
@@ -80,7 +80,7 @@ body[data-pop="light"] {
   --pop-hot: #20365518; --pop-line: #2036552b;
   --ctl-bg: #ffffff8c; --ctl-hover: #ffffffc4; --ctl-press: #ffffff5c;
   --ctl-stroke: #2036552b; --ctl-stroke-b: #20365545; --ctl-card: #ffffffd9;
-  --pop-accent: #005fb8; --pop-accent-hover: #005fb8e6; --pop-on-accent: #ffffff;
+  --pop-accent: #2563eb; --pop-accent-hover: #1d4ed8; --pop-on-accent: #ffffff;
   --pop-error: #c42b1c; --pop-error-bg: #c42b1c1a;
   --pop-star: #b26a00;                  /* host caution (#9d5d00) star on light glass */
   --pop-shadow: 0 1px 1px #0000001f, 0 8px 20px #00000024, 0 20px 44px #0000001c;
@@ -113,12 +113,15 @@ body[data-pop="dark"] {
   --fg-mute: #9aa5b8;
   --line: rgb(255 255 255 / 0.18);
   --line-soft: rgb(255 255 255 / 0.11);
-  --accent: #7aa2f7;
-  --green: #73daca;
-  --card-bg: rgb(42 48 62 / 0.88);
-  --card-bg-hover: rgb(54 62 78 / 0.94);
-  --card-border: rgb(255 255 255 / 0.18);
-  --card-border-hover: rgb(255 255 255 / 0.30);
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-ink: #ffffff;
+  --accent-wash: rgb(59 130 246 / 0.16);
+  --green: #34d399;
+  --card-bg: rgb(33 41 53 / 0.90);
+  --card-bg-hover: rgb(44 53 68 / 0.94);
+  --card-border: rgb(255 255 255 / 0.12);
+  --card-border-hover: rgb(255 255 255 / 0.22);
   text-shadow: none;
 }
 body[data-pop="light"] {
@@ -128,12 +131,15 @@ body[data-pop="light"] {
   --fg-mute: #475569;
   --line: rgb(15 23 42 / 0.20);
   --line-soft: rgb(15 23 42 / 0.12);
-  --accent: #2563a8;
-  --green: #237a57;
-  --card-bg: rgb(255 255 255 / 0.96);
-  --card-border: rgb(15 23 42 / 0.18);
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-wash: rgb(37 99 235 / 0.10);
+  --green: #15803d;
+  --card-bg: rgb(248 250 252 / 0.94);
+  --card-border: rgb(15 23 42 / 0.12);
   --card-bg-hover: #ffffff;
-  --card-border-hover: rgb(15 23 42 / 0.28);
+  --card-border-hover: rgb(15 23 42 / 0.22);
   text-shadow: none;
 }
 
@@ -279,7 +285,7 @@ body[data-density="compact"] .inline-subadd { font-size: 13px; }
   transition: background-color .14s ease, color .14s ease, border-color .14s ease;
 }
 .filter-mgr-btn:hover { background: var(--hover); color: var(--fg); border-color: var(--card-border-hover); }
-.filter-mgr-btn.on { background: #2563a8; color: #ffffff; border-style: solid; border-color: #2563a8; }
+.filter-mgr-btn.on { background: var(--accent); color: #ffffff; border-style: solid; border-color: var(--accent); }
 .filter-clear {
   position: absolute;
   right: 6px;
@@ -445,7 +451,7 @@ body[data-pop="light"] .qb:hover::before { background: rgb(15 23 42 / 0.08); }
 }
 .qb.on::before,
 .qb-seg .qb.on::before {
-  background: #2563a8;
+  background: var(--accent);
 }
 .qb.on .ic { opacity: 1; }
 body[data-pop="light"] .qb.on,
@@ -455,7 +461,7 @@ body[data-pop="light"] .qb-seg .qb.on {
 }
 body[data-pop="light"] .qb.on::before,
 body[data-pop="light"] .qb-seg .qb.on::before {
-  background: #2563a8;
+  background: var(--accent);
 }
 .qb.danger:hover { color: #ffffff; background: transparent; }
 .qb.danger:hover::before { background: #a83c3e; }
@@ -1164,7 +1170,7 @@ body[data-pop="light"] .set-tabs-inline {
 .set-tab:hover { background: var(--hover); color: var(--fg); }
 .set-tab.on,
 .set-tab.on:hover {
-  background: #2563a8;
+  background: var(--accent);
   color: #ffffff;
 }
 .set-body {
@@ -1267,8 +1273,8 @@ body[data-pop="light"] .set-toggle {
 }
 .set-toggle.on,
 body[data-pop="light"] .set-toggle.on {
-  background: #2563a8;
-  border-color: #2563a8;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .set-toggle-thumb {
   position: absolute;
@@ -1325,8 +1331,8 @@ body[data-pop="light"] .set-pill:hover {
 .set-pill.on:hover,
 body[data-pop="light"] .set-pill.on,
 body[data-pop="light"] .set-pill.on:hover {
-  background: #2563a8;
-  border-color: #2563a8;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 .set-card {
@@ -1352,7 +1358,7 @@ body[data-pop="light"] .set-card {
 .set-meter-fill {
   height: 100%;
   border-radius: 999px;
-  background: #2563a8;
+  background: var(--accent);
   transition: width .3s ease;
 }
 .set-meter-fill.warn { background: #dc2626; }
@@ -1585,7 +1591,7 @@ body[data-pop="light"] .t-fold:hover { background: rgb(20 32 51 / 0.14); color: 
 .t-tag:active {
   transform: scale(0.95);
 }
-.t-tag.on { color: #ffffff; background: #2563a8; border-color: #2563a8; text-shadow: none; }
+.t-tag.on { color: #ffffff; background: var(--accent); border-color: var(--accent); text-shadow: none; }
 /* Cohesive deep jewel tag pills matching the unified palette. */
 .t-tag.tag-red    { --tag-dot: #f87171; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #a83c3e; text-shadow: none; }
 .t-tag.tag-orange { --tag-dot: #fb923c; color: #f8fafc; border-color: rgb(255 255 255 / 0.14); background: #b4651a; text-shadow: none; }
@@ -1682,7 +1688,7 @@ body[data-pop="light"] .tag-dot.tag-none { border-color: rgb(15 23 42 / 0.28); }
 .task[data-bg] .t-tag.tag-green.on, .task[data-bg] .t-tag.tag-blue.on, .task[data-bg] .t-tag.tag-purple.on,
 .task-group[data-bg] .t-tag.tag-red.on, .task-group[data-bg] .t-tag.tag-orange.on, .task-group[data-bg] .t-tag.tag-yellow.on,
 .task-group[data-bg] .t-tag.tag-green.on, .task-group[data-bg] .t-tag.tag-blue.on, .task-group[data-bg] .t-tag.tag-purple.on {
-  color: #ffffff; background: #2563a8; border-color: #ffffff;
+  color: #ffffff; background: var(--accent); border-color: #ffffff;
 }
 .t-tag.t-tag-more {
   color: var(--fg);
@@ -1900,7 +1906,7 @@ body[data-pop="light"] .task:not([data-bg]) .bdg.progress-badge { color: #15803d
   padding: 10px 3px;
   color: var(--pop-text);
   border: 1px solid var(--pop-border);
-  border-radius: 14px;
+  border-radius: 10px;
   background: transparent;
   box-shadow: var(--pop-shadow);
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.30);
@@ -2053,15 +2059,15 @@ body[data-pop="light"] .mi-chip.prio-chip-low:not(.on)  { color: #1d4ed8; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mi-chip {                /* ui/settings.html .chip: pill r=16, 28 px tall, 13 px text, 16 px glyph */
-  font: inherit; font-size: 13px; line-height: 16px; color: var(--pop-text);
-  height: 28px; display: inline-flex; align-items: center; gap: 8px;
+.mi-chip {
+  font: inherit; font-size: 12px; line-height: 16px; color: var(--pop-text);
+  height: 26px; display: inline-flex; align-items: center; gap: 6px;
   background: var(--ctl-bg); border: 1px solid var(--ctl-stroke); border-bottom-color: var(--ctl-stroke-b);
-  border-radius: 16px; padding: 0 12px 0 10px; cursor: pointer;
+  border-radius: 6px; padding: 0 10px 0 8px; cursor: pointer;
   transition: background-color 83ms linear, border-color 83ms linear, color 83ms linear;
 }
-.mi-chip .ic { font-size: 16px; line-height: 1; }
-.mi-chip:not(:has(.ic)) { padding-left: 12px; }
+.mi-chip .ic { font-size: 13px; line-height: 1; }
+.mi-chip:not(:has(.ic)) { padding-left: 10px; }
 .mi-chip:hover { background: var(--ctl-hover); }
 .mi-chip:active { background: var(--ctl-press); color: var(--pop-text2); }
 .mi-chip.on { background: var(--pop-accent); border-color: transparent; color: var(--pop-on-accent); }
@@ -2288,8 +2294,8 @@ body[data-pop="light"] .inline-panel .hist-bar {
 .hist-row .sw:hover { background: var(--card-bg-hover); border-color: var(--card-border-hover); }
 .hist-archive-inline .sw.on {
   color: #ffffff;
-  background: #2563a8;
-  border-color: #2563a8;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .hist-item {
   display: flex; align-items: center; gap: 8px;
@@ -2323,8 +2329,8 @@ body[data-pop="light"] .inline-panel .hist-bar {
   z-index: 900;
   pointer-events: none;
   box-sizing: border-box;
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
   border: 1px solid var(--pop-border);
   background: rgb(var(--pop-tint) / 0.94);
   -webkit-backdrop-filter: blur(12px) saturate(1.2);
@@ -2461,101 +2467,23 @@ body[data-pop="light"] .inline-panel .hist-bar {
   to { opacity: 1; }
 }
 
-/* --------------------------------------------------------------------------
-   Subtle visual accents (zero layout shift, GPU compositor-friendly).
-   All breathing pulses render a fixed glow on ::after and animate opacity only,
-   avoiding continuous box-shadow rasterization / repaints and frame-0 snapping.
-   All animations are suppressed on completed tasks and under reduced motion.
-   -------------------------------------------------------------------------- */
-@keyframes glowFade {
-  0%, 100% { opacity: 0; }
-  50%      { opacity: 1; }
-}
-@keyframes ringFade {
-  0%   { opacity: 0; transform: scale(1); }
-  45%  { opacity: 1; transform: scale(1.16); }
-  100% { opacity: 0; transform: scale(1.36); }
-}
-
-/* 1. Urgent tag pill / compact dot strong breathing glow (opacity-only) */
-.task:not(.done) .t-tag.tag-red:not(:hover)::after,
-.task[data-bg]:not(.done) .t-tag.tag-red:not(:hover)::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 10px 2px rgb(248 113 113 / 0.72), inset 0 0 8px 0 rgb(248 113 113 / 0.30);
-  animation: glowFade 2.0s ease-in-out infinite;
-}
-/* Gentle matching hue breathing glow on other active tags on coloured cards */
-.task[data-bg]:not(.done) .t-tag.tag-orange:not(:hover)::after,
-.task[data-bg]:not(.done) .t-tag.tag-yellow:not(:hover)::after,
-.task[data-bg]:not(.done) .t-tag.tag-green:not(:hover)::after,
-.task[data-bg]:not(.done) .t-tag.tag-blue:not(:hover)::after,
-.task[data-bg]:not(.done) .t-tag.tag-purple:not(:hover)::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--tag-dot) 65%, transparent), inset 0 0 6px 0 color-mix(in srgb, var(--tag-dot) 28%, transparent);
-  animation: glowFade 2.8s ease-in-out infinite;
-}
-
-/* 2. High-priority checkbox strong pulse ring (opacity + transform only) */
-.task.prio-high:not(.done) .t-chk { position: relative; }
-.task.prio-high:not(.done) .t-chk:not(:hover)::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 1.5px solid rgb(255 107 107 / 0.78);
-  box-shadow: 0 0 8px rgb(255 107 107 / 0.55);
-  animation: ringFade 2.2s ease-out infinite;
-}
-
-/* 3. Starred task warm gold glow (lightweight text-shadow, no offscreen filter layer) */
-.task:not(.done) .t-star.on {
-  text-shadow: 0 0 8px rgb(255 209 102 / 0.85), 0 0 3px rgb(255 209 102 / 0.65);
-  transition: text-shadow .16s ease, opacity .14s linear, transform .12s ease;
-}
-.task:not(.done) .t-star.on:hover {
-  text-shadow: 0 0 11px rgb(255 209 102 / 1), 0 0 4px rgb(255 209 102 / 0.85);
-}
-
-/* 4. Overdue badge strong breathing outline (opacity-only) */
-.task:not(.done) .bdg.overdue,
-.task:not(.done) .bdg.st-overdue { position: relative; }
-.task:not(.done) .bdg.overdue::after,
-.task:not(.done) .bdg.st-overdue::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: 0 0 9px 2px rgb(255 105 97 / 0.70);
-  animation: glowFade 2.0s ease-in-out infinite;
-}
-
-/* 5. Task card hover specular edge highlight (no shift) */
+/* Unified calm aesthetic: no distracting neon breathing glows or heavy text-shadow halos. */
 .task:hover {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), 0 0 0 1px rgb(255 255 255 / 0.20), 0 4px 12px rgb(0 0 0 / 0.18);
+  border-color: var(--card-border-hover);
 }
 body[data-pop="light"] .task:hover {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.88), 0 3px 10px rgb(15 23 42 / 0.12), 0 0 0 1px rgb(15 23 42 / 0.10);
+  border-color: var(--card-border-hover);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.06);
 }
 .task[data-bg]:hover,
 body[data-pop="light"] .task[data-bg]:hover {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.34), 0 0 0 1px rgb(255 255 255 / 0.28), 0 4px 14px rgb(0 0 0 / 0.24);
+  border-color: rgb(255 255 255 / 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-/* Pause visual pulse/marquee animations when another maximised/full-screen window covers the fence. */
-body.is-occluded .task *::after,
+/* Pause marquee animations when another maximised/full-screen window covers the fence. */
 body.is-occluded .t-label.marquee {
   animation-play-state: paused !important;
 }
