@@ -1,5 +1,5 @@
-// Peco Flow Todo — state, storage, reminder engine, DOM rendering & events.
-// Runs in WebView2 at pecofence-plugin://flow-todo/. All state lives in pf.data (JSON)
+// Peco Flow Todo — state, storage, built-in settings GUI, reminder engine, DOM rendering & events.
+// Runs in WebView2 at pecofence-plugin://flow-todo/. All state & preferences live in pf.data (JSON)
 // with large images in the plugin data folder. No network.
 // Requires i18n.js and helpers.js loaded before this script.
 "use strict";
@@ -7,23 +7,34 @@
 let t = texts();
 
 // --- state ---
-function freshView() {
-  const c = cfg();
+function freshView(prefs) {
+  const c = cfg(prefs);
   return { mode: "all", dateMode: "all", doneMode: "all", sort: c.sortBy, group: c.groupBy, tagFilter: "", text: "" };
 }
 
-let state = { v: 5, nextId: 1, items: [], view: freshView(), overdueNoticeDay: "", autoArchiveDays: 0 };
+let state = {
+  v: 6,
+  nextId: 1,
+  items: [],
+  prefs: sanitizePrefs(null),
+  view: freshView(DEFAULT_PREFS),
+  overdueNoticeDay: "",
+  autoArchiveDays: 0
+};
+setPrefsProvider(() => state.prefs);
+
 let loaded = false;
 let expandedId = 0;
 let menuField = "";
 let menuFromMore = false;
 let editing = null;
 let confirmDelId = 0;
-let toolbarOpen = false;
 let filterOpen = false;
 let historyOpen = false;
 let tagMgrOpen = false;
 let tplOpen = false;
+let settingsOpen = false;
+let settingsTab = "display";
 let multiSel = new Set();
 let selectedId = 0;
 let inlineSubAddId = 0;
@@ -35,8 +46,6 @@ let lastPopField = "";
 let lastPopFromMore = false;
 let dragId = 0;
 let filterComposing = false;
-let lastCfgGroup = "";
-let lastCfgSort = "";
 let hoverTimer = null;
 let hoverTaskId = 0;
 let lastAddedId = 0;
@@ -46,6 +55,7 @@ let prevEmptyKey = "";
 let qbRefs = null;
 let panelClearTimer = null;
 let lastPanelKind = "";
+let lastSettingsTab = "";
 
 let saveQueue = Promise.resolve();
 let saveTimer = null;
@@ -71,6 +81,32 @@ function clearPendingDone(id) {
   if (pending.exit) clearTimeout(pending.exit);
   if (pending.done) clearTimeout(pending.done);
   pendingDoneTimers.delete(id);
+}
+
+function closeSidePanels() {
+  historyOpen = false;
+  tplOpen = false;
+  tagMgrOpen = false;
+  settingsOpen = false;
+}
+
+function setPref(key, value) {
+  const next = Object.assign({}, state.prefs, { [key]: value });
+  state.prefs = sanitizePrefs(next);
+  if (key === "sortBy") state.view.sort = state.prefs.sortBy;
+  if (key === "groupBy") state.view.group = state.prefs.groupBy;
+  save();
+  render();
+}
+
+function resetPrefs() {
+  state.prefs = sanitizePrefs(null);
+  state.view.sort = state.prefs.sortBy;
+  state.view.group = state.prefs.groupBy;
+  state.autoArchiveDays = 0;
+  save();
+  render();
+  toast(t.setResetDone);
 }
 
 function sanitizeItem(src, used, counters) {
@@ -192,8 +228,9 @@ function sanitizeTemplates(raw) {
   return out;
 }
 
-function sanitizeState(raw) {
-  const c = cfg();
+function sanitizeState(raw, legacyHostSettings) {
+  const prefs = sanitizePrefs(raw && raw.prefs, legacyHostSettings);
+  const c = cfg(prefs);
   const used = new Set();
   const counters = { nextId: Number.isInteger(raw && raw.nextId) && raw.nextId > 0 ? raw.nextId : 1 };
   const items = [];
@@ -218,9 +255,10 @@ function sanitizeState(raw) {
     ? rv.doneMode
     : (legacyMode === "done" ? "done" : (legacyMode === "open" ? "open" : "all"));
   return {
-    v: 5,
+    v: 6,
     nextId: counters.nextId,
     items,
+    prefs,
     templates: sanitizeTemplates(raw && raw.templates),
     overdueNoticeDay: typeof (raw && raw.overdueNoticeDay) === "string" ? raw.overdueNoticeDay : "",
     autoArchiveDays: Number.isInteger(raw && raw.autoArchiveDays) && raw.autoArchiveDays >= 0 ? raw.autoArchiveDays : 0,
@@ -264,21 +302,49 @@ function save() {
 }
 
 function load() {
-  const c = cfg();
-  lastCfgGroup = c.groupBy;
-  lastCfgSort = c.sortBy;
+  const legacySettings = (typeof pf !== "undefined" && pf.settings && Object.keys(pf.settings).length)
+    ? pf.settings
+    : null;
   return pf.data.read(DATA_FILE).then(raw => {
     let parsed = null;
     try { parsed = raw ? JSON.parse(raw) : null; } catch (e) { parsed = null; }
-    state = sanitizeState(parsed);
+    const migratedPrefs = !(parsed && parsed.prefs) && !!legacySettings;
+    state = sanitizeState(parsed, legacySettings);
     loaded = true;
     runAutoArchive(false);
+    checkReminders();
+    if (migratedPrefs) save();
     render();
   }).catch(() => {
-    state = sanitizeState(null);
+    state = sanitizeState(null, legacySettings);
     loaded = true;
+    checkReminders();
     render();
   });
+}
+
+const fileUrlCache = new Map();
+function revokeFileUrl(name) {
+  const url = fileUrlCache.get(name);
+  if (url) {
+    try { URL.revokeObjectURL(url); } catch (_) {}
+    fileUrlCache.delete(name);
+  }
+}
+function loadFileObjectUrl(name) {
+  if (!name || !validName(name)) return Promise.resolve(null);
+  if (fileUrlCache.has(name)) return Promise.resolve(fileUrlCache.get(name));
+  if (!pf.data || typeof pf.data.readBytes !== "function") return Promise.resolve(null);
+  return pf.data.readBytes(name).then(b64 => {
+    if (!b64) return null;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: imageMimeFromName(name) });
+    const url = URL.createObjectURL(blob);
+    fileUrlCache.set(name, url);
+    return url;
+  }).catch(() => null);
 }
 
 function cleanupFileRef(ref) {
@@ -287,6 +353,7 @@ function cleanupFileRef(ref) {
   if (!validName(name)) return;
   const stillUsed = state.items.some(it => it.images.indexOf(ref) >= 0);
   if (stillUsed) return;
+  revokeFileUrl(name);
   if (pf.data && pf.data.remove) {
     pf.data.remove(name).catch(() => {});
   }
@@ -311,9 +378,10 @@ function stats(c, nowMs) {
   c = c || cfg();
   const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   const today = dayStart(now);
-  let total = 0, done = 0, open = 0, overdue = 0, todayOpen = 0;
+  let total = 0, done = 0, open = 0, overdue = 0, todayOpen = 0, subtasks = 0;
   for (const it of state.items) {
-    if (it.archived || it.parent) continue;
+    if (it.archived) continue;
+    if (it.parent) { subtasks++; continue; }
     total++;
     if (it.done) done++;
     else {
@@ -322,7 +390,7 @@ function stats(c, nowMs) {
       if (taskStatus(it, c, now) === "overdue") overdue++;
     }
   }
-  return { total, done, open, overdue, todayOpen };
+  return { total, done, open, overdue, todayOpen, subtasks };
 }
 
 function runAutoArchive(notify) {
@@ -336,7 +404,6 @@ function runAutoArchive(notify) {
     it.archived = true;
     count++;
   }
-  // Archive children whose parent was just archived so no orphaned subtasks appear at root.
   const archIds = new Set(state.items.filter(x => x.archived && !x.parent).map(x => x.id));
   for (const it of state.items) {
     if (!it.archived && it.parent && archIds.has(it.parent)) {
@@ -360,6 +427,10 @@ function restoreTask(id) {
   if (item.parent) {
     const p = findItem(item.parent);
     if (p && p.archived) p.archived = false;
+  } else {
+    for (const ch of state.items) {
+      if (ch.parent === item.id && ch.archived) ch.archived = false;
+    }
   }
   toast(t.restored);
   save();
@@ -369,6 +440,7 @@ function restoreTask(id) {
 function allTags() {
   const out = [];
   for (const it of state.items) {
+    if (it.archived) continue;
     for (const tag of it.tags) {
       if (out.indexOf(tag) < 0) out.push(tag);
     }
@@ -376,8 +448,7 @@ function allTags() {
   return out;
 }
 
-function matchesFilter(item) {
-  const v = state.view;
+function matchesSearchAndTag(item, v) {
   if (v.tagFilter && item.tags.indexOf(v.tagFilter) < 0) return false;
   const qRaw = String(v.text || "").trim().toLowerCase();
   if (qRaw) {
@@ -387,6 +458,10 @@ function matchesFilter(item) {
     const hitTag = qNoHash && item.tags.some(g => g.toLowerCase().indexOf(qNoHash) >= 0);
     if (!hitText && !hitNote && !hitTag) return false;
   }
+  return true;
+}
+
+function matchesDateAndDone(item, v) {
   const dm = v.dateMode || "all";
   const sm = v.doneMode || "all";
   if (dm === "today") {
@@ -402,12 +477,24 @@ function matchesFilter(item) {
   return true;
 }
 
+function matchesFilter(item) {
+  const v = state.view;
+  return matchesSearchAndTag(item, v) && matchesDateAndDone(item, v);
+}
+
 function sortList(list, sortBy) {
   const out = list.slice();
   if (sortBy === "priority") out.sort((a, b) => PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority));
-  else if (sortBy === "due") out.sort((a, b) => (!a.due && !b.due) ? 0 : !a.due ? 1 : !b.due ? -1 : a.due - b.due);
-  // Newest first so switching from manual order visibly reorders items immediately.
-  else if (sortBy === "created") out.sort((a, b) => (b.created || 0) - (a.created || 0) || (b.id - a.id));
+  else if (sortBy === "due") {
+    out.sort((a, b) => {
+      if (!a.due && !b.due) return 0;
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return dueMoment(a) - dueMoment(b);
+    });
+  } else if (sortBy === "created") {
+    out.sort((a, b) => (b.created || 0) - (a.created || 0) || (b.id - a.id));
+  }
   out.sort((a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0));
   const ds = cfg().doneSort || "bottom";
   if (ds !== "keep") {
@@ -430,7 +517,10 @@ function groupMeta(item, groupBy, c) {
     return { key: String(rank), title: fmt(t.groupPrio, lbl) };
   }
   if (groupBy === "tag") {
-    if (item.tags.length) return { key: "0:" + item.tags[0].toLowerCase(), title: fmt(t.groupTag, item.tags[0]) };
+    if (item.tags.length) {
+      const meta = tagMeta(item.tags[0]);
+      return { key: "0:" + item.tags[0].toLowerCase(), title: fmt(t.groupTag, meta.label) };
+    }
     return { key: "1:", title: t.noTag };
   }
   if (groupBy === "due") {
@@ -463,7 +553,10 @@ function toast(msg, actionLabel, onAction) {
   const n = document.getElementById("toast");
   if (!n) return;
   n.textContent = "";
-  n.appendChild(document.createTextNode(String(msg || "")));
+  const textSpan = document.createElement("span");
+  textSpan.className = "toast-msg";
+  textSpan.textContent = String(msg || "");
+  n.appendChild(textSpan);
   const hasAction = !!(actionLabel && typeof onAction === "function");
   n.classList.toggle("has-action", hasAction);
   if (hasAction) {
@@ -483,7 +576,7 @@ function toast(msg, actionLabel, onAction) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     n.classList.remove("show", "has-action");
-  }, hasAction ? 5000 : 1800);
+  }, hasAction ? 5200 : 2000);
 }
 
 function newTask(fields) {
@@ -493,10 +586,11 @@ function newTask(fields) {
   return item;
 }
 
-function addTask(text, parent) {
-  if (state.items.length >= MAX_ITEMS) { toast(fmt(t.limit, MAX_ITEMS)); return; }
+function addTask(text, parent, opts) {
+  const silent = !!(opts && opts.silent);
+  if (state.items.length >= MAX_ITEMS) { if (!silent) toast(fmt(t.limit, MAX_ITEMS)); return null; }
   const clean = cleanText(text, MAX_TEXT);
-  if (!clean) return;
+  if (!clean) return null;
   const c = cfg();
   const dm = { daily: "daily", weekly: "weekly", monthly: "monthly", yearly: "yearly", custom: "interval" }[c.defaultRepeat] || "none";
   const now = new Date();
@@ -513,6 +607,50 @@ function addTask(text, parent) {
   });
   state.items.push(item);
   lastAddedId = item.id;
+  if (!silent) {
+    save();
+    render();
+  }
+  return item;
+}
+
+function duplicateTask(id) {
+  const src = findItem(id);
+  if (!src) return;
+  const kids = src.parent ? [] : childrenOf(src.id);
+  if (state.items.length + 1 + kids.length > MAX_ITEMS) {
+    toast(fmt(t.limit, MAX_ITEMS));
+    return;
+  }
+  const cloneData = JSON.parse(JSON.stringify(src));
+  delete cloneData.id;
+  cloneData.done = false;
+  cloneData.doneAt = 0;
+  cloneData.autoDone = false;
+  cloneData.created = Date.now();
+  cloneData.notified = false;
+  cloneData.dueNotified = false;
+  cloneData.overdueDay = 0;
+  cloneData.overdueAt = 0;
+  cloneData.snoozeUntil = 0;
+  cloneData.remindAtNotified = false;
+  cloneData.cycles = 0;
+  cloneData.repeatEnded = false;
+  const copy = newTask(cloneData);
+  const idx = state.items.indexOf(src);
+  state.items.splice(idx >= 0 ? idx + 1 : state.items.length, 0, copy);
+  for (const kid of kids) {
+    const kData = JSON.parse(JSON.stringify(kid));
+    delete kData.id;
+    kData.parent = copy.id;
+    kData.done = false;
+    kData.doneAt = 0;
+    kData.autoDone = false;
+    kData.created = Date.now();
+    state.items.push(newTask(kData));
+  }
+  lastAddedId = copy.id;
+  toast(t.duplicated);
   save();
   render();
 }
@@ -525,7 +663,6 @@ function updateParentProgressDom(parentId, c) {
   const kids = childrenOf(parentId);
   const p = itemProgress(parent);
 
-  // Sync background progress fill bar on the parent row.
   let bgProg = row.querySelector(".task-bg-prog");
   if (c.showProgress && p > 0) {
     if (!bgProg) {
@@ -540,11 +677,11 @@ function updateParentProgressDom(parentId, c) {
   const badges = row.querySelector(".t-badges");
   if (!badges) return;
 
-  // Sync percentage badge on the parent row.
   let progBdg = badges.querySelector(".progress-badge");
   if (c.showProgress && p >= 0) {
     if (!progBdg) {
-      progBdg = badge(Math.round(p) + "%", "progress-badge");
+      progBdg = badge(Math.round(p) + "%", "progress-badge clickable");
+      progBdg.addEventListener("click", e => { e.stopPropagation(); toggleMenu(parentId, "remind", progBdg, false); });
       const subBdgRef = badges.querySelector(".bdg.sub");
       if (subBdgRef) badges.insertBefore(progBdg, subBdgRef);
       else badges.appendChild(progBdg);
@@ -555,7 +692,6 @@ function updateParentProgressDom(parentId, c) {
     progBdg.remove();
   }
 
-  // Sync subtask count badge on the parent row.
   let subBdg = badges.querySelector(".bdg.sub");
   if (kids.length) {
     const label = fmt(t.subCount, kids.filter(k => k.done).length, kids.length);
@@ -586,18 +722,19 @@ function updateProgressOnly(c) {
   }
 }
 
-// Update the DOM in place for simple done/undone toggles so list.innerHTML is never rebuilt
-// (eliminates backdrop-filter & transition flicker). Falls back to render() for structural changes.
+// Update the DOM in place for simple done/undone toggles so list.innerHTML is never rebuilt.
+// Falls back to render() for structural changes or badge changes (due/overdue/repeat/links).
 function animateToggleDone(id, want) {
   const item = findItem(id);
   if (!item || item.done === want) return;
   const c = cfg();
   const row = $("list") && $("list").querySelector('.task[data-id="' + id + '"]');
   const isRepeating = want && item.repeatMode && item.repeatMode !== "none";
-  const hasCascade = want && c.cascadeDone && childrenOf(item.id).length > 0;
+  const hasCascade = c.cascadeDone && childrenOf(item.id).length > 0;
   const hasParentLink = item.parent > 0 && (c.autoCompleteParent || !want);
   const modeFiltersDone = state.view.doneMode === "open" || state.view.doneMode === "done";
-  const needsFullRender = !row || isRepeating || hasCascade || hasParentLink || c.hideDone || c.doneAtBottom || modeFiltersDone;
+  const hasDynamicBadge = !!(item.due || item.snoozeUntil > Date.now());
+  const needsFullRender = !row || isRepeating || hasCascade || hasParentLink || hasDynamicBadge || c.hideDone || c.doneAtBottom || modeFiltersDone;
 
   if (needsFullRender) {
     if (row && want && c.hideDone && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
@@ -609,7 +746,7 @@ function animateToggleDone(id, want) {
       const done = setTimeout(() => {
         pendingDoneTimers.delete(id);
         setDone(id, true);
-      }, 360);
+      }, 340);
       pendingDoneTimers.set(id, { exit, done });
       return;
     }
@@ -618,7 +755,6 @@ function animateToggleDone(id, want) {
     return;
   }
 
-  // Pure in-place mutation + DOM patch: zero DOM tear-down, zero flicker.
   item.done = want;
   item.doneAt = want ? Date.now() : 0;
   item.autoDone = false;
@@ -635,7 +771,6 @@ function animateToggleDone(id, want) {
     row.classList.add(animCls);
     setTimeout(() => row.classList.remove(animCls), 300);
   }
-  // Subtask toggles only affect their parent task's progress UI, never global stats.
   if (item.parent) {
     updateParentProgressDom(item.parent, c);
   } else {
@@ -644,7 +779,7 @@ function animateToggleDone(id, want) {
   save();
 }
 
-function setDone(id, want) {
+function setDone(id, want, silent) {
   clearPendingDone(id);
   const item = findItem(id);
   if (!item) return;
@@ -655,7 +790,11 @@ function setDone(id, want) {
     item.snoozeUntil = 0;
     item.autoDone = false;
     const kids = childrenOf(item.id);
-    // Completing a parent never mutates its subtasks' done state.
+    if (c.cascadeDone && kids.length) {
+      for (const kid of kids) {
+        if (!kid.done) { kid.done = true; kid.doneAt = Date.now(); kid.autoDone = true; }
+      }
+    }
     if (c.autoCompleteParent && item.parent) {
       const sibs = childrenOf(item.parent);
       if (sibs.length && sibs.every(x => x.done)) {
@@ -667,7 +806,7 @@ function setDone(id, want) {
       item.cycles++;
       if (repeatStopped(item)) {
         item.repeatEnded = true;
-        toast(t.repeatStopped);
+        if (!silent) toast(t.repeatStopped);
       } else {
         const next = nextOccurrence(item);
         item.due = next;
@@ -679,18 +818,22 @@ function setDone(id, want) {
         item.overdueDay = 0;
         item.overdueAt = 0;
         item.snoozeUntil = 0;
-        // Reset cascaded subtasks so the next cycle starts fresh.
         if (c.cascadeDone && kids.length) {
           for (const kid of kids) { kid.done = false; kid.doneAt = 0; kid.autoDone = false; }
         }
         const label = isHourly(item) ? new Date(next).toLocaleString() : dueLabel(item.due, c.dateStyle) + (item.time ? " " + item.time : "");
-        toast(fmt(t.repeatDone, label));
+        if (!silent) toast(fmt(t.repeatDone, label));
       }
     }
   } else if (!want && item.done) {
     item.done = false;
     item.doneAt = 0;
     item.autoDone = false;
+    if (c.cascadeDone && !item.parent) {
+      for (const kid of childrenOf(item.id)) {
+        if (kid.done && kid.autoDone) { kid.done = false; kid.doneAt = 0; kid.autoDone = false; }
+      }
+    }
     if (item.parent) {
       const p = findItem(item.parent);
       if (p && p.done && p.autoDone) {
@@ -699,8 +842,10 @@ function setDone(id, want) {
       }
     }
   }
-  save();
-  render();
+  if (!silent) {
+    save();
+    render();
+  }
 }
 
 function skipCycle(id) {
@@ -727,72 +872,92 @@ function skipCycle(id) {
   render();
 }
 
+function finalizePendingDelete() {
+  if (!pendingDelete) return;
+  if (pendingDelete.timer) clearTimeout(pendingDelete.timer);
+  for (const ref of pendingDelete.refs) cleanupFileRef(ref);
+  pendingDelete = null;
+}
+
+function deleteItemsWithUndo(idList, message) {
+  if (!idList || !idList.length) return;
+  finalizePendingDelete();
+  const gone = new Set(idList);
+  for (const x of state.items) {
+    if (gone.has(x.parent)) gone.add(x.id);
+  }
+  const removedRefs = [];
+  const snapshot = [];
+  for (let idx = 0; idx < state.items.length; idx++) {
+    const x = state.items[idx];
+    if (gone.has(x.id)) {
+      clearPendingDone(x.id);
+      removedRefs.push(...x.images);
+      snapshot.push({ idx, item: JSON.parse(JSON.stringify(x)) });
+    }
+  }
+  if (!snapshot.length) return;
+  state.items = state.items.filter(x => !gone.has(x.id));
+  if (gone.has(expandedId)) closeMenuState();
+  if (gone.has(inlineSubAddId)) inlineSubAddId = 0;
+  if (gone.has(selectedId)) selectedId = 0;
+  for (const id of gone) multiSel.delete(id);
+
+  const undoLabel = pickLang({ en: "Undo", "zh-CN": "撤销", "zh-TW": "復原" });
+  const timer = setTimeout(() => {
+    if (pendingDelete && pendingDelete.timer === timer) finalizePendingDelete();
+  }, 5400);
+  pendingDelete = { refs: removedRefs, snapshot, timer };
+  save();
+  render();
+  toast(message, undoLabel, () => {
+    if (!pendingDelete || pendingDelete.timer !== timer) return;
+    clearTimeout(pendingDelete.timer);
+    const restored = pendingDelete.snapshot;
+    pendingDelete = null;
+    for (const entry of restored) {
+      if (!findItem(entry.item.id)) {
+        const pos = Math.max(0, Math.min(state.items.length, entry.idx));
+        state.items.splice(pos, 0, entry.item);
+      }
+    }
+    save();
+    render();
+  });
+}
+
 function removeTask(id) {
   clearPendingDone(id);
   const c = cfg();
   if (c.confirmDelete && confirmDelId !== id) {
     confirmDelId = id;
     expandedId = id;
-    render();
+    syncOpenRowClass();
+    renderPopover();
     return;
   }
   confirmDelId = 0;
-  const finalizePendingDelete = () => {
-    if (!pendingDelete) return;
-    if (pendingDelete.timer) clearTimeout(pendingDelete.timer);
-    for (const ref of pendingDelete.refs) cleanupFileRef(ref);
-    pendingDelete = null;
-  };
-  const doRemove = () => {
-    finalizePendingDelete();
-    const gone = new Set([id]);
-    const removedRefs = [];
-    const snapshot = [];
-    const collect = findItem(id);
-    if (!collect) return;
-    for (let idx = 0; idx < state.items.length; idx++) {
-      const x = state.items[idx];
-      if (x.id === id || x.parent === id) {
-        gone.add(x.id);
-        removedRefs.push(...x.images);
-        snapshot.push({ idx, item: JSON.parse(JSON.stringify(x)) });
-      }
-    }
-    state.items = state.items.filter(x => !gone.has(x.id));
-    if (expandedId === id) closeMenuState();
-    if (inlineSubAddId === id) inlineSubAddId = 0;
-    const undoLabel = pickLang({ en: "Undo", "zh-CN": "撤销", "zh-TW": "復原" });
-    const delMsg = pickLang({ en: "Deleted: ", "zh-CN": "已删除：", "zh-TW": "已刪除：" }) + collect.text;
-    const timer = setTimeout(() => {
-      if (pendingDelete && pendingDelete.timer === timer) finalizePendingDelete();
-    }, 5200);
-    pendingDelete = { refs: removedRefs, snapshot, timer };
-    save();
-    render();
-    toast(delMsg, undoLabel, () => {
-      if (!pendingDelete || pendingDelete.timer !== timer) return;
-      clearTimeout(pendingDelete.timer);
-      const restored = pendingDelete.snapshot;
-      pendingDelete = null;
-      for (const entry of restored) {
-        if (!findItem(entry.item.id)) {
-          const pos = Math.max(0, Math.min(state.items.length, entry.idx));
-          state.items.splice(pos, 0, entry.item);
-        }
-      }
-      save();
-      render();
-    });
-  };
+  const target = findItem(id);
+  if (!target) return;
+  const delMsg = pickLang({ en: "Deleted: ", "zh-CN": "已删除：", "zh-TW": "已刪除：" }) + target.text;
   const row = $("list") && $("list").querySelector('.task[data-id="' + id + '"]');
   if (row && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
     closeMenuState();
     renderPopover();
     row.classList.add("completing", "exiting");
-    setTimeout(doRemove, 240);
+    setTimeout(() => deleteItemsWithUndo([id], delMsg), 220);
   } else {
-    doRemove();
+    deleteItemsWithUndo([id], delMsg);
   }
+}
+
+function clearCompletedTasks() {
+  const doneRootIds = state.items.filter(x => x.done && !x.parent).map(x => x.id);
+  if (!doneRootIds.length) {
+    toast(t.noDoneToClear);
+    return;
+  }
+  deleteItemsWithUndo(doneRootIds, fmt(t.clearedDone, doneRootIds.length));
 }
 
 function removeImage(id, name) {
@@ -823,9 +988,11 @@ function setField(id, field, value) {
 function toggleTag(id, tag) {
   const item = findItem(id);
   if (!item) return;
-  const pos = item.tags.indexOf(tag);
+  const clean = cleanText(tag, MAX_TAG);
+  if (!clean) return;
+  const pos = item.tags.indexOf(clean);
   if (pos >= 0) item.tags.splice(pos, 1);
-  else if (item.tags.length < MAX_TAGS) item.tags.push(tag);
+  else if (item.tags.length < MAX_TAGS) item.tags.push(clean);
   save();
   render();
 }
@@ -839,7 +1006,6 @@ function reorderTask(dragTaskId, targetId, mode) {
   const dragKids = childrenOf(drag.id);
 
   if (inside) {
-    // Only allow nesting into a root task, and do not nest a parent that already has subtasks.
     if (target.parent || dragKids.length > 0) return;
     drag.parent = target.id;
     target.collapsed = false;
@@ -852,7 +1018,6 @@ function reorderTask(dragTaskId, targetId, mode) {
     return;
   }
 
-  // Cross-level drop above/below: move into target's parent (if allowed).
   if (drag.parent !== target.parent) {
     if (target.parent && dragKids.length > 0) return;
     drag.parent = target.parent;
@@ -862,6 +1027,10 @@ function reorderTask(dragTaskId, targetId, mode) {
   let to = state.items.indexOf(target);
   if (!before) to += 1;
   state.items.splice(to, 0, drag);
+  if (state.view.sort !== "manual") {
+    state.view.sort = "manual";
+    toast(t.switchedManual);
+  }
   save();
   render();
 }
@@ -924,6 +1093,17 @@ function snooze(id, minutes) {
   render();
 }
 
+function resumeReminder(id) {
+  const item = findItem(id);
+  if (!item) return;
+  item.snoozeUntil = 0;
+  item.notified = false;
+  item.dueNotified = false;
+  toast(t.resumed);
+  save();
+  render();
+}
+
 function closeMenuState() {
   clearTitleClickTimer();
   if (menuCloseTimer) {
@@ -943,6 +1123,15 @@ function closeMenuState() {
   document.body.classList.remove("has-pop");
 }
 
+function formatOverdueLabel(item, nowMs) {
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  const days = Math.floor((dayStart(now) - dayStart(item.due)) / DAY);
+  if (days > 0) return fmt(t.overdue, days);
+  const hrs = Math.max(1, Math.floor((now - dueMoment(item)) / 3600000));
+  if (item.time || isHourly(item)) return fmt(t.overdueHours, hrs);
+  return t.lateBadge;
+}
+
 // --- reminders ---
 function sendNotice(title, body) {
   if (!pf.notify) return;
@@ -957,7 +1146,7 @@ function checkReminders() {
   const today = todayMs();
   let changed = false;
   let overdueCount = 0;
-  const whenText = item => dueLabel(item.due, c.dateStyle) + (item.time ? " " + item.time : "");
+  const whenText = item => dueLabel(item.due, c.dateStyle, today) + (item.time ? " " + item.time : "");
 
   for (const item of state.items) {
     if (item.archived) continue;
@@ -980,7 +1169,7 @@ function checkReminders() {
       continue;
     }
 
-    const status = taskStatus(item, c);
+    const status = taskStatus(item, c, now);
     if (status === "soon") {
       if (!item.notified) {
         item.notified = true;
@@ -1001,8 +1190,7 @@ function checkReminders() {
         item.overdueAt = now;
         item.overdueDay = today;
         changed = true;
-        const days = Math.round((today - dayStart(item.due)) / DAY);
-        sendNotice("⚠ " + fmt(t.notifyOverdue, 1) + " · " + item.text, fmt(t.overdue, days) + " · " + whenText(item));
+        sendNotice("⚠ " + fmt(t.notifyOverdue, 1) + " · " + item.text, formatOverdueLabel(item, now) + " · " + whenText(item));
       }
     }
   }
@@ -1033,14 +1221,19 @@ function badge(text, cls) { return el("span", "bdg" + (cls ? " " + cls : ""), te
 function badgeIc(glyph, text, cls) {
   const b = el("span", "bdg" + (cls ? " " + cls : ""));
   b.appendChild(el("span", "ic", glyph));
-  b.appendChild(document.createTextNode(text));
+  if (text) b.appendChild(document.createTextNode(text));
   return b;
 }
 
 function icEl(glyph, cls) { return el("span", "ic" + (cls ? " " + cls : ""), glyph); }
 
+// Unified priority indicator: clean colored dot (hollow ring for "none").
+function prioDotEl(level) {
+  return el("span", "prio-dot prio-" + (level || "none"));
+}
+
 function startInlineRename(item, textEl) {
-  if (textEl.querySelector("input")) return;
+  if (!textEl || textEl.querySelector("input")) return;
   const inp = el("input", "inline-rename");
   inp.type = "text";
   inp.value = item.text;
@@ -1057,7 +1250,7 @@ function startInlineRename(item, textEl) {
     done = true;
     if (commit) {
       const cl = cleanText(inp.value, MAX_TEXT);
-      if (cl) { item.text = cl; save(); }
+      if (cl && cl !== item.text) { item.text = cl; save(); }
     }
     render();
   };
@@ -1115,8 +1308,9 @@ function taskNode(item, isChild, c, animParentId) {
   }
   const main = el("div", "t-main");
 
-  const grip = el("span", "grip ic", G.more);
+  const grip = el("span", "grip");
   grip.title = t.dragTip;
+  grip.setAttribute("aria-label", t.dragTip);
   grip.addEventListener("mousedown", e => e.stopPropagation());
   grip.addEventListener("click", e => e.stopPropagation());
   grip.draggable = true;
@@ -1158,7 +1352,6 @@ function taskNode(item, isChild, c, animParentId) {
     foldBtn.type = "button";
     foldBtn.title = item.collapsed ? t.expandSub : t.collapseSub;
     foldBtn.setAttribute("aria-expanded", item.collapsed ? "false" : "true");
-    // Always render chevron pointing right; CSS rotates it 90° smoothly when .task-group.expanded is toggled.
     foldBtn.appendChild(icEl(G.chevRight));
     foldBtn.addEventListener("click", e => {
       e.stopPropagation();
@@ -1175,7 +1368,7 @@ function taskNode(item, isChild, c, animParentId) {
     e.stopPropagation();
     hideHoverCard();
     clearTitleClickTimer();
-    if (expandedId) { closeMenuState(); render(); return; }
+    if (expandedId) { closeMenu(); return; }
     const targetId = item.id;
     titleClickTimer = setTimeout(() => {
       titleClickTimer = null;
@@ -1190,26 +1383,22 @@ function taskNode(item, isChild, c, animParentId) {
     hideHoverCard();
     toggleMenu(item.id, "note", labelEl, false);
   });
-  // Clicking the empty flex space beside the title expands/collapses subtasks if any,
-  // otherwise toggles task completion (prevents accidental completion of parent tasks).
   textEl.addEventListener("click", e => {
     if (e.target !== textEl) return;
     e.stopPropagation();
     hideHoverCard();
-    if (expandedId) { closeMenuState(); render(); return; }
+    if (expandedId) { closeMenu(); return; }
     if (!isChild && kids.length) { toggleFold(); return; }
     animateToggleDone(item.id, !item.done);
   });
-  // Trigger hover preview strictly on the rendered title text width, not the empty flex space.
   labelEl.addEventListener("mouseenter", () => scheduleHoverCard(item, labelEl));
   labelEl.addEventListener("mouseleave", () => hideHoverCard());
   labelEl.addEventListener("mousedown", () => hideHoverCard());
   textEl.appendChild(labelEl);
   main.appendChild(textEl);
 
-  // Add/change preset tag button sits to the LEFT of the compact tag pill.
-  const currentTag = item.tags[0] || "";
-  if (!currentTag) {
+  // Compact tag slot: shows up to MAX_ROW_TAGS pills (+N if more), or a subtle '+' button on hover.
+  if (!item.tags.length) {
     const addTagBtn = el("button", "t-tag-add", "+");
     addTagBtn.type = "button";
     addTagBtn.title = t.addTag;
@@ -1218,37 +1407,52 @@ function taskNode(item, isChild, c, animParentId) {
       toggleMenu(item.id, "tags", addTagBtn, false);
     });
     main.appendChild(addTagBtn);
-  }
-  if (currentTag) {
+  } else {
     const tagsEl = el("div", "t-tags");
-    const preset = (typeof PRESET_TAGS !== "undefined" && PRESET_TAGS.find(p => p.id === currentTag)) || null;
-    const colorCls = preset && preset.color ? preset.color : tagColor(currentTag);
-    const labelTxt = preset ? pickLang(preset) : currentTag;
-    const chipEl = el("button", "t-tag tag-" + colorCls + (state.view.tagFilter === currentTag ? " on" : "") + " clickable");
-    chipEl.type = "button";
-    chipEl.appendChild(document.createTextNode(labelTxt));
-    chipEl.title = t.addTag + ": " + labelTxt;
-    chipEl.addEventListener("click", e => {
-      e.stopPropagation();
-      toggleMenu(item.id, "tags", chipEl, false);
-    });
-    tagsEl.appendChild(chipEl);
+    const shownTags = item.tags.slice(0, MAX_ROW_TAGS);
+    for (const tag of shownTags) {
+      const meta = tagMeta(tag);
+      const chipEl = el("button", "t-tag tag-" + meta.color + (state.view.tagFilter === tag ? " on" : "") + " clickable");
+      chipEl.type = "button";
+      chipEl.appendChild(document.createTextNode(meta.label));
+      chipEl.title = t.addTag + ": " + meta.label;
+      chipEl.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleMenu(item.id, "tags", chipEl, false);
+      });
+      tagsEl.appendChild(chipEl);
+    }
+    if (item.tags.length > MAX_ROW_TAGS) {
+      const moreTag = el("button", "t-tag t-tag-more clickable", "+" + (item.tags.length - MAX_ROW_TAGS));
+      moreTag.type = "button";
+      moreTag.title = item.tags.map(tg => tagMeta(tg).label).join(", ");
+      moreTag.addEventListener("click", e => {
+        e.stopPropagation();
+        toggleMenu(item.id, "tags", moreTag, false);
+      });
+      tagsEl.appendChild(moreTag);
+    }
     main.appendChild(tagsEl);
   }
 
-  // Keep the favourite star right next to the badges/menu, and place "+" at the very outer edge.
   const badges = el("div", "t-badges");
   const clickable = (glyph, text, cls, field) => {
     const b = glyph ? badgeIc(glyph, text, cls + " clickable") : badge(text, cls + " clickable");
     b.addEventListener("click", e => { e.stopPropagation(); toggleMenu(item.id, field, b, false); });
     return b;
   };
-  if (item.priority !== "none") badges.appendChild(clickable(PRIO_ICON[item.priority], "", "prio-" + item.priority, "priority"));
+  if (item.priority !== "none") {
+    const lbl = ({ low: t.prioLow, med: t.prioMed, high: t.prioHigh })[item.priority];
+    const pb = el("span", "bdg prio-badge prio-" + item.priority + " clickable");
+    pb.appendChild(prioDotEl(item.priority));
+    pb.appendChild(document.createTextNode(lbl));
+    pb.title = t.priority + ": " + lbl;
+    pb.addEventListener("click", e => { e.stopPropagation(); toggleMenu(item.id, "priority", pb, false); });
+    badges.appendChild(pb);
+  }
 
   const status = taskStatus(item, c);
-  // Compact time slot: show one concise time badge (independent reminder takes priority over due date)
-  // so long timestamps never crowd the task row; full schedule details appear in the hover card.
-  if (item.remindAt) {
+  if (item.remindAt && !item.done) {
     const rd = new Date(item.remindAt);
     const shortRemind = (rd.getMonth() + 1) + "/" + rd.getDate() + " " + pad2(rd.getHours()) + ":" + pad2(rd.getMinutes());
     const rb = badgeIc(G.bell, shortRemind, "remind-at clickable");
@@ -1256,30 +1460,25 @@ function taskNode(item, isChild, c, animParentId) {
     rb.addEventListener("click", e => { e.stopPropagation(); toggleMenu(item.id, "remind", rb, false); });
     badges.appendChild(rb);
   } else if (status === "soon" || status === "due" || status === "overdue") {
-    const days = Math.round((todayMs() - dayStart(item.due)) / DAY);
-    const label = status === "soon" ? t.soonBadge : status === "due" ? t.dueBadge : (days > 0 ? fmt(t.overdue, days) : t.lateBadge);
+    const label = status === "soon" ? t.soonBadge : status === "due" ? (item.time || t.dueBadge) : formatOverdueLabel(item);
     const flag = badgeIc(status === "soon" ? G.recent : status === "due" ? G.clock : "\uE7BA", label, "st-" + status + " due-flag clickable");
-    flag.title = t.snooze;
+    flag.title = t.dueDate + " · " + t.snooze;
     flag.addEventListener("click", e => { e.stopPropagation(); snooze(item.id, 10); });
     badges.appendChild(flag);
   } else if (item.due && c.showDue && !item.done) {
-    badges.appendChild(clickable(G.calendar, dueLabel(item.due, c.dateStyle), "", "due"));
+    const dl = dueLabel(item.due, c.dateStyle) + (item.time ? " " + item.time : "");
+    badges.appendChild(clickable(G.calendar, dl, "", "due"));
   }
-  if (item.snoozeUntil > Date.now()) {
-    const paused = badgeIc(G.bell, "", "clickable");
-    paused.title = t.resumed;
+  if (item.snoozeUntil > Date.now() && !item.done) {
+    const paused = badgeIc(G.bellOff, "", "st-paused clickable");
+    paused.title = t.resumeRemind;
     paused.addEventListener("click", e => {
       e.stopPropagation();
-      item.snoozeUntil = 0;
-      item.notified = false;
-      item.dueNotified = false;
-      toast(t.resumed);
-      save();
-      render();
+      resumeReminder(item.id);
     });
     badges.appendChild(paused);
   }
-  if (item.repeatEnded) badges.appendChild(badgeIc(G.cancel, " " + t.repeatStopped, "st-paused"));
+  if (item.repeatEnded) badges.appendChild(badgeIc(G.cancel, t.repeatStopped, "st-paused"));
   if (item.repeatMode && item.repeatMode !== "none" && !item.repeatEnded) {
     const rb = clickable(G.refresh, repeatBadge(item), "repeat-badge", "repeat");
     if (item.cycles > 0 || item.endMode === "count" || item.endMode === "both") {
@@ -1292,64 +1491,29 @@ function taskNode(item, isChild, c, animParentId) {
     }
     badges.appendChild(rb);
   }
-  if (c.showProgress && p >= 0) badges.appendChild(badge(Math.round(p) + "%", "progress-badge"));
+  if (c.showProgress && p >= 0) {
+    const pb = clickable("", Math.round(p) + "%", "progress-badge", "remind");
+    pb.title = t.progress;
+    badges.appendChild(pb);
+  }
   if (c.showImages && item.images.length) badges.appendChild(clickable(G.image, fmt(t.pic, item.images.length), "", "images"));
   if (kids.length) badges.appendChild(badge(fmt(t.subCount, kids.filter(k => k.done).length, kids.length), "sub"));
   main.appendChild(badges);
 
-  // Inline hover color picker: default dot morphs into a fixed-width wheel-scrollable swatch capsule.
-  const colorWrap = el("div", "t-color");
+  // Zero-jitter card colour dot: clicking opens the 5x2 swatch popover (never shifts row on hover).
+  const colorBtn = el("button", "t-color-btn clickable");
+  colorBtn.type = "button";
+  colorBtn.title = t.cardColor;
   const colorDot = el("span", "t-color-dot");
   colorDot.dataset.c = item.bgColor || "";
-  colorWrap.appendChild(colorDot);
-  const colorList = el("div", "t-color-list");
-  for (const col of CARD_COLORS) {
-    const sw = el("button", "mi-swatch t-sw" + ((item.bgColor || "") === col ? " on" : ""));
-    sw.type = "button";
-    sw.dataset.c = col;
-    sw.addEventListener("click", e => {
-      e.stopPropagation();
-      item.bgColor = col;
-      colorDot.dataset.c = col;
-      const grp = box.closest && box.closest(".task-group");
-      if (col) box.dataset.bg = col; else delete box.dataset.bg;
-      if (grp) { if (col) grp.dataset.bg = col; else delete grp.dataset.bg; }
-      colorList.querySelectorAll(".t-sw").forEach(n => n.classList.toggle("on", n.dataset.c === col));
-      save();
-    });
-    colorList.appendChild(sw);
-  }
-  let colorScrollTarget = 0;
-  let colorScrollRaf = 0;
-  colorList.addEventListener("wheel", e => {
-    const maxScroll = colorList.scrollWidth - colorList.clientWidth;
-    if (maxScroll <= 1) return;
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-      e.preventDefault();
-      e.stopPropagation();
-      // Dampen Windows mouse wheel notches (typically 100-120px) so one notch shifts ~2 swatches smoothly.
-      const step = Math.sign(e.deltaY) * Math.min(40, Math.max(18, Math.abs(e.deltaY) * 0.34));
-      if (!colorScrollRaf) colorScrollTarget = colorList.scrollLeft;
-      colorScrollTarget = Math.max(0, Math.min(maxScroll, colorScrollTarget + step));
-      const tick = () => {
-        const diff = colorScrollTarget - colorList.scrollLeft;
-        if (Math.abs(diff) < 0.6) {
-          colorList.scrollLeft = colorScrollTarget;
-          colorScrollRaf = 0;
-          return;
-        }
-        colorList.scrollLeft += diff * 0.28;
-        colorScrollRaf = requestAnimationFrame(tick);
-      };
-      if (!colorScrollRaf) colorScrollRaf = requestAnimationFrame(tick);
-    }
-  }, { passive: false });
-  colorWrap.addEventListener("click", e => e.stopPropagation());
-  colorWrap.appendChild(colorList);
-  main.appendChild(colorWrap);
+  colorBtn.appendChild(colorDot);
+  colorBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    toggleMenu(item.id, "color", colorBtn, false);
+  });
+  main.appendChild(colorBtn);
 
-  // Dedicated Markdown content button: opens the Markdown note editor without hijacking dblclick rename.
-  const noteBtn = el("button", "t-note-btn" + (item.note ? " has-note" : ""));
+  const noteBtn = el("button", "t-note-btn clickable" + (item.note ? " has-note" : ""));
   noteBtn.type = "button";
   noteBtn.appendChild(icEl(G.note));
   noteBtn.title = item.note ? (item.note.length > 140 ? item.note.slice(0, 140) + "…" : item.note) : t.noteAddTip;
@@ -1366,22 +1530,12 @@ function taskNode(item, isChild, c, animParentId) {
   starBtn.setAttribute("aria-pressed", item.starred ? "true" : "false");
   starBtn.addEventListener("click", e => {
     e.stopPropagation();
-    const sibs = state.items.filter(x => x.parent === item.parent && matchesFilter(x));
-    const beforeOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
-    item.starred = !item.starred;
-    const afterOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
-    starBtn.classList.toggle("on", item.starred);
-    starBtn.innerHTML = "";
-    starBtn.appendChild(icEl(item.starred ? G.starOn : G.star));
-    starBtn.title = item.starred ? t.unfavorite : t.favorite;
-    starBtn.setAttribute("aria-pressed", item.starred ? "true" : "false");
-    toast(item.starred ? t.favorite : t.unfavorite);
-    save();
-    if (beforeOrder !== afterOrder) render();
+    toggleStar(item, starBtn);
   });
   main.appendChild(starBtn);
 
   const more = el("button", "more");
+  more.type = "button";
   more.appendChild(icEl(G.more));
   more.title = t.moreActions;
   more.addEventListener("click", e => { e.stopPropagation(); toggleMenu(item.id, "more", more, false); });
@@ -1414,8 +1568,6 @@ function taskNode(item, isChild, c, animParentId) {
     const rect = box.getBoundingClientRect();
     const ratio = rect.height ? (e.clientY - rect.top) / rect.height : 0.5;
     const dragItem = findItem(dragId);
-    // Do not treat dragging a subtask onto its own parent as "inside" (that would be a no-op);
-    // dragging it onto the top/bottom of its parent promotes it back to a root task.
     const canNest = !item.parent && dragItem && dragItem.parent !== item.id && childrenOf(dragItem.id).length === 0;
     if (canNest && ratio >= 0.28 && ratio <= 0.72) return "inside";
     return ratio < 0.5 ? "before" : "after";
@@ -1466,7 +1618,8 @@ function taskNode(item, isChild, c, animParentId) {
     confirmDelId = 0;
     menuAnchorEl = null;
     menuAnchor = { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY };
-    render();
+    syncOpenRowClass();
+    renderPopover();
   });
 
   box.addEventListener("click", e => {
@@ -1478,10 +1631,44 @@ function taskNode(item, isChild, c, animParentId) {
       render();
       return;
     }
-    if (expandedId) { closeMenuState(); render(); }
+    if (expandedId) closeMenu();
   });
 
   return box;
+}
+
+function toggleStar(item, starBtn) {
+  const sibs = state.items.filter(x => x.parent === item.parent && !x.archived);
+  const beforeOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
+  item.starred = !item.starred;
+  const afterOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
+  if (starBtn) {
+    starBtn.classList.toggle("on", item.starred);
+    starBtn.innerHTML = "";
+    starBtn.appendChild(icEl(item.starred ? G.starOn : G.star));
+    starBtn.title = item.starred ? t.unfavorite : t.favorite;
+    starBtn.setAttribute("aria-pressed", item.starred ? "true" : "false");
+  }
+  toast(item.starred ? t.favorite : t.unfavorite);
+  save();
+  if (beforeOrder !== afterOrder) {
+    captureFlipPositions();
+    render();
+    playFlipPositions();
+  }
+}
+
+function syncOpenRowClass() {
+  const listEl = $("list");
+  if (!listEl) return;
+  const openRows = listEl.querySelectorAll(".task.open");
+  for (const r of openRows) {
+    if (Number(r.dataset.id) !== expandedId) r.classList.remove("open");
+  }
+  if (expandedId) {
+    const target = listEl.querySelector('.task[data-id="' + expandedId + '"]');
+    if (target) target.classList.add("open");
+  }
 }
 
 function toggleMenu(id, field, anchor, fromMore) {
@@ -1500,7 +1687,10 @@ function toggleMenu(id, field, anchor, fromMore) {
     menuAnchorEl = null;
     menuAnchor = null;
   }
-  render();
+  // Update .open highlight in place and render only the popover — never rebuild #list
+  // (avoids tearing down backdrop-filter layers and eliminates row flicker on click).
+  syncOpenRowClass();
+  renderPopover();
 }
 
 function menuItem(icon, label, onClick, opts) {
@@ -1511,6 +1701,7 @@ function menuItem(icon, label, onClick, opts) {
   else if (opts.on) b.appendChild(el("span", "mi-ico ic mark" + (opts.radio ? " dot" : ""), opts.radio ? G.dot : G.check));
   else b.appendChild(el("span", "mi-ico" + (icon ? " ic" : ""), icon || ""));
   b.appendChild(el("span", "mi-label", label));
+  if (opts.meta) b.appendChild(el("span", "mi-meta", opts.meta));
   b.addEventListener("click", e => { e.stopPropagation(); onClick(); });
   return b;
 }
@@ -1527,7 +1718,7 @@ function menuHeader(title) {
     menuField = "more";
     menuFromMore = false;
     editing = null;
-    render();
+    renderPopover();
   });
   row.appendChild(back);
   row.appendChild(el("span", "", title));
@@ -1557,14 +1748,6 @@ function tagFilterChip(tag, on, onClick) {
   b.type = "button";
   b.appendChild(document.createTextNode(meta.label));
   b.addEventListener("click", e => { e.stopPropagation(); onClick(); });
-  return b;
-}
-
-function tagMenuChip(tag, on, onClick) {
-  const meta = tagMeta(tag);
-  const b = chip("", meta.label, on, onClick);
-  b.classList.add("tag-" + meta.color);
-  b.insertBefore(el("span", "tag-dot"), b.firstChild);
   return b;
 }
 
@@ -1608,6 +1791,25 @@ function cfgNumberRow(label, value, min, max, onChange) {
   return row;
 }
 
+function buildSwatchGrid(item, closeOnPick) {
+  const grid = el("div", "mi-swatches");
+  for (const col of CARD_COLORS) {
+    const sw = el("button", "mi-swatch" + ((item.bgColor || "") === col ? " on" : ""));
+    sw.type = "button";
+    sw.dataset.c = col;
+    sw.title = col || t.colorDefault;
+    sw.addEventListener("click", e => {
+      e.stopPropagation();
+      item.bgColor = col;
+      save();
+      render();
+      if (closeOnPick) closeMenu();
+    });
+    grid.appendChild(sw);
+  }
+  return grid;
+}
+
 function menuPanel(item, c) {
   const wrap = el("div", "menu-body");
   if (editing && editing.id === item.id && (editing.kind === "sub" || editing.kind === "time")) {
@@ -1619,8 +1821,18 @@ function menuPanel(item, c) {
     wrap.appendChild(menuHeader(t.priority));
     for (const p of PRIORITIES) {
       const label = ({ none: t.prioNone, low: t.prioLow, med: t.prioMed, high: t.prioHigh })[p];
-      wrap.appendChild(menuItem("", label, () => { setField(item.id, "priority", p); closeMenu(); }, { on: item.priority === p, radio: true }));
+      const mi = menuItem("", label, () => { setField(item.id, "priority", p); closeMenu(); }, { on: item.priority === p, radio: true });
+      const icoSlot = mi.querySelector(".mi-ico");
+      if (icoSlot) {
+        icoSlot.className = "mi-ico prio-ico-slot";
+        icoSlot.textContent = "";
+        icoSlot.appendChild(prioDotEl(p));
+      }
+      wrap.appendChild(mi);
     }
+  } else if (menuField === "color") {
+    wrap.appendChild(menuHeader(t.cardColor));
+    wrap.appendChild(buildSwatchGrid(item, true));
   } else if (menuField === "repeat") {
     wrap.appendChild(menuHeader(t.repeatMode));
     const modes = el("div", "mi-grid-3");
@@ -1632,7 +1844,7 @@ function menuPanel(item, c) {
         item.repeatMode = val;
         item.repeat = val === "none" ? "none" : (val === "interval" ? "custom" : val);
         item.repeatEnded = false;
-        if (!item.due) item.due = todayMs();
+        if (val !== "none" && !item.due) item.due = todayMs();
         save();
         render();
       }));
@@ -1641,10 +1853,20 @@ function menuPanel(item, c) {
 
     if (item.repeatMode && item.repeatMode !== "none") {
       if (!(item.repeatMode === "interval" && item.intervalUnit === "hour")) {
-        wrap.appendChild(cfgInputRow(t.timeOfDay, item.time || "09:00", "HH:MM", v => {
-          const cl = parseClock(v);
-          if (cl) { item.time = cl; save(); render(); }
-        }));
+        const timeRow = el("div", "mi-cfg-row");
+        timeRow.appendChild(el("span", "mi-cfg-label", t.timeOfDay));
+        const tInp = el("input", "mi-picker");
+        tInp.type = "time";
+        tInp.value = item.time || "09:00";
+        tInp.addEventListener("click", e => e.stopPropagation());
+        tInp.addEventListener("change", e => {
+          e.stopPropagation();
+          item.time = parseClock(tInp.value);
+          save();
+          render();
+        });
+        timeRow.appendChild(tInp);
+        wrap.appendChild(timeRow);
       }
       if (item.repeatMode === "weekly") {
         const days = el("div", "mi-chips");
@@ -1684,7 +1906,7 @@ function menuPanel(item, c) {
 
       wrap.appendChild(menuSep());
       wrap.appendChild(cfgLabel(t.endMode));
-      const ends = el("div", "mi-chips");
+      const ends = el("div", "mi-grid-2");
       for (const em of END_MODES) {
         const lbl = ({ never: t.endNever, count: t.endCount, date: t.endDate, both: t.endBoth })[em];
         ends.appendChild(chip("", lbl, item.endMode === em, () => { item.endMode = em; save(); render(); }));
@@ -1694,10 +1916,21 @@ function menuPanel(item, c) {
         wrap.appendChild(cfgNumberRow(t.endTimes, item.endCount, 1, 9999, v => { item.endCount = v; save(); render(); }));
       }
       if (item.endMode === "date" || item.endMode === "both") {
-        wrap.appendChild(cfgInputRow(t.endDateLabel, formatDateInput(item.endDate), "YYYY-MM-DD", v => {
-          const ms = Date.parse(v + "T23:59:59");
-          if (ms > 0) { item.endDate = ms; save(); render(); }
-        }));
+        const edRow = el("div", "mi-cfg-row");
+        edRow.appendChild(el("span", "mi-cfg-label", t.endDateLabel));
+        const edInp = el("input", "mi-picker");
+        edInp.type = "date";
+        edInp.value = formatDateInput(item.endDate);
+        edInp.addEventListener("click", e => e.stopPropagation());
+        edInp.addEventListener("change", e => {
+          e.stopPropagation();
+          const ms = edInp.value ? Date.parse(edInp.value + "T23:59:59") : 0;
+          item.endDate = ms > 0 ? ms : 0;
+          save();
+          render();
+        });
+        edRow.appendChild(edInp);
+        wrap.appendChild(edRow);
       }
       const nx = nextOccurrence(item);
       if (nx) {
@@ -1727,7 +1960,6 @@ function menuPanel(item, c) {
     const dateStr = formatDateInput(item.remindAt);
     const clockStr = ra ? pad2(ra.getHours()) + ":" + pad2(ra.getMinutes()) : "";
 
-    // One-click quick reminder presets.
     const quickRow = el("div", "mi-grid-4");
     const setRemindTs = ts => {
       item.remindAt = ts;
@@ -1744,12 +1976,8 @@ function menuPanel(item, c) {
     quickRow.appendChild(chip("", t.quickToday18, false, () => setRemindTs(todayMs() + 18 * 3600000)));
     quickRow.appendChild(chip("", t.quickTmr9, false, () => setRemindTs(addDays(todayMs(), 1) + 9 * 3600000)));
     quickRow.appendChild(chip("", t.quickMon9, false, () => setRemindTs(nextMon())));
-    if (item.remindAt) {
-      quickRow.appendChild(chip(G.cancel, t.remindClear, false, () => setRemindTs(0)));
-    }
     wrap.appendChild(quickRow);
 
-    // Native visual date + time pickers (no manual string typing required).
     const pickerRow = el("div", "mi-picker-row");
     const dateInp = el("input", "mi-picker");
     dateInp.type = "date";
@@ -1780,6 +2008,9 @@ function menuPanel(item, c) {
     pickerRow.appendChild(dateInp);
     pickerRow.appendChild(timeInp);
     wrap.appendChild(pickerRow);
+    if (item.remindAt) {
+      wrap.appendChild(menuItem(G.cancel, t.remindClear, () => setRemindTs(0)));
+    }
 
     wrap.appendChild(menuSep());
     wrap.appendChild(cfgLabel(t.overdueCfg));
@@ -1799,23 +2030,84 @@ function menuPanel(item, c) {
     }
     wrap.appendChild(prRow);
   } else if (menuField === "tags") {
-    wrap.appendChild(menuHeader(t.addTag));
-    const current = item.tags[0] || "";
-    const presets = (typeof PRESET_TAGS !== "undefined") ? PRESET_TAGS : [];
-    for (const p of presets) {
-      const label = pickLang(p);
-      const b = menuItem("", label, () => {
-        item.tags = p.id ? [p.id] : [];
-        save();
-        // Re-render first so the new tag appears immediately, then play the menu close animation.
-        render();
-        closeMenu();
-      }, { on: current === p.id, radio: true });
-      const dot = el("span", "tag-dot " + (p.color ? "tag-" + p.color : "tag-none"));
-      const lblEl = b.querySelector(".mi-label");
-      if (lblEl) b.insertBefore(dot, lblEl);
-      wrap.appendChild(b);
+    const headRow = el("div", "mi-title mi-head mi-tag-head");
+    if (menuFromMore) {
+      const back = el("button", "mi-back");
+      back.type = "button";
+      back.title = t.back;
+      back.appendChild(icEl(G.back));
+      back.addEventListener("click", e => {
+        e.stopPropagation();
+        menuField = "more";
+        menuFromMore = false;
+        editing = null;
+        renderPopover();
+      });
+      headRow.appendChild(back);
     }
+    headRow.appendChild(el("span", "", t.addTag));
+    if (item.tags.length) {
+      const clr = el("button", "mi-head-clear", t.noteClear);
+      clr.type = "button";
+      clr.title = t.clearTags;
+      clr.addEventListener("click", e => {
+        e.stopPropagation();
+        item.tags = [];
+        save();
+        render();
+      });
+      headRow.appendChild(clr);
+    }
+    wrap.appendChild(headRow);
+
+    const presetIds = new Set();
+    const presets = (typeof PRESET_TAGS !== "undefined") ? PRESET_TAGS : [];
+    const chipWrap = el("div", "mi-chips mi-tag-chips");
+    for (const p of presets) {
+      if (!p.id) continue;
+      presetIds.add(p.id);
+      const on = item.tags.indexOf(p.id) >= 0;
+      const b = chip("", pickLang(p), on, () => toggleTag(item.id, p.id));
+      b.classList.add("tag-" + (p.color || "blue"));
+      b.insertBefore(el("span", "tag-dot"), b.firstChild);
+      chipWrap.appendChild(b);
+    }
+    const customTags = allTags().filter(tg => !presetIds.has(tg));
+    for (const tg of customTags) {
+      const on = item.tags.indexOf(tg) >= 0;
+      const b = chip("", tg, on, () => toggleTag(item.id, tg));
+      b.classList.add("tag-" + tagColor(tg));
+      b.insertBefore(el("span", "tag-dot"), b.firstChild);
+      chipWrap.appendChild(b);
+    }
+    wrap.appendChild(chipWrap);
+
+    const customRow = el("div", "mi-tag-add-row");
+    const inp = el("input", "mi-text");
+    inp.type = "text";
+    inp.maxLength = MAX_TAG;
+    inp.placeholder = t.tagPh;
+    inp.addEventListener("click", e => e.stopPropagation());
+    const commitTag = () => {
+      const val = cleanText(inp.value, MAX_TAG);
+      if (!val) return;
+      if (item.tags.indexOf(val) < 0 && item.tags.length < MAX_TAGS) {
+        item.tags.push(val);
+        save();
+        render();
+      }
+      inp.value = "";
+    };
+    inp.addEventListener("keydown", e => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); commitTag(); }
+      else if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+    });
+    const addBtn = chip(G.add, "", true, commitTag);
+    addBtn.classList.add("mi-tag-add-btn");
+    customRow.appendChild(inp);
+    customRow.appendChild(addBtn);
+    wrap.appendChild(customRow);
   } else if (menuField === "note") {
     wrap.appendChild(menuHeader(t.noteContent));
     const nwrap = el("div", "mi-note-wrap");
@@ -1910,14 +2202,62 @@ function menuPanel(item, c) {
   } else if (menuField === "due") {
     wrap.appendChild(menuHeader(t.dueDate));
     const wd = new Date(todayMs()).getDay();
+    const weekendDay = addDays(todayMs(), wd === 0 ? 0 : 6 - wd);
     const onDue = x => !!item.due && dayStart(item.due) === x;
-    wrap.appendChild(menuItem("", t.today, () => { setField(item.id, "due", todayMs()); closeMenu(); }, { on: onDue(todayMs()), radio: true }));
-    wrap.appendChild(menuItem("", t.tomorrow, () => { setField(item.id, "due", addDays(todayMs(), 1)); closeMenu(); }, { on: onDue(addDays(todayMs(), 1)), radio: true }));
-    wrap.appendChild(menuItem("", t.week, () => { setField(item.id, "due", addDays(todayMs(), 7)); closeMenu(); }, { on: onDue(addDays(todayMs(), 7)), radio: true }));
-    wrap.appendChild(menuItem("", t.weekend, () => { setField(item.id, "due", addDays(todayMs(), wd === 0 ? 0 : 6 - wd)); closeMenu(); }, { on: onDue(addDays(todayMs(), wd === 0 ? 0 : 6 - wd)), radio: true }));
+    const quick = el("div", "mi-grid-2");
+    quick.appendChild(chip("", t.today, onDue(todayMs()), () => { setField(item.id, "due", todayMs()); closeMenu(); }));
+    quick.appendChild(chip("", t.tomorrow, onDue(addDays(todayMs(), 1)), () => { setField(item.id, "due", addDays(todayMs(), 1)); closeMenu(); }));
+    quick.appendChild(chip("", t.weekend, onDue(weekendDay), () => { setField(item.id, "due", weekendDay); closeMenu(); }));
+    quick.appendChild(chip("", t.week, onDue(addDays(todayMs(), 7)), () => { setField(item.id, "due", addDays(todayMs(), 7)); closeMenu(); }));
+    wrap.appendChild(quick);
+
     wrap.appendChild(menuSep());
-    wrap.appendChild(menuItem(G.clock, item.time ? t.time + " · " + item.time : t.time, () => { editing = { kind: "time", id: item.id }; render(); }));
-    if (item.due) wrap.appendChild(menuItem(G.cancel, t.clearDate, () => { setField(item.id, "due", 0); closeMenu(); }));
+    wrap.appendChild(cfgLabel(t.customDate));
+    const pickerRow = el("div", "mi-picker-row");
+    const dateInp = el("input", "mi-picker");
+    dateInp.type = "date";
+    dateInp.value = formatDateInput(item.due);
+    dateInp.addEventListener("click", e => e.stopPropagation());
+    dateInp.addEventListener("change", e => {
+      e.stopPropagation();
+      if (!dateInp.value) { setField(item.id, "due", 0); return; }
+      const d = Date.parse(dateInp.value + "T00:00:00");
+      if (d > 0) setField(item.id, "due", d);
+    });
+    const timeInp = el("input", "mi-picker");
+    timeInp.type = "time";
+    timeInp.value = item.time || "";
+    timeInp.addEventListener("click", e => e.stopPropagation());
+    timeInp.addEventListener("change", e => {
+      e.stopPropagation();
+      item.time = parseClock(timeInp.value);
+      if (item.time && !item.due) item.due = todayMs();
+      item.notified = false;
+      item.dueNotified = false;
+      item.overdueDay = 0;
+      item.overdueAt = 0;
+      item.snoozeUntil = 0;
+      save();
+      render();
+    });
+    pickerRow.appendChild(dateInp);
+    pickerRow.appendChild(timeInp);
+    wrap.appendChild(pickerRow);
+
+    if (item.due || item.time) {
+      wrap.appendChild(menuSep());
+      wrap.appendChild(menuItem(G.cancel, t.clearDate, () => {
+        item.due = 0;
+        item.time = "";
+        item.notified = false;
+        item.dueNotified = false;
+        item.overdueDay = 0;
+        item.overdueAt = 0;
+        item.snoozeUntil = 0;
+        save();
+        closeMenu();
+      }));
+    }
   } else if (menuField === "images") {
     wrap.appendChild(menuHeader(t.image));
     const row = el("div", "img-row");
@@ -1931,11 +2271,37 @@ function menuPanel(item, c) {
         img.addEventListener("click", e => { e.stopPropagation(); openLightbox(ref); });
         imgWrap.appendChild(img);
       } else {
+        const fname = ref.slice(5);
         const saved = el("div", "saved-img");
         saved.title = t.fileNoPreview;
+        saved.style.cursor = "pointer";
         saved.appendChild(el("span", "ic", G.image));
-        saved.appendChild(el("span", "", ref.slice(5)));
+        saved.appendChild(el("span", "", fname));
+        saved.addEventListener("click", e => {
+          e.stopPropagation();
+          if (pf.data && typeof pf.data.reveal === "function") pf.data.reveal(fname).catch(() => {});
+        });
         imgWrap.appendChild(saved);
+        if (pf.data && typeof pf.data.readBytes === "function") {
+          loadFileObjectUrl(fname).then(url => {
+            if (!url || !imgWrap.isConnected) return;
+            const img = el("img", "thumb");
+            img.src = url;
+            img.alt = fname;
+            img.style.cursor = "zoom-in";
+            img.addEventListener("click", e => { e.stopPropagation(); openLightbox(url); });
+            if (saved.parentNode === imgWrap) imgWrap.replaceChild(img, saved);
+          });
+        }
+        if (pf.data && typeof pf.data.reveal === "function") {
+          const rev = el("span", "img-reveal ic", G.folder);
+          rev.title = t.revealFile || t.fileNoPreview;
+          rev.addEventListener("click", e => {
+            e.stopPropagation();
+            pf.data.reveal(fname).catch(() => {});
+          });
+          imgWrap.appendChild(rev);
+        }
       }
       const del = el("span", "img-del ic", G.cancel);
       del.title = t.removeImg;
@@ -1943,24 +2309,84 @@ function menuPanel(item, c) {
       imgWrap.appendChild(del);
       row.appendChild(imgWrap);
     }
-    wrap.appendChild(row);
-    wrap.appendChild(menuItem(G.add, t.imgTip || t.image, () => toast(t.imgTip || t.image)));
+    if (item.images.length) wrap.appendChild(row);
+    const tipText = (pf.data && typeof pf.data.readBytes === "function") ? t.imgTipFileOnly : t.imgTipPreview;
+    wrap.appendChild(menuItem(G.add, tipText, () => toast(tipText)));
   } else if (menuField === "more") {
-    const rm = item.remindOverride === "off" ? G.bellOff : G.bell;
-    wrap.appendChild(menuItem(G.refresh, t.repeatMode, () => { menuField = "repeat"; menuFromMore = true; render(); }));
+    // Inline 1-click Priority selector at top of context / more menu.
+    wrap.appendChild(cfgLabel(t.priority));
+    const prioRow = el("div", "mi-grid-4");
+    for (const p of PRIORITIES) {
+      const lbl = ({ none: t.prioNone, low: t.prioLow, med: t.prioMed, high: t.prioHigh })[p];
+      const ch = el("button", "mi-chip prio-chip" + (item.priority === p ? " on" : "") + (p !== "none" ? " prio-chip-" + p : ""));
+      ch.type = "button";
+      ch.appendChild(prioDotEl(p));
+      ch.appendChild(document.createTextNode(lbl));
+      ch.addEventListener("click", e => { e.stopPropagation(); setField(item.id, "priority", p); closeMenu(); });
+      prioRow.appendChild(ch);
+    }
+    wrap.appendChild(prioRow);
+
+    // Inline 1-click Due Date shortcuts.
+    wrap.appendChild(cfgLabel(t.dueDate));
+    const dueRow = el("div", "mi-grid-4");
+    const onDue = x => !!item.due && dayStart(item.due) === x;
+    dueRow.appendChild(chip("", t.today, onDue(todayMs()), () => { setField(item.id, "due", todayMs()); closeMenu(); }));
+    dueRow.appendChild(chip("", t.tomorrow, onDue(addDays(todayMs(), 1)), () => { setField(item.id, "due", addDays(todayMs(), 1)); closeMenu(); }));
+    dueRow.appendChild(chip("", t.week, onDue(addDays(todayMs(), 7)), () => { setField(item.id, "due", addDays(todayMs(), 7)); closeMenu(); }));
+    dueRow.appendChild(chip(G.calendar, "…", false, () => { menuField = "due"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(dueRow);
+
+    wrap.appendChild(menuSep());
+    wrap.appendChild(menuItem(G.tag, t.addTag, () => { menuField = "tags"; menuFromMore = true; renderPopover(); }, {
+      meta: item.tags.length ? String(item.tags.length) : ""
+    }));
+    wrap.appendChild(menuItem(G.refresh, t.repeatMode, () => { menuField = "repeat"; menuFromMore = true; renderPopover(); }, {
+      meta: (item.repeatMode && item.repeatMode !== "none") ? repeatBadge(item) : ""
+    }));
     if (item.repeatMode && item.repeatMode !== "none" && !item.repeatEnded) {
       wrap.appendChild(menuItem(G.skip, t.skipCycle, () => { skipCycle(item.id); closeMenu(); }));
     }
-    wrap.appendChild(menuItem(G.clock, t.remindCfg, () => { menuField = "remind"; menuFromMore = true; render(); }));
-    wrap.appendChild(menuItem(G.image, t.image, () => { menuField = "images"; menuFromMore = true; render(); }));
+    wrap.appendChild(menuItem(G.clock, t.remindCfg, () => { menuField = "remind"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(menuItem(G.color, t.cardColor, () => { menuField = "color"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(menuItem(G.note, t.noteContent, () => { menuField = "note"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(menuItem(G.image, t.image, () => { menuField = "images"; menuFromMore = true; renderPopover(); }, {
+      meta: item.images.length ? String(item.images.length) : ""
+    }));
+
     wrap.appendChild(menuSep());
+    if (!item.parent) {
+      wrap.appendChild(menuItem(G.add, t.subtask, () => {
+        closeMenuState();
+        item.collapsed = false;
+        inlineSubAddId = item.id;
+        render();
+      }));
+    }
+    wrap.appendChild(menuItem(G.edit, t.rename, () => {
+      const targetId = item.id;
+      closeMenuState();
+      render();
+      const textEl = $("list") && $("list").querySelector('.task[data-id="' + targetId + '"] .t-text');
+      const liveItem = findItem(targetId);
+      if (liveItem && textEl) startInlineRename(liveItem, textEl);
+    }));
+    wrap.appendChild(menuItem(G.copy, t.duplicate, () => { closeMenuState(); duplicateTask(item.id); }));
+
+    if (!item.done && (item.due || item.remindAt)) {
+      if (item.snoozeUntil > Date.now()) {
+        wrap.appendChild(menuItem(G.bell, t.resumeRemind, () => { resumeReminder(item.id); closeMenu(); }));
+      } else {
+        wrap.appendChild(menuItem(G.bell, t.snooze, () => { snooze(item.id, 10); closeMenu(); }));
+      }
+    }
+    const rm = item.remindOverride === "off" ? G.bellOff : G.bell;
     const remindLabel = () => item.remindOverride === "off" ? t.remindOff : item.remindOverride === "on" ? t.remindOn : t.remindDefault;
     const remindBtn = menuItem(rm, remindLabel(), () => {
       const order = ["", "off", "on"];
       item.remindOverride = order[(order.indexOf(item.remindOverride) + 1) % order.length];
       item.notified = false;
       item.dueNotified = false;
-      // Update in place instead of rebuilding the whole menu.
       const ico = remindBtn.querySelector(".mi-ico");
       const lbl = remindBtn.querySelector(".mi-label");
       if (ico) ico.textContent = item.remindOverride === "off" ? G.bellOff : G.bell;
@@ -1968,7 +2394,7 @@ function menuPanel(item, c) {
       save();
     });
     wrap.appendChild(remindBtn);
-    if (item.snoozeUntil > Date.now()) wrap.appendChild(menuItem(G.bell, t.snooze, () => { snooze(item.id, 10); closeMenu(); }));
+
     wrap.appendChild(menuSep());
     wrap.appendChild(menuItem(G.delete, confirmDelId === item.id ? t.delConfirm : t.del, () => removeTask(item.id), { danger: true }));
   }
@@ -2003,14 +2429,14 @@ function closeLightbox() {
 
 function scheduleHoverCard(item, anchor) {
   hideHoverCard();
-  if (expandedId || dragId || historyOpen) return;
+  if (expandedId || dragId || historyOpen || settingsOpen) return;
   const kids = childrenOf(item.id);
   const hasContent = !!(item.note || kids.length || item.images.length || item.due || item.remindAt || (item.repeatMode && item.repeatMode !== "none") || item.priority !== "none" || item.tags.length);
   if (!hasContent) return;
   hoverTaskId = item.id;
   hoverTimer = setTimeout(() => {
     hoverTimer = null;
-    if (hoverTaskId !== item.id || expandedId || dragId || historyOpen) return;
+    if (hoverTaskId !== item.id || expandedId || dragId || historyOpen || settingsOpen) return;
     showHoverCard(item, kids, anchor);
   }, 360);
 }
@@ -2033,13 +2459,11 @@ function showHoverCard(item, kids, anchor) {
   }
   if (item.starred) addPill("★", true);
   for (const tag of item.tags) {
-    const preset = (typeof PRESET_TAGS !== "undefined" && PRESET_TAGS.find(p => p.id === tag)) || null;
-    addPill("#" + (preset ? pickLang(preset) : tag), false);
+    addPill("#" + tagMeta(tag).label, false);
   }
   if (meta.children.length) head.appendChild(meta);
   hc.appendChild(head);
 
-  // Full schedule details section (due date, reminder time, repeat rule).
   const schedRows = [];
   if (item.due) {
     schedRows.push([t.hcDue, dueLabel(item.due, c.dateStyle) + (item.time ? " " + item.time : "") + " (" + formatDateInput(item.due) + ")"]);
@@ -2116,11 +2540,23 @@ function showHoverCard(item, kids, anchor) {
         box.appendChild(img);
         grid.appendChild(box);
       } else {
+        const fname = ref.slice(5);
         const f = el("div", "hc-file");
         f.title = t.fileNoPreview;
         f.appendChild(icEl(G.image));
-        f.appendChild(el("span", "hc-file-txt", ref.slice(5)));
+        f.appendChild(el("span", "hc-file-txt", fname));
         grid.appendChild(f);
+        if (pf.data && typeof pf.data.readBytes === "function") {
+          loadFileObjectUrl(fname).then(url => {
+            if (!url || !f.isConnected) return;
+            const box = el("div", "hc-thumb-box");
+            const img = el("img", "hc-thumb");
+            img.src = url;
+            img.alt = fname;
+            box.appendChild(img);
+            if (f.parentNode === grid) grid.replaceChild(box, f);
+          });
+        }
       }
     }
     sec.appendChild(grid);
@@ -2128,7 +2564,6 @@ function showHoverCard(item, kids, anchor) {
     hc.appendChild(sec);
   }
 
-  // Anchor to the hovered title text with a balanced card width (not stretching full row).
   const r = anchor.getBoundingClientRect();
   const margin = 8;
   const maxW = Math.max(220, window.innerWidth - margin * 2);
@@ -2191,7 +2626,6 @@ function renderPopover() {
   const prevSc = sameField ? pop.querySelector(".pop-scroll") : null;
   const prevScrollTop = prevSc ? prevSc.scrollTop : 0;
 
-  // Refresh anchor rect from live DOM element when available so resize/layout shifts stay snapped.
   if (menuAnchorEl && menuAnchorEl.isConnected && menuAnchorEl.getBoundingClientRect) {
     const r = menuAnchorEl.getBoundingClientRect();
     if (r.width || r.height) {
@@ -2201,9 +2635,7 @@ function renderPopover() {
 
   document.body.classList.add("has-pop");
   pop.classList.remove("pop-closing");
-  pop.classList.toggle("pop-wide", menuField === "repeat" || menuField === "remind" || menuField === "note");
-  // Only smooth-slide position when staying inside the same menu (e.g. submenu resize).
-  // Switching to a different button/task snaps immediately for crisp responsiveness.
+  pop.classList.toggle("pop-wide", menuField === "repeat" || menuField === "remind" || menuField === "note" || menuField === "due" || menuField === "more");
   pop.classList.toggle("pop-smooth", isSameTask && !sameField);
   pop.innerHTML = "";
   const sc = el("div", "pop-scroll");
@@ -2227,35 +2659,75 @@ function renderPopover() {
   let placedAbove = false;
   if (menuAnchor) {
     const a = menuAnchor;
-    const pw = pop.offsetWidth;
-    const ph = pop.offsetHeight;
+    const gap = 10;
     const margin = 8;
+    const pw = pop.offsetWidth;
+    const naturalH = pop.offsetHeight;
     const anchorCenterX = (a.left + a.right) / 2;
     const anchorCenterY = (a.top + a.bottom) / 2;
 
-    // Align left edge when anchor is on left half, right edge when on right half.
-    let left = anchorCenterX < window.innerWidth / 2 ? a.left : (a.right - pw);
-    if (left < margin) left = margin;
-    if (left + pw > window.innerWidth - margin) left = window.innerWidth - pw - margin;
+    const spaceRight = Math.max(0, window.innerWidth - (a.right + gap) - margin);
+    const spaceLeft = Math.max(0, (a.left - gap) - margin);
+    const spaceBelow = Math.max(0, window.innerHeight - (a.bottom + gap) - margin);
+    const spaceAbove = Math.max(0, (a.top - gap) - margin);
+    const bestX = Math.max(spaceRight, spaceLeft);
+    const bestY = Math.max(spaceBelow, spaceAbove);
 
-    let top = a.bottom + 6;
-    if (top + ph > window.innerHeight - margin) {
-      const aboveTop = a.top - ph - 6;
-      if (aboveTop >= margin || aboveTop > window.innerHeight - margin - (top + ph)) {
-        top = Math.max(margin, aboveTop);
-        placedAbove = true;
+    let left = margin;
+    let top = margin;
+    let maxH = window.innerHeight - margin * 2;
+    let ox = 0;
+    let oy = 0;
+
+    // Prefer whichever axis actually has more room: in wide/short fences, open to the right or left
+    // so the menu gets the full fence height and stays completely clear of the clicked row.
+    const preferHorizontal = bestX >= pw && (bestY < naturalH || bestX > bestY * 1.1);
+    if (preferHorizontal) {
+      const putRight = spaceRight >= pw && (spaceRight >= spaceLeft || spaceLeft < pw);
+      left = putRight ? (a.right + gap) : (a.left - pw - gap);
+      maxH = Math.max(100, window.innerHeight - margin * 2);
+      const actualH = Math.min(naturalH, maxH);
+      top = Math.max(margin, Math.min(window.innerHeight - actualH - margin, Math.round(anchorCenterY - actualH / 2)));
+      ox = putRight ? 0 : pw;
+      oy = Math.max(8, Math.min(actualH - 8, Math.round(anchorCenterY - top)));
+      placedAbove = false;
+    } else if (bestY >= 100) {
+      left = anchorCenterX < window.innerWidth / 2 ? a.left : (a.right - pw);
+      if (left + pw > window.innerWidth - margin) left = window.innerWidth - pw - margin;
+      if (left < margin) left = margin;
+
+      const putBelow = spaceBelow >= naturalH || spaceBelow >= spaceAbove;
+      if (putBelow) {
+        maxH = Math.max(100, spaceBelow);
+        top = a.bottom + gap;
+        placedAbove = false;
+        oy = 0;
       } else {
-        top = Math.max(margin, window.innerHeight - ph - margin);
+        maxH = Math.max(100, spaceAbove);
+        const actualH = Math.min(naturalH, maxH);
+        top = Math.max(margin, a.top - actualH - gap);
+        placedAbove = true;
+        oy = actualH;
       }
+      ox = Math.max(8, Math.min(pw - 8, Math.round(anchorCenterX - left)));
+    } else {
+      // Extreme tiny window: put beside cursor on whichever side has more width.
+      const putRight = spaceRight >= spaceLeft;
+      left = putRight ? Math.min(window.innerWidth - pw - margin, a.right + gap) : Math.max(margin, a.left - pw - gap);
+      maxH = Math.max(96, window.innerHeight - margin * 2);
+      top = margin;
+      ox = putRight ? 0 : pw;
+      oy = Math.round(maxH / 2);
     }
-    const ox = Math.max(8, Math.min(pw - 8, Math.round(anchorCenterX - left)));
-    const oy = placedAbove ? ph : Math.max(0, Math.min(ph, Math.round(anchorCenterY - top)));
+
+    pop.style.maxHeight = maxH + "px";
     pop.style.setProperty("--pop-ox", ox + "px");
     pop.style.setProperty("--pop-oy", oy + "px");
     pop.style.left = Math.round(left) + "px";
     pop.style.top = Math.round(top) + "px";
     pop.style.transform = "none";
   } else {
+    pop.style.maxHeight = "calc(100vh - 16px)";
     pop.style.setProperty("--pop-ox", "50%");
     pop.style.setProperty("--pop-oy", "50%");
     pop.style.left = "50%";
@@ -2290,7 +2762,6 @@ function closeMenu() {
       pop.hidden = true;
       pop.innerHTML = "";
     }, 130);
-    // Update task row highlight without tearing down the exiting popover.
     const openRow = $("list") && $("list").querySelector(".task.open");
     if (openRow) openRow.classList.remove("open");
     return;
@@ -2348,8 +2819,6 @@ function editorNode(item) {
 function resolveTheme(explicitTheme, c) {
   c = c || cfg();
   if (c.popupTheme === "light" || c.popupTheme === "dark") return c.popupTheme;
-  // Invert the host background tone in auto mode so UI cards stand out clearly:
-  // dark wallpaper ("dark") gets light UI cards; light wallpaper ("light") gets dark UI cards.
   const hostTheme = explicitTheme || (typeof pf !== "undefined" ? pf.theme : "");
   if (hostTheme === "dark") return "light";
   if (hostTheme === "light") return "dark";
@@ -2357,8 +2826,10 @@ function resolveTheme(explicitTheme, c) {
 }
 
 function applyTheme(explicitTheme, c) {
+  c = c || cfg();
   const mode = resolveTheme(explicitTheme, c);
   document.body.dataset.pop = mode;
+  document.body.dataset.density = c.density || "comfortable";
   document.documentElement.dataset.theme = mode;
   document.documentElement.style.colorScheme = mode;
   return mode;
@@ -2389,6 +2860,266 @@ function scheduleMarquees() {
   marqueeRaf = requestAnimationFrame(updateMarquees);
 }
 
+// --- Backup export / import helpers ---
+function exportBackup() {
+  try {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "flow-todo-backup-" + formatDateInput(Date.now()) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(pickLang({ en: "Backup exported", "zh-CN": "已导出备份", "zh-TW": "已匯出備份" }));
+  } catch (e) {
+    toast(pickLang({ en: "Export failed", "zh-CN": "导出失败", "zh-TW": "匯出失敗" }));
+  }
+}
+
+function importBackup() {
+  const fi = document.createElement("input");
+  fi.type = "file";
+  fi.accept = ".json,application/json";
+  fi.addEventListener("change", () => {
+    const f = fi.files && fi.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || !Array.isArray(parsed.items)) throw new Error("invalid");
+        state = sanitizeState(parsed, state.prefs);
+        save();
+        render();
+        toast(pickLang({ en: "Backup imported", "zh-CN": "已导入备份", "zh-TW": "已匯入備份" }));
+      } catch (err) {
+        toast(pickLang({ en: "Invalid backup file", "zh-CN": "备份文件格式无效", "zh-TW": "備份檔案格式無效" }));
+      }
+    };
+    reader.readAsText(f);
+  });
+  fi.click();
+}
+
+// --- Built-in Settings GUI Panel ---
+function renderSettingsPanel(container, c) {
+  const p = state.prefs;
+  const wrap = el("div", "inline-panel panel-full-card settings-panel");
+
+  // Single merged compact header: title icon + segmented tabs + close button (saves a full row of height).
+  const head = el("div", "panel-sticky-head set-top-bar");
+  const titleBox = el("div", "panel-title-group set-title-mini");
+  titleBox.appendChild(icEl(G.settings, "panel-title-ico"));
+  titleBox.appendChild(el("span", "panel-title-txt", t.settings));
+  head.appendChild(titleBox);
+
+  const tabs = [
+    ["display", t.settingsTabDisplay],
+    ["tasks", t.settingsTabTasks],
+    ["remind", t.settingsTabRemind],
+    ["data", t.settingsTabData]
+  ];
+  const tabBar = el("div", "set-tabs-inline");
+  for (const [id, label] of tabs) {
+    const tb = el("button", "set-tab" + (settingsTab === id ? " on" : ""), label);
+    tb.type = "button";
+    tb.addEventListener("click", () => {
+      if (settingsTab === id) return;
+      settingsTab = id;
+      render();
+    });
+    tabBar.appendChild(tb);
+  }
+  head.appendChild(tabBar);
+
+  const closeBtn = el("button", "panel-close-btn", "×");
+  closeBtn.type = "button";
+  closeBtn.title = t.historyBack;
+  closeBtn.addEventListener("click", () => { settingsOpen = false; animateListSwap = true; render(); });
+  head.appendChild(closeBtn);
+  wrap.appendChild(head);
+
+  const body = el("div", "panel-scroll set-body" + (settingsTab === "data" ? " set-body-data" : " set-body-grid"));
+
+  const addToggleRow = (label, checked, onChange) => {
+    const row = el("label", "set-row set-row-toggle");
+    row.appendChild(el("span", "set-label", label));
+    const sw = el("button", "set-toggle" + (checked ? " on" : ""));
+    sw.type = "button";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", checked ? "true" : "false");
+    sw.appendChild(el("span", "set-toggle-thumb"));
+    sw.addEventListener("click", e => { e.preventDefault(); onChange(!checked); });
+    row.appendChild(sw);
+    body.appendChild(row);
+  };
+
+  const addChoiceRow = (label, current, options, onChange, cols) => {
+    const block = el("div", "set-block");
+    block.appendChild(el("div", "set-label", label));
+    const group = el("div", "set-pills" + (cols ? " cols-" + cols : ""));
+    for (const [val, txt] of options) {
+      const btn = el("button", "set-pill" + (current === val ? " on" : ""), txt);
+      btn.type = "button";
+      btn.addEventListener("click", () => onChange(val));
+      group.appendChild(btn);
+    }
+    block.appendChild(group);
+    body.appendChild(block);
+  };
+
+  if (settingsTab === "display") {
+    addChoiceRow(t.setTheme, p.popupTheme, [
+      ["auto", t.setThemeAuto],
+      ["dark", t.setThemeDark],
+      ["light", t.setThemeLight]
+    ], v => setPref("popupTheme", v), 3);
+
+    addChoiceRow(t.setDensity, p.density, [
+      ["comfortable", t.setDensityComfort],
+      ["compact", t.setDensityCompact]
+    ], v => setPref("density", v), 2);
+
+    addChoiceRow(t.setDueStyle, p.dueStyle, [
+      ["rel", t.setDueRel],
+      ["md", t.setDueMd],
+      ["off", t.setDueOff]
+    ], v => setPref("dueStyle", v), 3);
+
+    addToggleRow(t.setShowProgress, p.showProgress, v => setPref("showProgress", v));
+    addToggleRow(t.setShowImages, p.showImages, v => setPref("showImages", v));
+    addToggleRow(t.setShowCaption, p.showCaption, v => setPref("showCaption", v));
+    addToggleRow(t.setHideDone, p.hideDone, v => setPref("hideDone", v));
+  } else if (settingsTab === "tasks") {
+    addChoiceRow(t.setSortBy, p.sortBy, [
+      ["manual", pickLang(SORT_LABEL.manual)],
+      ["priority", pickLang(SORT_LABEL.priority)],
+      ["due", pickLang(SORT_LABEL.due)],
+      ["created", pickLang(SORT_LABEL.created)]
+    ], v => setPref("sortBy", v), 4);
+
+    addChoiceRow(t.setGroupBy, p.groupBy, [
+      ["none", pickLang(GROUP_LABEL.none)],
+      ["tag", pickLang(GROUP_LABEL.tag)],
+      ["priority", pickLang(GROUP_LABEL.priority)],
+      ["due", pickLang(GROUP_LABEL.due)]
+    ], v => setPref("groupBy", v), 4);
+
+    addChoiceRow(t.setDoneSort, p.doneSort, [
+      ["keep", t.setDoneKeep],
+      ["bottom", t.setDoneBottom],
+      ["bottomRecent", t.setDoneRecent],
+      ["bottomOldest", t.setDoneOldest]
+    ], v => setPref("doneSort", v), 2);
+
+    addChoiceRow(t.setDefPriority, p.defaultPriority, [
+      ["none", t.prioNone],
+      ["low", t.prioLow],
+      ["med", t.prioMed],
+      ["high", t.prioHigh]
+    ], v => setPref("defaultPriority", v), 4);
+
+    addChoiceRow(t.setDefRepeat, p.defaultRepeat, [
+      ["none", pickLang(REP_LABEL.none)],
+      ["daily", pickLang(REP_LABEL.daily)],
+      ["weekly", pickLang(REP_LABEL.weekly)],
+      ["monthly", pickLang(REP_LABEL.monthly)],
+      ["yearly", pickLang(REP_LABEL.yearly)],
+      ["custom", pickLang(REP_LABEL.custom)]
+    ], v => setPref("defaultRepeat", v), 3);
+
+    addChoiceRow(t.setDoneLink, p.doneLink, [
+      ["off", t.setDoneLinkOff],
+      ["auto", t.setDoneLinkAuto],
+      ["both", t.setDoneLinkBoth]
+    ], v => setPref("doneLink", v), 3);
+
+    addToggleRow(t.setConfirmDelete, p.confirmDelete, v => setPref("confirmDelete", v));
+  } else if (settingsTab === "remind") {
+    addChoiceRow(t.setRemindBefore, p.remindBefore, [
+      ["off", t.remindBeforeOff],
+      ["0", t.remindBeforeAt],
+      ["5", fmt(t.remindMin, 5)],
+      ["15", fmt(t.remindMin, 15)],
+      ["60", fmt(t.remindHour, 1)],
+      ["1440", fmt(t.remindDay, 1)]
+    ], v => setPref("remindBefore", v), 3);
+
+    addChoiceRow(t.setOverdue, p.overdue, [
+      ["off", t.overdueOff],
+      ["1", fmt(t.overdueEvery, 1)],
+      ["6", fmt(t.overdueEvery, 6)],
+      ["24", t.overdueOnce]
+    ], v => setPref("overdue", v), 4);
+
+    addToggleRow(t.setNotifySound, p.notifySound, v => setPref("notifySound", v));
+
+    addChoiceRow(t.setAutoArchive, state.autoArchiveDays || 0, ARCHIVE_DAYS_OPTS.map(d => [
+      d, d === 0 ? t.archiveOff : fmt(t.archiveDays, d)
+    ]), d => {
+      state.autoArchiveDays = d;
+      runAutoArchive(true);
+      save();
+      render();
+    }, 5);
+  } else if (settingsTab === "data") {
+    const st = stats(c);
+    const bytes = byteLen(JSON.stringify(state));
+    const kb = Math.max(1, Math.round(bytes / 1024));
+    const maxKb = Math.round(MAX_SAVE_BYTES / 1024);
+    const pct = Math.min(100, Math.round(bytes / MAX_SAVE_BYTES * 100));
+
+    const summary = el("div", "set-card");
+    summary.appendChild(el("div", "set-card-title", t.setDataSummary));
+    summary.appendChild(el("div", "set-card-sub", fmt(t.setDataStats, st.total, st.subtasks, st.done)));
+    summary.appendChild(el("div", "set-card-sub", fmt(t.setStorage, kb, maxKb)));
+    const bar = el("div", "set-meter");
+    const fill = el("div", "set-meter-fill" + (pct > 80 ? " warn" : ""));
+    fill.style.width = pct + "%";
+    bar.appendChild(fill);
+    summary.appendChild(bar);
+
+    const actions = el("div", "set-actions");
+    actions.appendChild(makeSw(t.setExport, false, exportBackup, G.exportIcon));
+    actions.appendChild(makeSw(t.setImport, false, importBackup, G.importIcon));
+    actions.appendChild(makeSw(t.clearDone, false, clearCompletedTasks, G.delete));
+    if (pf.data && typeof pf.data.reveal === "function") {
+      actions.appendChild(makeSw(t.setRevealData, false, () => pf.data.reveal(DATA_FILE).catch(() => {}), G.folder));
+    }
+    actions.appendChild(makeSw(t.setResetPrefs, false, resetPrefs, G.reset));
+    summary.appendChild(actions);
+    body.appendChild(summary);
+
+    const kbCard = el("div", "set-card");
+    kbCard.appendChild(el("div", "set-card-title", t.setShortcuts));
+    const kbGrid = el("div", "set-kb-grid");
+    const pairs = [
+      ["↑ / ↓", pickLang({ en: "Select task", "zh-CN": "选择任务", "zh-TW": "選擇任務" })],
+      ["Space", pickLang({ en: "Toggle done", "zh-CN": "切换完成", "zh-TW": "切換完成" })],
+      ["E / Enter", t.rename],
+      ["N", t.note],
+      ["D / P / T", pickLang({ en: "Due / Priority / Tag", "zh-CN": "日期 / 优先 / 标签", "zh-TW": "日期 / 優先 / 標籤" })],
+      ["R / C / S", pickLang({ en: "Repeat / Color / Star", "zh-CN": "循环 / 颜色 / 收藏", "zh-TW": "循環 / 顏色 / 收藏" })],
+      ["Shift+Enter", t.subtask],
+      ["A / / / ,", pickLang({ en: "Add / Filter / Settings", "zh-CN": "添加 / 筛选 / 设置", "zh-TW": "新增 / 篩選 / 設定" })],
+      ["Ctrl+Click", pickLang({ en: "Multi-select", "zh-CN": "多选批量操作", "zh-TW": "多選批次操作" })]
+    ];
+    for (const [k, desc] of pairs) {
+      const r = el("div", "set-kb-item");
+      r.appendChild(el("kbd", "set-kbd", k));
+      r.appendChild(el("span", "set-kb-desc", desc));
+      kbGrid.appendChild(r);
+    }
+    kbCard.appendChild(kbGrid);
+    body.appendChild(kbCard);
+  }
+
+  wrap.appendChild(body);
+  container.appendChild(wrap);
+}
+
 function render(opts) {
   if (!loaded) return;
   clearTitleClickTimer();
@@ -2411,26 +3142,65 @@ function render(opts) {
   }
 
   const add = $("addInput");
-  add.placeholder = t.add;
-  if (document.activeElement !== add) add.value = "";
+  if (add) add.placeholder = t.add;
+  const addBtn = $("addSubmit");
+  if (addBtn) {
+    addBtn.title = t.addTaskTip;
+    addBtn.hidden = !(add && add.value.trim());
+  }
+  const entryEl = $("entry");
+  if (entryEl) {
+    entryEl.hidden = false;
+    entryEl.classList.toggle("entry-collapsed", !!(settingsOpen || historyOpen));
+  }
 
   const prog = $("progress");
-  prog.textContent = st.done + "/" + st.total;
-  prog.title = pickLang({
-    en: "Done " + st.done + "/" + st.total + " · Open " + st.open + " · Today " + st.todayOpen + " · Overdue " + st.overdue,
-    "zh-CN": "已完成 " + st.done + "/" + st.total + " · 待办 " + st.open + " · 今日 " + st.todayOpen + " · 逾期 " + st.overdue,
-    "zh-TW": "已完成 " + st.done + "/" + st.total + " · 待辦 " + st.open + " · 今日 " + st.todayOpen + " · 逾期 " + st.overdue
-  });
-  prog.style.setProperty("--pct", (st.total ? Math.round(st.done / st.total * 100) : 0) + "%");
+  if (prog) {
+    prog.textContent = st.done + "/" + st.total;
+    prog.title = pickLang({
+      en: "Done " + st.done + "/" + st.total + " · Open " + st.open + " · Today " + st.todayOpen + " · Overdue " + st.overdue + " (click for History)",
+      "zh-CN": "已完成 " + st.done + "/" + st.total + " · 待办 " + st.open + " · 今日 " + st.todayOpen + " · 逾期 " + st.overdue + "（点击打开回顾）",
+      "zh-TW": "已完成 " + st.done + "/" + st.total + " · 待辦 " + st.open + " · 今日 " + st.todayOpen + " · 逾期 " + st.overdue + "（點擊開啟回顧）"
+    });
+    prog.style.setProperty("--pct", (st.total ? Math.round(st.done / st.total * 100) : 0) + "%");
+  }
 
   const fw = $("filterWrap");
-  fw.hidden = false;
-  fw.classList.toggle("collapsed", !filterOpen);
+  if (fw) fw.classList.toggle("collapsed", !filterOpen);
   const filter = $("filterInput");
-  filter.placeholder = t.filter;
-  if (!filterComposing && document.activeElement !== filter) filter.value = v.text;
+  if (filter) {
+    filter.placeholder = t.filter;
+    if (!filterComposing && document.activeElement !== filter) filter.value = v.text;
+  }
   const fClear = $("filterClear");
   if (fClear) fClear.hidden = !(v.text || v.tagFilter);
+
+  const filterTagBar = $("filterTagBar");
+  const tagNames = allTags();
+  if (filterTagBar) {
+    if (filterOpen && tagNames.length > 0) {
+      filterTagBar.hidden = false;
+      filterTagBar.innerHTML = "";
+      for (const tag of tagNames) {
+        filterTagBar.appendChild(tagFilterChip(tag, v.tagFilter === tag, () => {
+          state.view.tagFilter = v.tagFilter === tag ? "" : tag;
+          save();
+          render();
+        }));
+      }
+      const mgrBtn = el("button", "filter-mgr-btn" + (tagMgrOpen ? " on" : ""), pickLang({ en: "Manage", "zh-CN": "管理标签", "zh-TW": "管理標籤" }));
+      mgrBtn.type = "button";
+      mgrBtn.addEventListener("click", () => {
+        tagMgrOpen = !tagMgrOpen;
+        if (tagMgrOpen) { historyOpen = false; tplOpen = false; settingsOpen = false; closeMenuState(); }
+        render();
+      });
+      filterTagBar.appendChild(mgrBtn);
+    } else {
+      filterTagBar.hidden = true;
+      filterTagBar.innerHTML = "";
+    }
+  }
 
   // Persistent quick bar updated in place so buttons never flash or rebuild on click.
   const qb = $("quickBar");
@@ -2452,9 +3222,7 @@ function render(opts) {
       };
       const seg = el("div", "qb-seg");
       const dateRef = makePersistentQb(G.calendar, () => {
-        historyOpen = false;
-        tplOpen = false;
-        tagMgrOpen = false;
+        closeSidePanels();
         closeMenuState();
         const cur = dateModes.indexOf(state.view.dateMode);
         state.view.dateMode = dateModes[((cur < 0 ? 0 : cur) + 1) % dateModes.length];
@@ -2465,9 +3233,7 @@ function render(opts) {
       seg.appendChild(dateRef.btn);
       seg.appendChild(el("span", "qb-sep"));
       const doneRef = makePersistentQb(G.check, () => {
-        historyOpen = false;
-        tplOpen = false;
-        tagMgrOpen = false;
+        closeSidePanels();
         closeMenuState();
         const cur = doneModes.indexOf(state.view.doneMode);
         state.view.doneMode = doneModes[((cur < 0 ? 0 : cur) + 1) % doneModes.length];
@@ -2480,6 +3246,7 @@ function render(opts) {
 
       const viewGrp = el("div", "qb-group");
       const sortRef = makePersistentQb(G.sort, () => {
+        if (historyOpen || settingsOpen) { historyOpen = false; settingsOpen = false; }
         state.view.sort = SORTS[(SORTS.indexOf(state.view.sort) + 1) % SORTS.length];
         captureFlipPositions();
         save();
@@ -2487,6 +3254,7 @@ function render(opts) {
         playFlipPositions();
       });
       const groupRef = makePersistentQb(G.group, () => {
+        if (historyOpen || settingsOpen) { historyOpen = false; settingsOpen = false; }
         state.view.group = GROUPS[(GROUPS.indexOf(state.view.group) + 1) % GROUPS.length];
         captureFlipPositions();
         save();
@@ -2499,36 +3267,45 @@ function render(opts) {
 
       const toolsGrp = el("div", "qb-tools");
       const filterRef = makePersistentQb(G.filter, () => {
+        if (historyOpen || settingsOpen) { historyOpen = false; settingsOpen = false; }
         filterOpen = !filterOpen;
         if (!filterOpen) tagMgrOpen = false;
         render();
-        if (filterOpen) setTimeout(() => $("filterInput").focus(), 60);
-      });
+        if (filterOpen) setTimeout(() => { if ($("filterInput")) $("filterInput").focus(); }, 60);
+      }, "qb-icon-tool");
       const histRef = makePersistentQb(G.history, () => {
-        historyOpen = !historyOpen;
-        if (historyOpen) { tplOpen = false; tagMgrOpen = false; closeMenuState(); }
+        const next = !historyOpen;
+        closeSidePanels();
+        historyOpen = next;
+        if (historyOpen) closeMenuState();
         animateListSwap = true;
         render();
-      });
+      }, "qb-icon-tool");
       const tplRef = makePersistentQb(G.note, () => {
-        tplOpen = !tplOpen;
-        if (tplOpen) { historyOpen = false; tagMgrOpen = false; closeMenuState(); }
+        const next = !tplOpen;
+        closeSidePanels();
+        tplOpen = next;
+        if (tplOpen) closeMenuState();
         render();
-      });
+      }, "qb-icon-tool");
+      const setRef = makePersistentQb(G.settings, () => {
+        const next = !settingsOpen;
+        closeSidePanels();
+        settingsOpen = next;
+        if (settingsOpen) closeMenuState();
+        animateListSwap = true;
+        render();
+      }, "qb-icon-tool qb-settings");
       toolsGrp.appendChild(filterRef.btn);
       toolsGrp.appendChild(histRef.btn);
       toolsGrp.appendChild(tplRef.btn);
+      toolsGrp.appendChild(setRef.btn);
       qb.appendChild(toolsGrp);
 
-      const tagWrap = el("div", "qb-tags");
-      tagWrap.style.display = "inline-flex";
-      tagWrap.style.alignItems = "center";
-      tagWrap.style.gap = "4px";
-      qb.appendChild(tagWrap);
-
-      qbRefs = { dateRef, doneRef, sortRef, groupRef, filterRef, histRef, tplRef, tagWrap, tagKey: "" };
+      qbRefs = { dateRef, doneRef, sortRef, groupRef, filterRef, histRef, tplRef, setRef };
     }
 
+    const inSubView = historyOpen || settingsOpen;
     const curDate = dateModes.indexOf(v.dateMode) >= 0 ? v.dateMode : "all";
     const dateIcons = { all: "\uE787", today: "\uE8BF", week: "\uE8C0" };
     if (qbRefs.dateRef.ico) qbRefs.dateRef.ico.textContent = dateIcons[curDate];
@@ -2537,61 +3314,43 @@ function render(opts) {
       today: pickLang({ en: "Today", "zh-CN": "今天", "zh-TW": "今天" }),
       week: pickLang({ en: "Week", "zh-CN": "本周", "zh-TW": "本週" })
     }[curDate];
-    qbRefs.dateRef.btn.classList.toggle("on", curDate !== "all" && !historyOpen);
-    qbRefs.dateRef.btn.title = pickLang({ en: "Date range (click to cycle: All / Today / Week)", "zh-CN": "时间范围（点击切换：全部 / 今天 / 本周）", "zh-TW": "時間範圍（點擊切換：全部 / 今天 / 本週）" });
+    qbRefs.dateRef.btn.classList.toggle("on", curDate !== "all" && !inSubView);
+    qbRefs.dateRef.btn.title = pickLang({ en: "Date range (All / Today / Week)", "zh-CN": "时间范围（全部 / 今天 / 本周）", "zh-TW": "時間範圍（全部 / 今天 / 本週）" });
 
     const curDone = doneModes.indexOf(v.doneMode) >= 0 ? v.doneMode : "all";
     const doneIcons = { all: "\uE8FD", open: "\uE739", done: "\uE73A" };
     if (qbRefs.doneRef.ico) qbRefs.doneRef.ico.textContent = doneIcons[curDone];
     qbRefs.doneRef.lbl.textContent = { all: t.modeAll, open: t.modeOpen, done: t.modeDone }[curDone];
-    qbRefs.doneRef.btn.classList.toggle("on", curDone !== "all" && !historyOpen);
-    qbRefs.doneRef.btn.title = pickLang({ en: "Completion status (click to cycle: All / Open / Done)", "zh-CN": "完成状态（点击切换：全部 / 未完成 / 已完成）", "zh-TW": "完成狀態（點擊切換：全部 / 未完成 / 已完成）" });
+    qbRefs.doneRef.btn.classList.toggle("on", curDone !== "all" && !inSubView);
+    qbRefs.doneRef.btn.title = pickLang({ en: "Status (All / Open / Done)", "zh-CN": "完成状态（全部 / 未完成 / 已完成）", "zh-TW": "完成狀態（全部 / 未完成 / 已完成）" });
 
     const sortIcons = { manual: G.sort, priority: "\uE7C1", due: G.clock, created: G.recent };
     if (qbRefs.sortRef.ico) qbRefs.sortRef.ico.textContent = sortIcons[v.sort] || G.sort;
     qbRefs.sortRef.lbl.textContent = pickLang(SORT_LABEL[v.sort]);
-    qbRefs.sortRef.btn.title = pickLang({ en: "Sort: ", "zh-CN": "排序：", "zh-TW": "排序：" }) + qbRefs.sortRef.lbl.textContent;
+    qbRefs.sortRef.btn.title = t.sort + ": " + qbRefs.sortRef.lbl.textContent;
 
     const groupIcons = { none: G.group, tag: "\uE8EC", priority: "\uE7C1", due: G.calendar };
     if (qbRefs.groupRef.ico) qbRefs.groupRef.ico.textContent = groupIcons[v.group] || G.group;
     qbRefs.groupRef.lbl.textContent = pickLang(GROUP_LABEL[v.group]);
-    qbRefs.groupRef.btn.title = pickLang({ en: "Group: ", "zh-CN": "分组：", "zh-TW": "分組：" }) + qbRefs.groupRef.lbl.textContent;
+    qbRefs.groupRef.btn.title = t.group + ": " + qbRefs.groupRef.lbl.textContent;
 
+    const hasActiveFilter = !!(v.text.trim() || v.tagFilter);
     qbRefs.filterRef.lbl.textContent = t.filterBtn;
     qbRefs.filterRef.btn.title = t.filterBtn;
     qbRefs.filterRef.btn.classList.toggle("on", filterOpen);
+    qbRefs.filterRef.btn.classList.toggle("has-dot", hasActiveFilter && !filterOpen);
+
     qbRefs.histRef.lbl.textContent = t.history;
     qbRefs.histRef.btn.title = t.history;
     qbRefs.histRef.btn.classList.toggle("on", historyOpen);
+
     qbRefs.tplRef.lbl.textContent = pickLang({ en: "Templates", "zh-CN": "模板", "zh-TW": "範本" });
     qbRefs.tplRef.btn.title = qbRefs.tplRef.lbl.textContent;
     qbRefs.tplRef.btn.classList.toggle("on", tplOpen);
 
-    const tagNames = allTags();
-    const showTags = tagNames.length > 0 && filterOpen;
-    const tagKey = showTags ? (tagNames.join("\0") + "|" + v.tagFilter + "|" + (tagMgrOpen ? "1" : "0")) : "";
-    if (tagKey !== qbRefs.tagKey) {
-      qbRefs.tagKey = tagKey;
-      qbRefs.tagWrap.innerHTML = "";
-      if (showTags) {
-        qbRefs.tagWrap.appendChild(el("span", "qb-sep"));
-        for (const tag of tagNames) {
-          qbRefs.tagWrap.appendChild(tagFilterChip(tag, v.tagFilter === tag, () => {
-            state.view.tagFilter = v.tagFilter === tag ? "" : tag;
-            save();
-            render();
-          }));
-        }
-        const mgrBtn = el("button", "qb" + (tagMgrOpen ? " on" : ""), pickLang({ en: "Manage tags", "zh-CN": "管理标签", "zh-TW": "管理標籤" }));
-        mgrBtn.type = "button";
-        mgrBtn.addEventListener("click", () => {
-          tagMgrOpen = !tagMgrOpen;
-          if (tagMgrOpen) { historyOpen = false; tplOpen = false; closeMenuState(); }
-          render();
-        });
-        qbRefs.tagWrap.appendChild(mgrBtn);
-      }
-    }
+    qbRefs.setRef.lbl.textContent = t.settings;
+    qbRefs.setRef.btn.title = t.settings + " (,)";
+    qbRefs.setRef.btn.classList.toggle("on", settingsOpen);
   }
 
   const list = $("list");
@@ -2607,10 +3366,13 @@ function render(opts) {
   };
   const panelWrap = $("panelWrap");
   const panelInner = $("panelInner");
-  const panelKind = historyOpen ? "hist" : (tagMgrOpen ? "tags" : (tplOpen ? "tpl" : ""));
-  const setPanelExpanded = (open) => {
+  const panelKind = settingsOpen ? "settings" : (historyOpen ? "hist" : (tagMgrOpen ? "tags" : (tplOpen ? "tpl" : "")));
+  const isFullPanel = panelKind === "hist" || panelKind === "settings";
+
+  const setPanelExpanded = (open, full) => {
     if (!panelWrap || !panelInner) return;
     if (panelClearTimer) { clearTimeout(panelClearTimer); panelClearTimer = null; }
+    panelWrap.classList.toggle("panel-full", !!full);
     if (open) {
       if (!panelWrap.classList.contains("expanded")) {
         void panelWrap.offsetHeight;
@@ -2620,21 +3382,58 @@ function render(opts) {
       panelWrap.classList.remove("expanded");
       panelClearTimer = setTimeout(() => {
         panelClearTimer = null;
-        if (!panelWrap.classList.contains("expanded")) panelInner.innerHTML = "";
-      }, 250);
+        if (!panelWrap.classList.contains("expanded")) {
+          panelWrap.classList.remove("panel-full");
+          panelInner.innerHTML = "";
+        }
+      }, 240);
     } else {
+      panelWrap.classList.remove("panel-full");
       panelInner.innerHTML = "";
     }
   };
 
   if (panelWrap && panelInner) {
-    if (panelKind === "hist") {
+    const prevPanelScroll = panelInner.querySelector(".panel-scroll");
+    const prevScrollTop = prevPanelScroll ? prevPanelScroll.scrollTop : 0;
+    if (panelKind === "settings") {
+      const keepScroll = lastPanelKind === "settings" && lastSettingsTab === settingsTab;
+      const tabSwitched = lastPanelKind === "settings" && lastSettingsTab !== settingsTab;
       panelInner.innerHTML = "";
-      const histBox = el("div", "inline-panel");
-      renderHistoryPanel(histBox, c);
-      panelInner.appendChild(histBox);
-      setPanelExpanded(true);
+      renderSettingsPanel(panelInner, c);
+      if (tabSwitched) {
+        const nextBody = panelInner.querySelector(".set-body");
+        if (nextBody) nextBody.classList.add("anim-tab");
+      } else if (lastPanelKind !== "settings") {
+        const card = panelInner.querySelector(".panel-full-card");
+        if (card) card.classList.add("anim-panel-in");
+      }
+      if (keepScroll && prevScrollTop > 0) {
+        const nextScroll = panelInner.querySelector(".panel-scroll");
+        if (nextScroll) nextScroll.scrollTop = prevScrollTop;
+      }
+      setPanelExpanded(true, true);
+      lastPanelKind = "settings";
+      lastSettingsTab = settingsTab;
+      list.style.display = "none";
+      renderPopover();
+      return;
+    }
+    if (panelKind === "hist") {
+      const keepScroll = lastPanelKind === "hist";
+      panelInner.innerHTML = "";
+      renderHistoryPanel(panelInner, c);
+      if (!keepScroll) {
+        const card = panelInner.querySelector(".panel-full-card");
+        if (card) card.classList.add("anim-panel-in");
+      }
+      if (keepScroll && prevScrollTop > 0) {
+        const nextScroll = panelInner.querySelector(".panel-scroll");
+        if (nextScroll) nextScroll.scrollTop = prevScrollTop;
+      }
+      setPanelExpanded(true, true);
       lastPanelKind = "hist";
+      lastSettingsTab = "";
       list.style.display = "none";
       renderPopover();
       return;
@@ -2642,11 +3441,12 @@ function render(opts) {
     list.style.display = "";
     if (panelKind === "tags") {
       panelInner.innerHTML = "";
-      const panel = el("div", "inline-panel");
+      const panel = el("div", "inline-panel compact-panel");
       const head = el("div", "inline-panel-head");
       head.appendChild(el("span", "", pickLang({ en: "Manage tags", "zh-CN": "管理标签", "zh-TW": "管理標籤" })));
       head.appendChild(makeSw("×", false, () => { tagMgrOpen = false; render(); }));
       panel.appendChild(head);
+      const scrollBox = el("div", "compact-panel-scroll");
       for (const tag of allTags()) {
         const row = el("div", "inline-panel-row");
         const inp = el("input", "input");
@@ -2674,24 +3474,25 @@ function render(opts) {
           if (state.view.tagFilter === tag) state.view.tagFilter = "";
           save(); render();
         }));
-        panel.appendChild(row);
+        scrollBox.appendChild(row);
       }
+      panel.appendChild(scrollBox);
       panelInner.appendChild(panel);
-      setPanelExpanded(true);
+      setPanelExpanded(true, false);
       lastPanelKind = "tags";
     } else if (panelKind === "tpl") {
       if (!Array.isArray(state.templates)) state.templates = defaultTemplates();
       panelInner.innerHTML = "";
-      const panel = el("div", "inline-panel");
+      const panel = el("div", "inline-panel compact-panel");
       const head = el("div", "inline-panel-head");
       head.appendChild(el("span", "", pickLang({ en: "Task templates", "zh-CN": "待办模板", "zh-TW": "待辦範本" })));
       head.appendChild(makeSw("×", false, () => { tplOpen = false; render(); }));
       panel.appendChild(head);
+      const scrollBox = el("div", "compact-panel-scroll");
       for (let ti = 0; ti < state.templates.length; ti++) {
         const tp = state.templates[ti];
         const row = el("div", "inline-panel-row");
-        const info = el("span", "", tp.name + (tp.subs && tp.subs.length ? " (" + tp.subs.length + ")" : ""));
-        info.style.flex = "1 1 auto";
+        const info = el("span", "tpl-name", tp.name + (tp.subs && tp.subs.length ? " (" + tp.subs.length + ")" : ""));
         row.appendChild(info);
         row.appendChild(makeSw(pickLang({ en: "Use", "zh-CN": "应用", "zh-TW": "套用" }), false, () => {
           if (state.items.length >= MAX_ITEMS) { toast(fmt(t.limit, MAX_ITEMS)); return; }
@@ -2701,6 +3502,7 @@ function render(opts) {
             if (state.items.length >= MAX_ITEMS) break;
             state.items.push(newTask({ text: sub, priority: "none", parent: parent.id }));
           }
+          lastAddedId = parent.id;
           tplOpen = false;
           save(); render();
           toast(pickLang({ en: "Template created", "zh-CN": "已从模板创建待办", "zh-TW": "已從範本建立待辦" }));
@@ -2709,28 +3511,32 @@ function render(opts) {
           state.templates.splice(ti, 1);
           save(); render();
         }));
-        panel.appendChild(row);
+        scrollBox.appendChild(row);
       }
+      panel.appendChild(scrollBox);
       const addRow = el("div", "inline-panel-row");
       const tpName = el("input", "input");
       tpName.placeholder = pickLang({ en: "New template name", "zh-CN": "新模板名称", "zh-TW": "新範本名稱" });
       const tpSubs = el("input", "input");
       tpSubs.placeholder = pickLang({ en: "Subtasks (comma separated)", "zh-CN": "子待办（逗号分隔）", "zh-TW": "子待辦（逗號分隔）" });
-      addRow.appendChild(tpName);
-      addRow.appendChild(tpSubs);
-      addRow.appendChild(makeSw(pickLang({ en: "Save", "zh-CN": "保存", "zh-TW": "儲存" }), false, () => {
+      const saveTpl = () => {
         const name = cleanText(tpName.value, MAX_TEXT);
         if (!name) return;
         const subs = String(tpSubs.value || "").split(/[,，]/).map(s => cleanText(s, MAX_TEXT)).filter(Boolean).slice(0, 20);
         state.templates.push({ name, priority: "none", tags: [], subs });
         save(); render();
-      }));
+      };
+      tpName.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveTpl(); } });
+      tpSubs.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveTpl(); } });
+      addRow.appendChild(tpName);
+      addRow.appendChild(tpSubs);
+      addRow.appendChild(makeSw(pickLang({ en: "Save", "zh-CN": "保存", "zh-TW": "儲存" }), false, saveTpl));
       panel.appendChild(addRow);
       panelInner.appendChild(panel);
-      setPanelExpanded(true);
+      setPanelExpanded(true, false);
       lastPanelKind = "tpl";
     } else if (lastPanelKind) {
-      setPanelExpanded(false);
+      setPanelExpanded(false, false);
       lastPanelKind = "";
     }
   }
@@ -2747,18 +3553,21 @@ function render(opts) {
         "zh-TW": "已選 " + validIds.length + " 項"
       })));
       bb.appendChild(makeSw(pickLang({ en: "Done", "zh-CN": "完成", "zh-TW": "完成" }), false, () => {
-        for (const id of validIds) { const it = findItem(id); if (it) { it.done = true; it.doneAt = Date.now(); it.autoDone = false; } }
+        for (const id of validIds) setDone(id, true, true);
         multiSel.clear(); save(); render();
       }));
       bb.appendChild(makeSw(pickLang({ en: "Undone", "zh-CN": "未完成", "zh-TW": "未完成" }), false, () => {
-        for (const id of validIds) { const it = findItem(id); if (it) { it.done = false; it.doneAt = 0; it.autoDone = false; } }
+        for (const id of validIds) setDone(id, false, true);
         multiSel.clear(); save(); render();
       }));
       bb.appendChild(makeSw(pickLang({ en: "Delete", "zh-CN": "删除", "zh-TW": "刪除" }), false, () => {
-        const gone = new Set(validIds);
-        for (const it of state.items) if (gone.has(it.parent)) gone.add(it.id);
-        state.items = state.items.filter(x => !gone.has(x.id));
-        multiSel.clear(); save(); render();
+        const msg = pickLang({
+          en: "Deleted " + validIds.length + " task(s)",
+          "zh-CN": "已删除 " + validIds.length + " 项任务",
+          "zh-TW": "已刪除 " + validIds.length + " 項任務"
+        });
+        multiSel.clear();
+        deleteItemsWithUndo(validIds, msg);
       }));
       bb.appendChild(makeSw(pickLang({ en: "Cancel", "zh-CN": "取消", "zh-TW": "取消" }), false, () => {
         multiSel.clear(); render();
@@ -2767,8 +3576,25 @@ function render(opts) {
     }
   }
 
-  let rootItems = roots().filter(matchesFilter);
-  if (c.hideDone) rootItems = rootItems.filter(x => !x.done);
+  // Tree-aware filtering: a root stays visible if it matches OR any of its subtasks match.
+  const hasSearch = !!(v.text.trim() || v.tagFilter);
+  const childMatchMap = new Map();
+  let rootItems = [];
+  for (const r of roots()) {
+    if (c.hideDone && r.done) continue;
+    const rawKids = childrenOf(r.id).filter(k => !(c.hideDone && k.done));
+    const rootHit = matchesFilter(r);
+    const matchedKids = rawKids.filter(matchesFilter);
+    if (rootHit) {
+      rootItems.push(r);
+      // If the root itself matches, keep all its subtasks (respecting doneMode if set to done/open? keep visible unless hideDone).
+      childMatchMap.set(r.id, { kids: rawKids, forceExpand: false });
+    } else if (matchedKids.length > 0 && (hasSearch || v.dateMode !== "all")) {
+      rootItems.push(r);
+      childMatchMap.set(r.id, { kids: matchedKids, forceExpand: true });
+    }
+  }
+
   const effectiveGroup = v.dateMode === "week" ? "due" : v.group;
   const effectiveSort = v.dateMode === "week" ? "due" : v.sort;
   const grouped = groupAndSort(rootItems, effectiveGroup, effectiveSort, c);
@@ -2783,12 +3609,10 @@ function render(opts) {
       list.appendChild(el("div", "group", gtitle));
       lastGroup = gtitle;
     }
-    const hasFilter = !!(v.text.trim() || v.tagFilter);
-    const allKids = sortList(childrenOf(item.id).filter(matchesFilter), v.sort).filter(k => !(c.hideDone && k.done));
+    const entry = childMatchMap.get(item.id) || { kids: [], forceExpand: false };
+    const allKids = sortList(entry.kids, v.sort);
     const showSubAdd = inlineSubAddId === item.id;
-    const isExpanded = !item.collapsed || hasFilter || showSubAdd;
-    // Always wrap parent rows with children in a persistent .task-group + CSS Grid accordion
-    // so expand/collapse animates smoothly in place with zero DOM tear-down or flicker.
+    const isExpanded = !item.collapsed || entry.forceExpand || showSubAdd;
     if (allKids.length || showSubAdd) {
       const grp = el("div", "task-group" + (isExpanded ? " expanded" : ""));
       if (item.bgColor) grp.dataset.bg = item.bgColor;
@@ -2822,7 +3646,7 @@ function render(opts) {
     const emptyEl = el("div", "empty", cheer);
     const acts = el("div", "empty-actions");
     if (hasFilter) {
-      const clrBtn = el("button", "empty-clear", pickLang({ en: "Clear filter", "zh-CN": "清除筛选", "zh-TW": "清除篩選" }));
+      const clrBtn = el("button", "empty-clear", t.clearFilter);
       clrBtn.type = "button";
       clrBtn.addEventListener("click", () => {
         state.view.text = "";
@@ -2845,7 +3669,6 @@ function render(opts) {
     }
     if (acts.children.length) emptyEl.appendChild(acts);
     list.appendChild(emptyEl);
-    // Avoid replaying the swap flicker when the empty state itself did not change.
     if (shouldAnimateSwap && curEmptyKey !== wasEmptyKey) playSwap();
   } else if (shouldAnimateSwap) {
     playSwap();
@@ -2861,7 +3684,8 @@ function render(opts) {
   scheduleMarquees();
 }
 
-function renderHistoryPanel(list, c) {
+function renderHistoryPanel(container, c) {
+  const wrap = el("div", "inline-panel panel-full-card hist-panel");
   const doneItems = state.items
     .filter(x => x.done && !x.parent)
     .sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
@@ -2870,7 +3694,18 @@ function renderHistoryPanel(list, c) {
   const todayCount = doneItems.filter(x => x.doneAt >= today).length;
   const weekCount = doneItems.filter(x => x.doneAt >= weekStart).length;
 
-  // Two-row compact bar: stats + export/import on row 1, auto-archive options on row 2.
+  const head = el("div", "panel-sticky-head");
+  const titleBox = el("div", "panel-title-group");
+  titleBox.appendChild(icEl(G.history, "panel-title-ico"));
+  titleBox.appendChild(el("span", "panel-title-txt", t.history));
+  head.appendChild(titleBox);
+  const closeBtn = el("button", "panel-close-btn", "×");
+  closeBtn.type = "button";
+  closeBtn.title = t.historyBack;
+  closeBtn.addEventListener("click", () => { historyOpen = false; animateListSwap = true; render(); });
+  head.appendChild(closeBtn);
+  wrap.appendChild(head);
+
   const bar = el("div", "hist-bar");
   const topRow = el("div", "hist-row");
   const statsWrap = el("div", "hist-stats-inline");
@@ -2888,55 +3723,18 @@ function renderHistoryPanel(list, c) {
   topRow.appendChild(statsWrap);
 
   const backupWrap = el("div", "hist-archive-inline");
-  const expBtn = makeSw(pickLang({ en: "Export", "zh-CN": "导出", "zh-TW": "匯出" }), false, () => {
-    try {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "flow-todo-backup-" + formatDateInput(Date.now()) + ".json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast(pickLang({ en: "Backup exported", "zh-CN": "已导出备份", "zh-TW": "已匯出備份" }));
-    } catch (e) {
-      toast(pickLang({ en: "Export failed", "zh-CN": "导出失败", "zh-TW": "匯出失敗" }));
-    }
-  });
-  const impBtn = makeSw(pickLang({ en: "Import", "zh-CN": "导入", "zh-TW": "匯入" }), false, () => {
-    const fi = document.createElement("input");
-    fi.type = "file";
-    fi.accept = ".json,application/json";
-    fi.addEventListener("change", () => {
-      const f = fi.files && fi.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || ""));
-          if (!parsed || !Array.isArray(parsed.items)) throw new Error("invalid");
-          state = sanitizeState(parsed);
-          save();
-          render();
-          toast(pickLang({ en: "Backup imported", "zh-CN": "已导入备份", "zh-TW": "已匯入備份" }));
-        } catch (err) {
-          toast(pickLang({ en: "Invalid backup file", "zh-CN": "备份文件格式无效", "zh-TW": "備份檔案格式無效" }));
-        }
-      };
-      reader.readAsText(f);
-    });
-    fi.click();
-  });
-  backupWrap.appendChild(expBtn);
-  backupWrap.appendChild(impBtn);
+  if (doneItems.length) {
+    backupWrap.appendChild(makeSw(t.clearDone, false, clearCompletedTasks));
+  }
+  backupWrap.appendChild(makeSw(pickLang({ en: "Export", "zh-CN": "导出", "zh-TW": "匯出" }), false, exportBackup));
+  backupWrap.appendChild(makeSw(pickLang({ en: "Import", "zh-CN": "导入", "zh-TW": "匯入" }), false, importBackup));
   topRow.appendChild(backupWrap);
   bar.appendChild(topRow);
 
   const archRow = el("div", "hist-row");
   const archWrap = el("div", "hist-archive-inline");
   archWrap.appendChild(el("span", "hist-arch-lbl", t.autoArchive));
-  for (const days of [0, 1, 3, 7, 30]) {
+  for (const days of ARCHIVE_DAYS_OPTS) {
     const lbl = days === 0 ? t.archiveOff : fmt(t.archiveDays, days);
     const btn = makeSw(lbl, (state.autoArchiveDays || 0) === days, () => {
       state.autoArchiveDays = days;
@@ -2948,40 +3746,43 @@ function renderHistoryPanel(list, c) {
   }
   archRow.appendChild(archWrap);
   bar.appendChild(archRow);
-  list.appendChild(bar);
+  wrap.appendChild(bar);
 
+  const scrollBody = el("div", "panel-scroll hist-list");
   if (!doneItems.length) {
-    list.appendChild(el("div", "empty", t.historyEmpty));
-    return;
-  }
-
-  let lastDay = "";
-  for (const item of doneItems.slice(0, 100)) {
-    const dKey = item.doneAt ? dueLabel(item.doneAt, c.dateStyle) : t.groupNone;
-    if (dKey !== lastDay) {
-      list.appendChild(el("div", "group", dKey));
-      lastDay = dKey;
+    scrollBody.appendChild(el("div", "empty", t.historyEmpty));
+  } else {
+    let lastDayKey = "";
+    for (const item of doneItems.slice(0, 150)) {
+      const dayKey = item.doneAt ? String(dayStart(item.doneAt)) : "none";
+      if (dayKey !== lastDayKey) {
+        const dLabel = item.doneAt ? dueLabel(item.doneAt, c.dateStyle, today) : t.groupNone;
+        scrollBody.appendChild(el("div", "group", dLabel));
+        lastDayKey = dayKey;
+      }
+      const row = el("div", "hist-item");
+      row.appendChild(el("span", "hist-item-text", item.text));
+      if (item.archived) row.appendChild(el("span", "hist-item-arch", t.archivedTag));
+      if (item.doneAt) {
+        const d = new Date(item.doneAt);
+        row.appendChild(el("span", "hist-item-time", pad2(d.getHours()) + ":" + pad2(d.getMinutes())));
+      }
+      const rb = el("button", "hist-restore");
+      rb.type = "button";
+      rb.appendChild(icEl(G.restore));
+      rb.appendChild(document.createTextNode(t.restoreTask));
+      rb.addEventListener("click", e => { e.stopPropagation(); restoreTask(item.id); });
+      row.appendChild(rb);
+      scrollBody.appendChild(row);
     }
-    const row = el("div", "hist-item");
-    row.appendChild(el("span", "hist-item-text", item.text));
-    if (item.archived) row.appendChild(el("span", "hist-item-arch", t.archivedTag));
-    if (item.doneAt) {
-      const d = new Date(item.doneAt);
-      row.appendChild(el("span", "hist-item-time", pad2(d.getHours()) + ":" + pad2(d.getMinutes())));
-    }
-    const rb = el("button", "hist-restore");
-    rb.type = "button";
-    rb.appendChild(icEl(G.restore));
-    rb.appendChild(document.createTextNode(t.restoreTask));
-    rb.addEventListener("click", e => { e.stopPropagation(); restoreTask(item.id); });
-    row.appendChild(rb);
-    list.appendChild(row);
   }
+  wrap.appendChild(scrollBody);
+  container.appendChild(wrap);
 }
 
 function focusAddInput() {
   closeMenuState();
-  historyOpen = false;
+  closeSidePanels();
   inlineSubAddId = 0;
   render();
   const applyFocus = () => {
@@ -3014,6 +3815,7 @@ function selectByDelta(delta) {
   if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest" });
 }
 
+let flipMap = null;
 function captureFlipPositions() {
   flipMap = new Map();
   const list = $("list");
@@ -3057,7 +3859,6 @@ function playFlipPositions() {
   });
 }
 
-let flipMap = null;
 function makeSw(label, on, onClick, glyph) {
   const b = el("button", "sw" + (on ? " on" : ""));
   b.type = "button";
@@ -3069,13 +3870,30 @@ function makeSw(label, on, onClick, glyph) {
 
 // --- events ---
 const addInputEl = $("addInput");
+const addSubmitEl = $("addSubmit");
+const submitAddInput = () => {
+  const val = cleanText(addInputEl.value, MAX_TEXT);
+  if (!val) return;
+  if (historyOpen || settingsOpen) { historyOpen = false; settingsOpen = false; }
+  addTask(val, 0);
+  addInputEl.value = "";
+  if (addSubmitEl) addSubmitEl.hidden = true;
+};
+addInputEl.addEventListener("input", () => {
+  if (addSubmitEl) addSubmitEl.hidden = !addInputEl.value.trim();
+});
 addInputEl.addEventListener("keydown", e => {
   if (e.key === "Enter") {
     e.preventDefault();
-    addTask(addInputEl.value, 0);
-    addInputEl.value = "";
+    submitAddInput();
   }
 });
+if (addSubmitEl) {
+  addSubmitEl.addEventListener("click", () => {
+    submitAddInput();
+    addInputEl.focus();
+  });
+}
 addInputEl.addEventListener("paste", e => {
   const text = e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData("text/plain") : "";
   if (!text || text.indexOf("\n") < 0) return;
@@ -3085,14 +3903,17 @@ addInputEl.addEventListener("paste", e => {
     .filter(Boolean);
   if (lines.length < 2) return;
   e.preventDefault();
+  if (historyOpen || settingsOpen) { historyOpen = false; settingsOpen = false; }
   let added = 0;
   for (const line of lines) {
     if (state.items.length >= MAX_ITEMS) break;
-    addTask(line, 0);
-    added++;
+    if (addTask(line, 0, { silent: true })) added++;
   }
   if (added > 0) {
     addInputEl.value = "";
+    if (addSubmitEl) addSubmitEl.hidden = true;
+    save();
+    render();
     toast(pickLang({
       en: "Added " + added + " tasks",
       "zh-CN": "已批量添加 " + added + " 条待办",
@@ -3101,9 +3922,21 @@ addInputEl.addEventListener("paste", e => {
   }
 });
 
+const progressEl = $("progress");
+if (progressEl) {
+  progressEl.addEventListener("click", () => {
+    const next = !historyOpen;
+    closeSidePanels();
+    historyOpen = next;
+    if (historyOpen) closeMenuState();
+    animateListSwap = true;
+    render();
+  });
+}
+
 const filterClearEl = $("filterClear");
 if (filterClearEl) {
-  filterClearEl.title = pickLang({ en: "Clear filter", "zh-CN": "清除筛选", "zh-TW": "清除篩選" });
+  filterClearEl.title = t.clearFilter;
   filterClearEl.addEventListener("click", () => {
     state.view.text = "";
     state.view.tagFilter = "";
@@ -3159,12 +3992,15 @@ $("list").addEventListener("drop", e => {
   dragId = 0;
   if (!drag) return;
   e.preventDefault();
-  // Dropping on the empty list area promotes a subtask to root and moves it to the end.
   drag.parent = 0;
   const from = state.items.indexOf(drag);
   if (from >= 0) {
     state.items.splice(from, 1);
     state.items.push(drag);
+  }
+  if (state.view.sort !== "manual") {
+    state.view.sort = "manual";
+    toast(t.switchedManual);
   }
   save();
   render();
@@ -3195,8 +4031,7 @@ window.addEventListener("blur", () => {
   if (expandedId) closeMenu();
 });
 
-// Unified capture-phase Escape handler: closes whichever overlay/panel is topmost,
-// even when focus is inside a popup input, button, or toolbar control.
+// Unified capture-phase Escape handler: closes whichever overlay/panel is topmost.
 window.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   const active = document.activeElement;
@@ -3208,25 +4043,39 @@ window.addEventListener("keydown", e => {
   if (expandedId) { e.preventDefault(); e.stopPropagation(); closeMenu(); return; }
   const hc = $("hoverCard");
   if (hc && !hc.hidden) { e.preventDefault(); e.stopPropagation(); hideHoverCard(); return; }
-  if (historyOpen) { e.preventDefault(); e.stopPropagation(); historyOpen = false; render(); return; }
+  if (settingsOpen) { e.preventDefault(); e.stopPropagation(); settingsOpen = false; animateListSwap = true; render(); return; }
+  if (historyOpen) { e.preventDefault(); e.stopPropagation(); historyOpen = false; animateListSwap = true; render(); return; }
+  if (tplOpen) { e.preventDefault(); e.stopPropagation(); tplOpen = false; render(); return; }
+  if (tagMgrOpen) { e.preventDefault(); e.stopPropagation(); tagMgrOpen = false; render(); return; }
   if (inlineSubAddId) { e.preventDefault(); e.stopPropagation(); inlineSubAddId = 0; render(); return; }
-  if (filterOpen || toolbarOpen || selectedId) {
+  if (multiSel.size > 0) { e.preventDefault(); e.stopPropagation(); multiSel.clear(); render(); return; }
+  if (filterOpen || selectedId) {
     e.preventDefault();
     e.stopPropagation();
     filterOpen = false;
-    toolbarOpen = false;
     selectedId = 0;
     if (active && active.blur) active.blur();
     render();
   }
 }, true);
 
-// Keyboard navigation when focus is outside inputs and no popup menu is open.
+// Keyboard navigation when focus is outside inputs and no popup/panel is open.
 document.addEventListener("keydown", e => {
   const k = e.key;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = (e.target && e.target.tagName) || "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || expandedId || historyOpen) return;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || expandedId) return;
+  if (k === ",") {
+    e.preventDefault();
+    const next = !settingsOpen;
+    closeSidePanels();
+    settingsOpen = next;
+    if (settingsOpen) closeMenuState();
+    animateListSwap = true;
+    render();
+    return;
+  }
+  if (historyOpen || settingsOpen || tplOpen || tagMgrOpen) return;
   if (k === "ArrowDown" || k === "j") { e.preventDefault(); selectByDelta(1); }
   else if (k === "ArrowUp" || k === "k") { e.preventDefault(); selectByDelta(-1); }
   else if (k === "/") {
@@ -3241,35 +4090,27 @@ document.addEventListener("keydown", e => {
   } else if (selectedId) {
     const item = findItem(selectedId);
     if (!item) { selectedId = 0; return; }
+    const anchor = $("list").querySelector('.task[data-id="' + item.id + '"] .more');
     if (k === " ") {
       e.preventDefault();
       animateToggleDone(item.id, !item.done);
-    }
-    else if (k === "e" || k === "E" || k === "Enter") {
+    } else if ((k === "+" || (k === "Enter" && e.shiftKey)) && !item.parent) {
+      e.preventDefault();
+      closeMenuState();
+      item.collapsed = false;
+      inlineSubAddId = item.id;
+      render();
+    } else if (k === "e" || k === "E" || k === "Enter") {
       e.preventDefault();
       const row = $("list").querySelector('.task[data-id="' + item.id + '"] .t-text');
       if (row) startInlineRename(item, row);
     } else if (k === "n" || k === "N") {
       e.preventDefault();
-      const anchor = $("list").querySelector('.task[data-id="' + item.id + '"] .more');
       toggleMenu(item.id, "note", anchor, false);
     } else if (k === "s" || k === "S") {
       e.preventDefault();
-      const sibs = state.items.filter(x => x.parent === item.parent && matchesFilter(x));
-      const beforeOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
-      item.starred = !item.starred;
-      const afterOrder = sortList(sibs, state.view.sort).map(x => x.id).join(",");
       const starEl = $("list").querySelector('.task[data-id="' + item.id + '"] .t-star');
-      if (starEl) {
-        starEl.classList.toggle("on", item.starred);
-        starEl.innerHTML = "";
-        starEl.appendChild(icEl(item.starred ? G.starOn : G.star));
-        starEl.title = item.starred ? t.unfavorite : t.favorite;
-        starEl.setAttribute("aria-pressed", item.starred ? "true" : "false");
-      }
-      toast(item.starred ? t.favorite : t.unfavorite);
-      save();
-      if (beforeOrder !== afterOrder) render();
+      toggleStar(item, starEl);
     } else if (k === "Delete" || k === "Backspace") {
       e.preventDefault();
       removeTask(item.id);
@@ -3279,25 +4120,27 @@ document.addEventListener("keydown", e => {
     } else if (k === "ArrowLeft" && !item.parent && childrenOf(item.id).length) {
       e.preventDefault();
       if (!item.collapsed) { item.collapsed = true; save(); render(); }
-    } else if ((k === "+" || (k === "Enter" && e.shiftKey)) && !item.parent) {
-      e.preventDefault();
-      closeMenuState();
-      item.collapsed = false;
-      inlineSubAddId = item.id;
-      render();
     } else if (k === "d" || k === "D") {
       e.preventDefault();
-      const anchor = $("list").querySelector('.task[data-id="' + item.id + '"] .more');
       toggleMenu(item.id, "due", anchor, false);
+    } else if (k === "p" || k === "P") {
+      e.preventDefault();
+      toggleMenu(item.id, "priority", anchor, false);
     } else if (k === "t" || k === "T") {
       e.preventDefault();
-      const anchor = $("list").querySelector('.task[data-id="' + item.id + '"] .more');
       toggleMenu(item.id, "tags", anchor, false);
+    } else if (k === "r" || k === "R") {
+      e.preventDefault();
+      toggleMenu(item.id, "repeat", anchor, false);
+    } else if (k === "c" || k === "C") {
+      e.preventDefault();
+      toggleMenu(item.id, "color", anchor, false);
     }
   }
 });
 
 let themeSyncTimer = null;
+let isOccluded = false;
 function syncThemeIfChanged(explicitTheme) {
   const mode = resolveTheme(explicitTheme || "");
   if (document.body.dataset.pop !== mode || document.documentElement.dataset.theme !== mode) {
@@ -3320,33 +4163,23 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) syncThemeIfChanged("");
 });
 
-pf.on("show", () => { syncThemeIfChanged(""); render(); });
+pf.on("show", () => { isOccluded = false; document.body.classList.remove("is-occluded"); syncThemeIfChanged(""); render(); });
+pf.on("occluded", data => {
+  const next = !!(data && data.occluded);
+  if (next === isOccluded) return;
+  isOccluded = next;
+  document.body.classList.toggle("is-occluded", isOccluded);
+  if (!isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
+});
 pf.on("hide", () => {
   flushSave();
   hideHoverCard();
   closeMenuState();
-  toolbarOpen = false;
+  closeSidePanels();
   filterOpen = false;
-  historyOpen = false;
   selectedId = 0;
   inlineSubAddId = 0;
-  render();
-});
-pf.on("settings", () => {
-  t = texts();
-  const c = cfg();
-  let viewChanged = false;
-  if (c.groupBy !== lastCfgGroup) {
-    state.view.group = c.groupBy;
-    lastCfgGroup = c.groupBy;
-    viewChanged = true;
-  }
-  if (c.sortBy !== lastCfgSort) {
-    state.view.sort = c.sortBy;
-    lastCfgSort = c.sortBy;
-    viewChanged = true;
-  }
-  if (viewChanged) save();
+  multiSel.clear();
   render();
 });
 pf.on("theme", next => {
@@ -3361,8 +4194,8 @@ pf.on("command", data => {
 pf.on("message", data => {
   if (!data || typeof data !== "object") return;
   if (data.type === "flow-todo:focus-add") { focusAddInput(); return; }
-  if (data.action === "menu-today") { state.view.dateMode = "today"; save(); render(); }
-  else if (data.action === "menu-all") { state.view.dateMode = "all"; state.view.doneMode = "all"; save(); render(); }
+  if (data.action === "menu-today") { closeSidePanels(); state.view.dateMode = "today"; save(); render(); }
+  else if (data.action === "menu-all") { closeSidePanels(); state.view.dateMode = "all"; state.view.doneMode = "all"; save(); render(); }
   else if (data.action === "menu-snooze") {
     for (const it of state.items) if (!it.done && it.due) snooze(it.id, 10);
   }
@@ -3382,20 +4215,18 @@ function resolveDropTarget(e) {
   return { kind: "new", id: 0 };
 }
 
-// TODO(host): 1) PecoFence currently sets set_allow_external_drop(false) on web plugins
-// (crates/app/src/web_plugin.rs), so external file drags do not emit dragover/dragmove coordinates
-// before drop. Once the host forwards drag hover events, highlight .task[data-id] / #entry live.
-// TODO(host): 2) MAX_DROP_READ is capped at 1 MB (crates/app/src/app/light_host.rs) and saved
-// `file:` images (including pasted images) have no read-only web URL. Once the host
-// exposes a safe data-file preview URL or larger read limit, render full previews for >1 MB files.
 pf.on("drop", e => {
   if (!e || !e.files) return;
   const files = Array.isArray(e.files) ? e.files : [];
   if (!files.length) return;
   const target = resolveDropTarget(e);
   const entryVal = target.kind === "entry" ? cleanText($("addInput").value, MAX_TEXT) : "";
-  if (target.kind === "entry" && entryVal) $("addInput").value = "";
+  if (target.kind === "entry" && entryVal) {
+    $("addInput").value = "";
+    if ($("addSubmit")) $("addSubmit").hidden = true;
+  }
 
+  const canPreviewFiles = !!(pf.data && typeof pf.data.readBytes === "function");
   let pendingBytes = 0;
   files.forEach((file, i) => {
     if (file && file.folder) return;
@@ -3405,35 +4236,40 @@ pf.on("drop", e => {
     const fallbackText = entryVal || baseName || t.image;
     const mime = imageMimeFromName(fname);
 
-    // Prefer saving dropped images to disk (file: ref) to avoid keeping base64 payloads in state JSON / memory.
-    if (pf.drop && pf.drop.save) {
+    // When the host supports readBytes previews, save straight to disk to keep JSON lean.
+    // Otherwise read & compress <=1 MB images inline so thumbnails/lightbox work immediately.
+    if (canPreviewFiles && pf.drop && pf.drop.save) {
       saveBig(i, target.id, fallbackText, fname);
       return;
     }
-    pf.drop.read(i).then(b64 => {
-      if (!b64) { saveBig(i, target.id, fallbackText, fname); return; }
-      const rawUrl = "data:" + mime + ";base64," + b64;
-      return compressImageDataUrl(rawUrl, 640, 0.78).then(ref => {
-        const size = byteLen(ref) + 256;
-        if (byteLen(JSON.stringify(state)) + pendingBytes + size > MAX_SAVE_BYTES) {
-          saveBig(i, target.id, fallbackText, fname);
-        } else {
-          pendingBytes += size;
-          attachImage(ref, target.id, fallbackText);
-        }
-      });
-    }).catch(() => saveBig(i, target.id, fallbackText, fname));
+    if (pf.drop && pf.drop.read) {
+      pf.drop.read(i).then(b64 => {
+        if (!b64) { saveBig(i, target.id, fallbackText, fname); return; }
+        const rawUrl = "data:" + mime + ";base64," + b64;
+        return compressImageDataUrl(rawUrl, 640, 0.78).then(ref => {
+          const size = byteLen(ref) + 256;
+          if (byteLen(JSON.stringify(state)) + pendingBytes + size > MAX_SAVE_BYTES) {
+            saveBig(i, target.id, fallbackText, fname);
+          } else {
+            pendingBytes += size;
+            attachImage(ref, target.id, fallbackText);
+          }
+        });
+      }).catch(() => saveBig(i, target.id, fallbackText, fname));
+    } else if (pf.drop && pf.drop.save) {
+      saveBig(i, target.id, fallbackText, fname);
+    }
   });
 });
 
 function saveBig(i, targetId, fallbackText, fname) {
+  if (!pf.drop || !pf.drop.save) { toast(t.imgTooBig); return; }
   fileSeq++;
   const extMatch = /\.([a-z0-9]{2,5})$/i.exec(String(fname || ""));
   const ext = extMatch ? extMatch[1].toLowerCase() : "png";
   const name = "img_" + state.nextId + "_" + i + "_" + fileSeq + "_" + (Date.now() % 100000) + "." + ext;
   pf.drop.save(i, name).then(() => {
     attachImage("file:" + name, targetId, fallbackText);
-    toast(t.bigImgSaved);
   }).catch(() => toast(t.imgTooBig));
 }
 
@@ -3443,5 +4279,5 @@ if (reminderTimer) clearInterval(reminderTimer);
 reminderTimer = setInterval(checkReminders, 30000);
 if (themeSyncTimer) clearInterval(themeSyncTimer);
 themeSyncTimer = setInterval(() => {
-  if (!document.hidden && cfg().popupTheme === "auto") syncThemeIfChanged("");
+  if (!document.hidden && !isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
 }, 3000);

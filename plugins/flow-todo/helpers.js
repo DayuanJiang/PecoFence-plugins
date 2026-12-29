@@ -1,4 +1,4 @@
-// Peco Flow Todo — constants, settings, colour parsing, date & recurrence engine.
+// Peco Flow Todo — constants, built-in preferences, colour parsing, date & recurrence engine.
 "use strict";
 
 const MAX_ITEMS = 400;
@@ -17,6 +17,14 @@ const END_MODES = ["never", "count", "date", "both"];
 const MODES = ["all", "today", "week", "open", "done"];
 const SORTS = ["manual", "priority", "due", "created"];
 const GROUPS = ["none", "tag", "priority", "due"];
+const DONE_SORTS = ["keep", "bottom", "bottomRecent", "bottomOldest"];
+const DUE_STYLES = ["off", "rel", "md"];
+const DONE_LINKS = ["off", "auto", "both"];
+const REMIND_BEFORE_OPTS = ["off", "0", "5", "15", "60", "1440"];
+const OVERDUE_OPTS = ["off", "1", "6", "24"];
+const THEME_OPTS = ["auto", "dark", "light"];
+const DENSITY_OPTS = ["comfortable", "compact"];
+const ARCHIVE_DAYS_OPTS = [0, 1, 3, 7, 30];
 
 // Fluent glyphs (Segoe Fluent Icons / Segoe MDL2 Assets).
 const G = {
@@ -27,13 +35,14 @@ const G = {
   note: "\uE70B",
   chevDown: "\uE70D", chevRight: "\uE76C",
   skip: "\uE893", history: "\uE81C", restore: "\uE7A7",
-  // Reminder bell: Ringer (EA8F) / RingerOff (E7ED).
   bell: "\uEA8F", bellOff: "\uE7ED",
-  // Favourite star: FavoriteStar (E734) / FavoriteStarFill (E735).
   star: "\uE734", starOn: "\uE735",
   calendar: "\uE787", calWeek: "\uE163", calDay: "\uE8BF", sync: "\uE895",
   sort: "\uE8CB", group: "\uE8A9", filter: "\uE71C", more: "\uE712", menu: "\uE700",
-  prioLow: "\uE946", prioMed: "\uE7BA", prioHigh: "\uE783"
+  prioLow: "\uE946", prioMed: "\uE7BA", prioHigh: "\uE783",
+  settings: "\uE713", folder: "\uE8B7", edit: "\uE70F", copy: "\uE8C8",
+  color: "\uE790", tag: "\uE8EC", reset: "\uE777",
+  exportIcon: "\uEDE1", importIcon: "\uE8B5"
 };
 
 const PRIO_ICON = { none: "", low: G.prioLow, med: G.prioMed, high: G.prioHigh };
@@ -50,33 +59,96 @@ const DATA_FILE = "flow-todo.json";
 // pf.data.write travels as one postMessage capped at 1 MB by the host.
 const MAX_SAVE_BYTES = 950 * 1024;
 
-function cfg() {
-  const s = (typeof pf !== "undefined" && pf.settings) || {};
+// All plugin preferences live inside plugin storage (state.prefs), managed via the built-in GUI menu.
+const DEFAULT_PREFS = Object.freeze({
+  groupBy: "none",
+  sortBy: "manual",
+  hideDone: false,
+  doneSort: "bottom",
+  dueStyle: "rel",
+  showImages: true,
+  showProgress: true,
+  showCaption: true,
+  defaultPriority: "none",
+  defaultRepeat: "none",
+  remindBefore: "15",
+  doneLink: "auto",
+  confirmDelete: true,
+  notifySound: false,
+  overdue: "24",
+  popupTheme: "auto",
+  density: "comfortable"
+});
+
+function sanitizePrefs(src, legacyFallback) {
+  const base = (src && typeof src === "object")
+    ? src
+    : ((legacyFallback && typeof legacyFallback === "object") ? legacyFallback : {});
+  const pick = (arr, val, def) => (arr.indexOf(val) >= 0 ? val : def);
+  const doneSort = DONE_SORTS.indexOf(base.doneSort) >= 0
+    ? base.doneSort
+    : (base.doneAtBottom === false ? "keep" : DEFAULT_PREFS.doneSort);
+  const remindBeforeRaw = base.remindBefore === undefined || base.remindBefore === null
+    ? DEFAULT_PREFS.remindBefore
+    : String(base.remindBefore);
+  const overdueRaw = base.overdue === undefined || base.overdue === null
+    ? DEFAULT_PREFS.overdue
+    : String(base.overdue);
   return {
-    groupBy: GROUPS.indexOf(s.groupBy) >= 0 ? s.groupBy : "none",
-    sortBy: SORTS.indexOf(s.sortBy) >= 0 ? s.sortBy : "manual",
+    groupBy: pick(GROUPS, base.groupBy, DEFAULT_PREFS.groupBy),
+    sortBy: pick(SORTS, base.sortBy, DEFAULT_PREFS.sortBy),
+    hideDone: base.hideDone === true,
+    doneSort,
+    dueStyle: pick(DUE_STYLES, base.dueStyle, DEFAULT_PREFS.dueStyle),
+    showImages: base.showImages !== false,
+    showProgress: base.showProgress !== false,
+    showCaption: base.showCaption !== false,
+    defaultPriority: pick(PRIORITIES, base.defaultPriority, DEFAULT_PREFS.defaultPriority),
+    defaultRepeat: pick(REPEATS, base.defaultRepeat, DEFAULT_PREFS.defaultRepeat),
+    remindBefore: pick(REMIND_BEFORE_OPTS, remindBeforeRaw, DEFAULT_PREFS.remindBefore),
+    doneLink: pick(DONE_LINKS, base.doneLink, DEFAULT_PREFS.doneLink),
+    confirmDelete: base.confirmDelete !== false,
+    notifySound: base.notifySound === true,
+    overdue: pick(OVERDUE_OPTS, overdueRaw, DEFAULT_PREFS.overdue),
+    popupTheme: pick(THEME_OPTS, base.popupTheme, DEFAULT_PREFS.popupTheme),
+    density: pick(DENSITY_OPTS, base.density, DEFAULT_PREFS.density)
+  };
+}
+
+let activePrefsProvider = null;
+function setPrefsProvider(fn) {
+  activePrefsProvider = typeof fn === "function" ? fn : null;
+}
+
+function cfg(prefsOverride) {
+  const raw = prefsOverride || (activePrefsProvider ? activePrefsProvider() : null);
+  const s = raw || DEFAULT_PREFS;
+  return {
+    groupBy: s.groupBy,
+    sortBy: s.sortBy,
     hideDone: s.hideDone === true,
-    doneSort: ["keep", "bottom", "bottomRecent", "bottomOldest"].indexOf(s.doneSort) >= 0
-      ? s.doneSort
-      : (s.doneAtBottom === false ? "keep" : "bottom"),
-    doneAtBottom: (["keep", "bottom", "bottomRecent", "bottomOldest"].indexOf(s.doneSort) >= 0
-      ? s.doneSort !== "keep"
-      : s.doneAtBottom !== false),
+    doneSort: s.doneSort,
+    doneAtBottom: s.doneSort !== "keep",
+    dueStyle: s.dueStyle,
     showDue: s.dueStyle !== "off",
+    dateStyle: s.dueStyle === "md" ? "md" : "rel",
     showImages: s.showImages !== false,
     showProgress: s.showProgress !== false,
     showCaption: s.showCaption !== false,
     confirmDelete: s.confirmDelete !== false,
-    defaultPriority: PRIORITIES.indexOf(s.defaultPriority) >= 0 ? s.defaultPriority : "none",
-    defaultRepeat: REPEATS.indexOf(s.defaultRepeat) >= 0 ? s.defaultRepeat : "none",
-    remindBefore: s.remindBefore === undefined ? "15" : String(s.remindBefore),
-    dateStyle: s.dueStyle === "md" ? "md" : "rel",
+    defaultPriority: s.defaultPriority,
+    defaultRepeat: s.defaultRepeat,
+    remindBefore: s.remindBefore,
     notifySound: s.notifySound === true,
+    overdue: s.overdue,
     overdueDaily: s.overdue !== "off",
-    overdueEvery: s.overdue === undefined ? 24 : Math.max(0, Number(s.overdue) || 0),
-    autoCompleteParent: s.doneLink === "auto",
+    overdueEvery: s.overdue === "off" ? 0 : Math.max(0, Number(s.overdue) || 0),
+    doneLink: s.doneLink,
+    autoCompleteParent: s.doneLink === "auto" || s.doneLink === "both",
+    cascadeDone: s.doneLink === "both",
     maxVisible: 200,
-    popupTheme: ["dark", "light"].indexOf(s.popupTheme) >= 0 ? s.popupTheme : "auto"
+    popupTheme: s.popupTheme,
+    density: s.density
   };
 }
 
@@ -115,14 +187,12 @@ function renderMarkdown(src) {
 
   const inline = line => {
     let s = escapeHtml(line);
-    // Inline code first so markers inside backticks stay literal.
     const codes = [];
     s = s.replace(/`([^`]+)`/g, (_, c) => {
       const i = codes.length;
       codes.push('<code class="md-code">' + c + "</code>");
       return "\u0000IC" + i + "\u0000";
     });
-    // Links: allow only safe protocols.
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g, '<a class="md-link" href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
     s = s.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
@@ -272,12 +342,15 @@ function isHourly(item) {
   return item.repeatMode === "interval" && item.intervalUnit === "hour";
 }
 
+// Compute the next occurrence strictly after the current due date (when set) and in the future.
 function nextOccurrence(item) {
   const mode = item.repeatMode || "none";
   if (mode === "none") return 0;
   const now = Date.now();
-  const cur = item.due > 0 ? item.due : now;
+  const hasDue = item.due > 0;
+  const cur = hasDue ? item.due : now;
   const tm = timeMs(item.time);
+  const minDay = hasDue ? addDays(dayStart(cur), 1) : dayStart(now);
 
   if (mode === "interval") {
     const n = Math.max(1, item.intervalN || 1);
@@ -293,7 +366,7 @@ function nextOccurrence(item) {
   }
 
   if (mode === "daily") {
-    let next = dayStart(cur);
+    let next = minDay;
     if (next + tm <= now) {
       const missed = Math.floor((now - tm - next) / DAY) + 1;
       next = addDays(next, missed);
@@ -305,28 +378,26 @@ function nextOccurrence(item) {
     const days = item.weekdays && item.weekdays.length
       ? item.weekdays.slice().sort((a, b) => a - b)
       : [new Date(cur).getDay()];
-    let next = Math.max(dayStart(cur), dayStart(now));
-    for (let i = 0; i < 8; i++) {
+    let next = Math.max(minDay, dayStart(now));
+    for (let i = 0; i < 14; i++) {
       const d = new Date(next);
       if (days.indexOf(d.getDay()) >= 0 && next + tm > now) return next;
       next = addDays(next, 1);
     }
-    return addDays(dayStart(now), 7);
+    return addDays(Math.max(minDay, dayStart(now)), 7);
   }
 
   if (mode === "monthly") {
     const md = Math.max(1, Math.min(31, item.monthDay || 1));
-    let next = dayStart(cur);
-    const dn = new Date(now);
-    const sn = new Date(next);
-    const monthsBehind = (dn.getFullYear() - sn.getFullYear()) * 12 + (dn.getMonth() - sn.getMonth());
-    if (monthsBehind > 1) next = addMonths(next, monthsBehind - 1);
+    let next = Math.max(minDay, dayStart(now));
+    const startD = new Date(next);
+    next = new Date(startD.getFullYear(), startD.getMonth(), 1).getTime();
     for (let i = 0; i < 14; i++) {
       const d = new Date(next);
       const target = new Date(d.getFullYear(), d.getMonth(), 1);
       target.setDate(Math.min(md, new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()));
       const t0 = target.getTime();
-      if (t0 + tm > now && t0 >= dayStart(cur)) return t0;
+      if (t0 >= minDay && t0 + tm > now) return t0;
       next = addMonths(next, 1);
     }
     return next;
@@ -335,18 +406,15 @@ function nextOccurrence(item) {
   if (mode === "yearly") {
     const mo = Math.max(1, Math.min(12, item.yearMonth || 1));
     const dy = Math.max(1, Math.min(31, item.yearDay || 1));
-    let next = dayStart(cur);
-    const yearsBehind = new Date(now).getFullYear() - new Date(next).getFullYear();
-    if (yearsBehind > 1) next = addYears(next, yearsBehind - 1);
-    for (let i = 0; i < 4; i++) {
-      const d = new Date(next);
-      const target = new Date(d.getFullYear(), mo - 1, 1);
-      target.setDate(Math.min(dy, new Date(target.getFullYear(), mo, 0).getDate()));
+    const baseYear = new Date(Math.max(minDay, dayStart(now))).getFullYear();
+    for (let i = 0; i < 5; i++) {
+      const yr = baseYear + i;
+      const target = new Date(yr, mo - 1, 1);
+      target.setDate(Math.min(dy, new Date(yr, mo, 0).getDate()));
       const t0 = target.getTime();
-      if (t0 + tm > now && t0 >= dayStart(cur)) return t0;
-      next = addYears(next, 1);
+      if (t0 >= minDay && t0 + tm > now) return t0;
     }
-    return next;
+    return addYears(Math.max(minDay, dayStart(now)), 1);
   }
   return 0;
 }
@@ -387,10 +455,20 @@ function taskStatus(item, c, nowMs) {
   const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   if (item.snoozeUntil > now) return "paused";
   if (!item.due) return "waiting";
-  const moment = dueMoment(item);
-  if (now >= moment + DAY) return "overdue";
-  if (now >= moment) return "due";
   const lead = leadMinutes(item, c);
+  const hourly = isHourly(item);
+  const hasClock = !!item.time || hourly;
+  if (!hasClock) {
+    const today = dayStart(now);
+    const dueDay = dayStart(item.due);
+    if (today > dueDay) return "overdue";
+    if (today === dueDay) return "due";
+    if (lead > 0 && now >= dueDay - lead * 60000) return "soon";
+    return "waiting";
+  }
+  const moment = dueMoment(item);
+  if (now >= moment + 3600000 || (!hourly && dayStart(now) > dayStart(moment))) return "overdue";
+  if (now >= moment) return "due";
   if (lead >= 0 && now >= moment - lead * 60000) return "soon";
   return "waiting";
 }
@@ -411,13 +489,16 @@ function repeatBadge(item) {
 
 function dueLabel(ms, style, todayStartMs) {
   const d = new Date(ms);
-  if (style === "md") return (d.getMonth() + 1) + "/" + d.getDate();
   const base = Number.isFinite(todayStartMs) ? todayStartMs : todayMs();
+  const baseYear = new Date(base).getFullYear();
+  const mdStr = (d.getFullYear() !== baseYear ? (d.getFullYear() + "/") : "") + (d.getMonth() + 1) + "/" + d.getDate();
+  if (style === "md") return mdStr;
   const diff = Math.round((dayStart(ms) - base) / DAY);
+  if (diff === -1) return t.yesterday;
   if (diff === 0) return t.today;
   if (diff === 1) return t.tomorrow;
   if (diff === 7) return t.week;
-  return (d.getMonth() + 1) + "/" + d.getDate();
+  return mdStr;
 }
 
 function tagColor(tag) {

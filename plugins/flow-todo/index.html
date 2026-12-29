@@ -11,13 +11,17 @@
   <div id="entry">
     <div class="entry-box">
       <input id="addInput" class="input add" type="text" autocomplete="off" placeholder="">
-      <span id="progress" class="entry-progress" title=""></span>
+      <button id="addSubmit" class="entry-add-btn" type="button" hidden><span class="ic">&#xE710;</span></button>
+      <button id="progress" class="entry-progress" type="button" title=""></button>
     </div>
   </div>
   <div id="quickBar" class="quick-bar"></div>
-  <div id="filterWrap" class="filter-wrap" hidden>
-    <input id="filterInput" class="input filter" type="text" autocomplete="off" placeholder="">
-    <button id="filterClear" class="filter-clear" type="button" hidden>×</button>
+  <div id="filterWrap" class="filter-wrap collapsed">
+    <div class="filter-input-row">
+      <input id="filterInput" class="input filter" type="text" autocomplete="off" placeholder="">
+      <button id="filterClear" class="filter-clear" type="button" hidden>×</button>
+    </div>
+    <div id="filterTagBar" class="filter-tag-bar" hidden></div>
   </div>
   <div id="panelWrap" class="panel-wrap">
     <div id="panelInner" class="panel-inner"></div>
