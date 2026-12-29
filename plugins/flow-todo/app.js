@@ -932,7 +932,8 @@ function removeTask(id) {
   if (c.confirmDelete && confirmDelId !== id) {
     confirmDelId = id;
     expandedId = id;
-    render();
+    syncOpenRowClass();
+    renderPopover();
     return;
   }
   confirmDelId = 0;
@@ -1717,7 +1718,7 @@ function menuHeader(title) {
     menuField = "more";
     menuFromMore = false;
     editing = null;
-    render();
+    renderPopover();
   });
   row.appendChild(back);
   row.appendChild(el("span", "", title));
@@ -2040,7 +2041,7 @@ function menuPanel(item, c) {
         menuField = "more";
         menuFromMore = false;
         editing = null;
-        render();
+        renderPopover();
       });
       headRow.appendChild(back);
     }
@@ -2333,23 +2334,23 @@ function menuPanel(item, c) {
     dueRow.appendChild(chip("", t.today, onDue(todayMs()), () => { setField(item.id, "due", todayMs()); closeMenu(); }));
     dueRow.appendChild(chip("", t.tomorrow, onDue(addDays(todayMs(), 1)), () => { setField(item.id, "due", addDays(todayMs(), 1)); closeMenu(); }));
     dueRow.appendChild(chip("", t.week, onDue(addDays(todayMs(), 7)), () => { setField(item.id, "due", addDays(todayMs(), 7)); closeMenu(); }));
-    dueRow.appendChild(chip(G.calendar, "…", false, () => { menuField = "due"; menuFromMore = true; render(); }));
+    dueRow.appendChild(chip(G.calendar, "…", false, () => { menuField = "due"; menuFromMore = true; renderPopover(); }));
     wrap.appendChild(dueRow);
 
     wrap.appendChild(menuSep());
-    wrap.appendChild(menuItem(G.tag, t.addTag, () => { menuField = "tags"; menuFromMore = true; render(); }, {
+    wrap.appendChild(menuItem(G.tag, t.addTag, () => { menuField = "tags"; menuFromMore = true; renderPopover(); }, {
       meta: item.tags.length ? String(item.tags.length) : ""
     }));
-    wrap.appendChild(menuItem(G.refresh, t.repeatMode, () => { menuField = "repeat"; menuFromMore = true; render(); }, {
+    wrap.appendChild(menuItem(G.refresh, t.repeatMode, () => { menuField = "repeat"; menuFromMore = true; renderPopover(); }, {
       meta: (item.repeatMode && item.repeatMode !== "none") ? repeatBadge(item) : ""
     }));
     if (item.repeatMode && item.repeatMode !== "none" && !item.repeatEnded) {
       wrap.appendChild(menuItem(G.skip, t.skipCycle, () => { skipCycle(item.id); closeMenu(); }));
     }
-    wrap.appendChild(menuItem(G.clock, t.remindCfg, () => { menuField = "remind"; menuFromMore = true; render(); }));
-    wrap.appendChild(menuItem(G.color, t.cardColor, () => { menuField = "color"; menuFromMore = true; render(); }));
-    wrap.appendChild(menuItem(G.note, t.noteContent, () => { menuField = "note"; menuFromMore = true; render(); }));
-    wrap.appendChild(menuItem(G.image, t.image, () => { menuField = "images"; menuFromMore = true; render(); }, {
+    wrap.appendChild(menuItem(G.clock, t.remindCfg, () => { menuField = "remind"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(menuItem(G.color, t.cardColor, () => { menuField = "color"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(menuItem(G.note, t.noteContent, () => { menuField = "note"; menuFromMore = true; renderPopover(); }));
+    wrap.appendChild(menuItem(G.image, t.image, () => { menuField = "images"; menuFromMore = true; renderPopover(); }, {
       meta: item.images.length ? String(item.images.length) : ""
     }));
 
