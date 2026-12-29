@@ -34,7 +34,7 @@
   // 信息排版：解析综合规格 + 判定实际语言。auto 跟随宿主 pf.lang，中英可强制。
   // 语言作用于全部信息文案：日期/星期/时段、农历/节气、天气现象与数值前缀、城市名；中文模式保持原样。
   const parseInfo = () => (window.PecoStore && window.PecoStore.parseInfoLayout
-    ? window.PecoStore.parseInfoLayout(cfg.infoLayout)
+    ? window.PecoStore.parseInfoLayout(cfg ? cfg.infoLayout : "")
     : { lang: "auto", rows: 2, date: true, wx: true, side: 1, order: 1, badge: false });
   function activeLang() {
     const spec = parseInfo();
@@ -252,6 +252,7 @@
       style: cfg.style || "flip",
     };
     const raw = typeof cfg.displaySpec === "string" ? cfg.displaySpec.trim() : "";
+    let wxMasterOff = false;
     if (raw) {
       const pairs = raw.split(/[;；]/);
       for (const pair of pairs) {
@@ -264,12 +265,14 @@
         if (key === "period") out.period = Math.max(0, Math.min(3, Math.round(v)));
         else {
           out[key] = v > 0;
-          // 「天气=0」作为总开关一并关闭整行天气；若只想隐藏天气文字请用「天气状况=0」。
-          if ((k === "天气" || k === "weather") && v <= 0) {
-            out.temp = out.range = out.city = out.feels = out.humid = false;
-          }
+          // 「天气=0」作为总开关一并关闭整行天气，不受后续子项顺序覆盖；
+          // 若只想隐藏天气现象文字请用「天气状况=0」。
+          if ((k === "天气" || k === "weather") && v <= 0) wxMasterOff = true;
         }
       }
+    }
+    if (wxMasterOff) {
+      out.cond = out.temp = out.range = out.city = out.feels = out.humid = false;
     }
     out.showDate = out.date || out.year || out.weekday || out.lunar || out.terms;
     out.showWx = out.cond || out.temp || out.range || out.city || out.feels || out.humid;
@@ -568,6 +571,7 @@
       body.style.removeProperty("--fx-hi-2");
     }
     body.dataset.lum = luminanceOfHex(targetFg()) > 0.55 ? "light" : "dark";
+    body.dataset.uitheme = (cfg && ["auto", "light", "dark"].includes(cfg.uiTheme)) ? cfg.uiTheme : "auto";
     return effTheme;
   }
 
@@ -616,7 +620,7 @@
     return true;
   }
 
-  function applyLook() {
+  function applyLook(skipFit) {
     const L = cfg.look;
     const body = document.body;
     const hasPlate = ["glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon"].includes(L.background);
@@ -664,9 +668,10 @@
     body.dataset.hoverbg = hOverall !== bgPct ? "1" : "0";
     stage.style.setProperty("--plate-pct", platePct + "%");
     body.dataset.plate = platePct === 0 ? "0" : "on";
-    // 圆角只作用于插件自绘的底板与壁纸层；默认 8px 对齐宿主默认主题，
-    // 用户可在「外观尺寸」里按当前主题的 corner_radius 手动微调。
-    stage.style.setProperty("--plugin-radius", (L.cornerRadius || "8") + "px");
+    // 圆角同时写到 body，保证设置页/日历/天气弹窗与底板圆角保持完全一致。
+    const radiusVal = (L.cornerRadius || "8") + "px";
+    body.style.setProperty("--plugin-radius", radiusVal);
+    stage.style.setProperty("--plugin-radius", radiusVal);
     // 内容边距：像素值，四边同值，不随字号缩放。默认 0 —— 组件里的空白完全由用户自己留。
     const padPx = Math.max(0, Math.min(400, Math.round(Number(L.pad) || 0)));
     stage.style.setProperty("--pad-x", padPx + "px");
@@ -674,10 +679,12 @@
     // 悬浮/主题事件会重入 applyLook。若上一轮切换早已到时却因不出帧仍留着切片，
     // 先固化到目标图，避免在这一帧看到旧图切片、再闪到新图。
     finishStaleWallpaperFx();
-    applyWallpaper();
-    // 填充方式立即生效：auto 由 updateWallpaperFit() 按图片/窗口比例算，其余直接采用。
-    body.dataset.wpfit = L.wallpaperFit && L.wallpaperFit !== "auto" ? L.wallpaperFit : "cover";
-    updateWallpaperFit();
+    applyWallpaper(false);
+    // 填充方式立即生效：动画播放期间不改写全局 wpfit，等固化到新图时再切换，避免半途跳比例。
+    if (!wpFxWrap) {
+      body.dataset.wpfit = L.wallpaperFit && L.wallpaperFit !== "auto" ? L.wallpaperFit : "cover";
+      updateWallpaperFit();
+    }
     body.dataset.style = lv.style;
     // 信息排版综合规格 → dataset，CSS 按这些属性组合出行数/整体布局/顺序/徽章/语言。
     const il = parseInfo();
@@ -689,9 +696,12 @@
     body.dataset.infolayout = "custom";
     body.classList.toggle("nobg", !hasPlate);
     body.dataset.shadow = String(L.shadow);
+    const calTip = activeLang() === "en" ? "Click to open calendar" : "点击打开日历";
+    [dateEl, weekdayEl, lunarEl, periodEl].forEach((el) => { if (el) el.title = calTip; });
+    if (weatherEl) weatherEl.title = activeLang() === "en" ? "Click to open weather" : "点击打开天气详情";
     syncHoverOpaque();
     syncColorFx();
-    fit();
+    if (skipFit !== true) fit();
   }
 
   // 仅「随机换色」需要 JS 定时写 --fx-hue；其它 11 种色彩动效都是纯 CSS。
@@ -730,16 +740,34 @@
     ".dot-digit i", ".dot-colon i", ".seg-digit i", ".seg-colon i",
     ".flip-colon i", ".morph-colon i",
   ].join(",");
+  function fxOffsetX(el) {
+    let target = el;
+    if (el.classList.contains("flip-text")) {
+      const tile = el.closest(".flip-tile");
+      if (tile) target = tile;
+    }
+    let x = 0;
+    let cur = target;
+    while (cur && cur !== timeEl) {
+      x += cur.offsetLeft;
+      cur = cur.offsetParent;
+    }
+    if (cur === timeEl) return x;
+    const base = timeEl.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    return r.left - base.left;
+  }
   function syncFxGeometry() {
     const kind = cfg && cfg.look && cfg.look.colorFx;
     if (!FX_SWEEP_KINDS.includes(kind)) return;
-    const base = timeEl.getBoundingClientRect();
-    if (!base.width) return;
-    timeEl.style.setProperty("--fx-span", Math.round(base.width * 2) + "px");
+    const bw = timeEl.offsetWidth || timeEl.getBoundingClientRect().width;
+    if (!bw) return;
+    timeEl.style.setProperty("--fx-span", Math.round(bw * 2) + "px");
     timeEl.querySelectorAll(FX_GLYPH_SEL).forEach((el) => {
-      const r = el.getBoundingClientRect();
-      if (!r.width) return;
-      el.style.setProperty("--fx-x", Math.round(base.left - r.left) + "px");
+      // 翻页钟的隐藏半页（flip-top-old / flip-bottom-new）在空闲时 display:none，
+      // 必须按所属 .flip-tile 的布局偏移预先写入 --fx-x，否则翻页瞬间会闪左侧颜色。
+      if (!el.classList.contains("flip-text") && !el.offsetWidth && !el.offsetHeight) return;
+      el.style.setProperty("--fx-x", Math.round(-fxOffsetX(el)) + "px");
     });
   }
 
@@ -893,23 +921,24 @@
     const epoch = decodeEpoch;
     const p = new Promise((resolve) => {
       let settled = false;
-      const done = (ok) => {
+      const done = (ok, ratio) => {
         if (settled) return;
         settled = true;
         // 迟到的旧纪元结果不能覆盖更新的记录。
         const prev = decodedState[src];
-        if (!prev || prev.epoch <= epoch) decodedState[src] = { ok: !!ok, epoch };
+        if (!prev || prev.epoch <= epoch) decodedState[src] = { ok: !!ok, epoch, ratio: ratio || 0 };
         const pend = pendingDecodes[src];
         if (pend && pend.p === p) delete pendingDecodes[src];
         resolve(ok);
       };
       const img = new Image();
       img.onload = () => {
+        const ratio = img.naturalWidth / Math.max(1, img.naturalHeight);
         // decode() 保证像素真正可用；不支持时 onload 已足够。
-        if (typeof img.decode === "function") img.decode().then(() => done(true), () => done(true));
-        else done(true);
+        if (typeof img.decode === "function") img.decode().then(() => done(true, ratio), () => done(true, ratio));
+        else done(true, ratio);
       };
-      img.onerror = () => done(false);
+      img.onerror = () => done(false, 0);
       img.src = src;
       // 超时兜底：解码卡住时仍继续换图，避免永久等待。
       setTimeout(() => done(false), 4000);
@@ -1003,8 +1032,8 @@
     { k: "grid", gx: 6, gy: 6, p: "diamond" },      // 29 网格-菱形
     { k: "grid", gx: 6, gy: 6, p: "diagonal" },     // 30 网格-对角
     { k: "grid", gx: 6, gy: 6, p: "cross" },        // 31 网格-对角交叉
-    { k: "grid", gx: 8, gy: 8, p: "spiral" },       // 32 网格-小螺旋
-    { k: "grid", gx: 9, gy: 9, p: "spiral" },       // 33 网格-大螺旋
+    { k: "grid", gx: 8, gy: 8, p: "spiral" },       // 32 网格-外向内螺旋
+    { k: "grid", gx: 9, gy: 9, p: "spiralOut" },    // 33 网格-内向外螺旋
     { k: "grid", gx: 8, gy: 1, p: "lines" },        // 34 网格-条纹
     { k: "grid", gx: 6, gy: 6, p: "checkers" },     // 35 网格-棋盘
     { k: "grid", gx: 1, gy: 8, p: "lineAlt" },      // 36 网格-交错线
@@ -1021,13 +1050,30 @@
       case "diamond": return Math.abs(r - cy) + Math.abs(c - cx);
       case "cross": return Math.min(Math.abs(r - c), Math.abs(r - (gy - 1 - c))) * 16 + r;
       case "spiral": {
+        // 连续矩形螺旋（外圈顺时针逐环向内）：0 .. gx*gy-1 唯一无撞车、无环间断层。
         const ring = Math.min(r, c, gy - 1 - r, gx - 1 - c);
-        const top = r === ring, bottom = r === gy - 1 - ring;
-        const angle = top ? c - ring : bottom ? (gx - 1 - c) + (gy - 1 - ring) - ring
-          : c === ring ? (gx - 1 - ring) - r + (gx - 1 - ring) : r - ring;
-        return ring * 256 + angle;
+        const left = ring, right = gx - 1 - ring, top = ring, bottom = gy - 1 - ring;
+        const start = gx * gy - (gx - 2 * ring) * (gy - 2 * ring);
+        if (left === right && top === bottom) return start;
+        if (r === top && c < right) return start + (c - left);
+        if (c === right && r < bottom) return start + (right - left) + (r - top);
+        if (r === bottom && c > left) return start + (right - left) + (bottom - top) + (right - c);
+        return start + 2 * (right - left) + (bottom - top) + (bottom - r);
       }
-      case "checkers": return ((r + c) % 2) * 256 + r * gx + c;
+      case "spiralOut": {
+        // 由中心逆向螺旋展开到外圈，与 #32 明显区分。
+        const ring = Math.min(r, c, gy - 1 - r, gx - 1 - c);
+        const left = ring, right = gx - 1 - ring, top = ring, bottom = gy - 1 - ring;
+        const start = gx * gy - (gx - 2 * ring) * (gy - 2 * ring);
+        let idx;
+        if (left === right && top === bottom) idx = start;
+        else if (r === top && c < right) idx = start + (c - left);
+        else if (c === right && r < bottom) idx = start + (right - left) + (r - top);
+        else if (r === bottom && c > left) idx = start + (right - left) + (bottom - top) + (right - c);
+        else idx = start + 2 * (right - left) + (bottom - top) + (bottom - r);
+        return (gx * gy - 1) - idx;
+      }
+      case "checkers": return ((r + c) % 2) * (gx * gy * 0.6) + (r * gx + c) * 0.4;
       case "zigzag": return r * gx + (r % 2 ? gx - 1 - c : c);
       case "plus": return Math.min(Math.abs(r - cy), Math.abs(c - cx)) * 16 + Math.abs(r - cy) + Math.abs(c - cx);
       case "lines": return c;
@@ -1085,48 +1131,77 @@
       const cx = w / 2, cy = h / 2, r = Math.hypot(w, h) / 2;
       return [{ clip: { start: `circle(0px at ${cx}px ${cy}px)`, end: `circle(${r.toFixed(2)}px at ${cx}px ${cy}px)` }, sp: 0, ep: 1 }];
     }
-    // 网格：格子按正方形像素排布，密度由「短边 + 最小格子」决定。
-    // 不照搬桌面全屏壁纸的 8x8 密度——那是近正方形大屏，小组件上会碎成二十多像素的小块。
-    const MIN_CELL = 34;
-    const shortSide = Math.min(w, h);
-    const wantLines = Math.max(preset.gx || 1, preset.gy || 1);
-    const cell = Math.max(MIN_CELL, shortSide / wantLines);
-    const gx = (preset.gx || 1) === 1 ? 1 : Math.max(1, Math.round(w / cell));
-    const gy = (preset.gy || 1) === 1 ? 1 : Math.max(1, Math.round(h / cell));
-    // 网格（含椭圆网格 / 百叶 / 门 / 条带 / 堆叠）。
-    // 门 / 对开门的方向是语义的一部分（哪半边从外侧长出、哪半边从中线长出），
-    // 随机镜像/旋转会把「门」和「对开门」互换，所以这四种不做随机变换。
+    // 网格密度策略：
+    // - 门/对开门（gate/door）：严格保留预设行列数（1×2 / 2×1），避免宽组件上退化成多列百叶；
+    // - 单轴条带/百叶（1×N / N×1）：保留预设条数（最小厚度 16px），避免 8 竖条被拉成 18 条；
+    // - 二维网格：按短边排布近似正方形，并限制总格数 ≤ 64，防止小组件上创建上百个整图图层。
     const isGate = preset.p === "gateX" || preset.p === "gateY";
     const isDoor = preset.p === "doorX" || preset.p === "doorY";
     const fixedDir = isGate || isDoor;
-    const mirrorX = !fixedDir && Math.random() < 0.5, mirrorY = !fixedDir && Math.random() < 0.5;
-    const rot = !fixedDir && gx === gy ? Math.floor(Math.random() * 4) : 0;
+    const isLineAlt = preset.p === "lineAlt";
+    let gx, gy;
+    if (fixedDir) {
+      gx = preset.gx || 1;
+      gy = preset.gy || 1;
+    } else if ((preset.gx || 1) === 1 || (preset.gy || 1) === 1) {
+      const wantX = preset.gx || 1, wantY = preset.gy || 1;
+      gx = wantX === 1 ? 1 : Math.max(1, Math.min(wantX, Math.floor(w / 16) || 1));
+      gy = wantY === 1 ? 1 : Math.max(1, Math.min(wantY, Math.floor(h / 16) || 1));
+    } else {
+      const MIN_CELL = 34;
+      const MAX_CELLS = 64;
+      const shortSide = Math.min(w, h);
+      const wantLines = Math.max(preset.gx || 1, preset.gy || 1);
+      let cell = Math.max(MIN_CELL, shortSide / wantLines);
+      gx = Math.max(1, Math.round(w / cell));
+      gy = Math.max(1, Math.round(h / cell));
+      while (gx * gy > MAX_CELLS && (gx > 2 || gy > 2)) {
+        cell *= 1.15;
+        gx = Math.max(2, Math.round(w / cell));
+        gy = Math.max(2, Math.round(h / cell));
+      }
+    }
+    // 门/对开门与交错线方向是语义的一部分，不做随机镜像/旋转。
+    const mirrorX = !fixedDir && !isLineAlt && Math.random() < 0.5;
+    const mirrorY = !fixedDir && !isLineAlt && Math.random() < 0.5;
+    const rot = !fixedDir && !isLineAlt && gx === gy ? Math.floor(Math.random() * 4) : 0;
     const raw = [];
     for (let r = 0; r < gy; r++) {
       for (let c = 0; c < gx; c++) {
         let tc = c, tr = r, tgx = gx, tgy = gy;
         if (mirrorX) tc = gx - 1 - c;
         if (mirrorY) tr = gy - 1 - r;
-        if (rot === 1 || rot === 3) {
-          const tc0 = tc, tgx0 = tgx;
-          tc = tr; tr = tc0; tgx = tgy; tgy = tgx0;
+        if (rot === 1) {
+          const tc0 = tc;
+          tc = tgy - 1 - tr;
+          tr = tc0;
+        } else if (rot === 3) {
+          const tc0 = tc;
+          tc = tr;
+          tr = tgx - 1 - tc0;
         }
         const x0 = tc / tgx * w, x1 = (tc + 1) / tgx * w;
         const y0 = tr / tgy * h, y1 = (tr + 1) / tgy * h;
         let anchor = null;
         if (fixedDir) {
-          // 门 / 对开门：按「实际行/列数对半分」定收拢边。
-          // gate = 两端向中间：两半区都从外侧边长出（前半区收拢到上/左边，后半区收拢到下/右边）。
-          // door = 中间向两端：两半区都从中线长出（前半区收拢到下/右边，后半区收拢到上/左边）。
-          // 旧实现用循环列号 `c === 0` 判断方向：gx=1（上下两扇）时 c 恒为 0，
-          // 两扇门永远拿到同一个锚点，方向必然错一半；宽组件自适应成多列后也不对称。
           const vertical = preset.p === "gateX" || preset.p === "doorX";
           const idx = vertical ? tr : tc;
           const n = vertical ? tgy : tgx;
           const firstHalf = idx <= (n - 1) / 2;
           if (vertical) anchor = (isGate ? firstHalf : !firstHalf) ? "top" : "bottom";
           else anchor = (isGate ? firstHalf : !firstHalf) ? "left" : "right";
-        } else if (preset.p === "slide" || preset.p === "lines") anchor = "left";
+        } else if (preset.p === "slide" || preset.p === "lines") {
+          anchor = "left";
+        } else if (preset.p === "stack") {
+          // 堆叠预设：沿主轴滑入堆积，与普通居中展开（row）明显区分。
+          if (gx === 1) anchor = mirrorY ? "bottom" : "top";
+          else if (gy === 1) anchor = mirrorX ? "right" : "left";
+          else anchor = gx > gy ? (mirrorX ? "right" : "left") : (mirrorY ? "bottom" : "top");
+        } else if (isLineAlt) {
+          // 交错线：奇偶行/列反向擦入。
+          if (gx === 1) anchor = r % 2 ? "right" : "left";
+          else anchor = c % 2 ? "bottom" : "top";
+        }
         const clip = preset.e ? fxEllipseClip(x0, y0, x1, y1) : fxCellClip(x0, y0, x1, y1, w, h, anchor);
         raw.push({ clip, order: fxOrder(preset.p, r, c, gx, gy), fade: !!preset.f });
       }
@@ -1280,7 +1355,7 @@
       // 连击时不能把动画层直接丢掉再硬切 pending 图——那会让画面从中间态瞬间跳到整张图，
       // 看起来就是「闪到下一张」。先把每格动画快进到末态（切片已铺满/已收拢），
       // 此时画面与 pending 图一致，再移除动画层并固化，视觉上完全连续。
-      const cells = wpFxWrap.querySelectorAll(".wp-fx-cell");
+      const cells = wpFxWrap.querySelectorAll(".wp-fx-cell, .wp-fx-old");
       for (let i = 0; i < cells.length; i++) {
         const anims = cells[i].getAnimations ? cells[i].getAnimations() : [];
         for (let j = 0; j < anims.length; j++) {
@@ -1308,7 +1383,28 @@
     return true;
   }
 
-  function playWallpaperFx(oldSrc, newSrc, spec) {
+  function fxBgCssForFit(fitMode) {
+    switch (fitMode) {
+      case "contain": return { size: "contain", repeat: "no-repeat" };
+      case "stretch": return { size: "100% 100%", repeat: "no-repeat" };
+      case "tile": return { size: "auto", repeat: "repeat" };
+      case "center": return { size: "auto", repeat: "no-repeat" };
+      case "cover":
+      default: return { size: "cover", repeat: "no-repeat" };
+    }
+  }
+  function resolveFitForRatio(ratio) {
+    const manual = cfg && cfg.look && cfg.look.wallpaperFit;
+    if (manual && manual !== "auto") return manual;
+    if (!ratio || !stage.clientWidth || !stage.clientHeight) {
+      return document.body.dataset.wpfit || "cover";
+    }
+    const box = stage.clientWidth / stage.clientHeight;
+    const gap = Math.max(ratio / box, box / ratio);
+    return gap > 1.6 ? "contain" : "cover";
+  }
+
+  function playWallpaperFx(oldSrc, newSrc, spec, isPreview) {
     let preset;
     if (spec.fx === "fade") preset = WP_FX_PRESETS[16];
     else if (typeof spec.fx === "number") preset = WP_FX_PRESETS[spec.fx] || WP_FX_PRESETS[0];
@@ -1321,32 +1417,53 @@
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const total = reduce ? 1 : spec.duration;
     wpFxDueAt = performance.now() + total + 80;
-    // 1=fadeOut 旧图收拢（切片用旧图），0=fadeIn 新图展开（切片用新图）。
-    // 切片用哪张图，就必须保证那张图此刻已经 decode 完成；否则长时间空闲后
-    // 解码缓存被回收，切片会空白到图重新加载完，视觉上等同于没有动效。
-    // 因此这里按「实际已解码」来选方向，而不是纯随机。
     const oldReady = isDecodedNow(oldSrc);
     const newReady = isDecodedNow(newSrc);
-    let dir = Math.random() < 0.5 ? 1 : 0;
-    if (dir === 1 && !oldReady && newReady) dir = 0;
-    else if (dir === 0 && !newReady && oldReady) dir = 1;
+    const oldRatio = (decodedState[oldSrc] && decodedState[oldSrc].ratio) || wallpaperRatio;
+    const newRatio = (decodedState[newSrc] && decodedState[newSrc].ratio) || 0;
+    const oldFit = resolveFitForRatio(oldRatio);
+    const newFit = resolveFitForRatio(newRatio);
+    const samePreview = !!(isPreview && oldSrc && oldSrc === newSrc);
+    // 任意一侧为留边模式（contain/center）或两者填充方式不同时，用旧图淡出垫底 + 新图切片展开，
+    // 消除横竖图切换时旧图边缘硬留到末尾闪消或新图边缘 t=0 突现的问题。
+    const letterboxSwap = samePreview || oldFit === "contain" || oldFit === "center" || newFit === "contain" || newFit === "center" || oldFit !== newFit;
+    let dir = letterboxSwap ? 0 : (Math.random() < 0.5 ? 1 : 0);
+    if (!letterboxSwap) {
+      if (dir === 1 && !oldReady && newReady) dir = 0;
+      else if (dir === 0 && !newReady && oldReady) dir = 1;
+    }
     const cellSrc = dir ? oldSrc : newSrc;
+    const cellBg = fxBgCssForFit(dir ? oldFit : newFit);
     const wrap = document.createElement("div");
     wrap.className = "wp-fx";
-    // 先让壁纸层可见再量尺寸：否则首次换图时 .wallpaper 还是 display:none，
-    // clientWidth=0 会让切片按 1×1 计算，动画层铺不开，观感就是「直接闪到下一张」。
     document.body.dataset.wallpaper = "1";
-    // 用组件实际像素尺寸算切片，保证正圆/正方形在宽扁小组件上不变形。
     const cw = wallpaper.clientWidth || stage.clientWidth || wallpaper.getBoundingClientRect().width || 1;
     const ch = wallpaper.clientHeight || stage.clientHeight || wallpaper.getBoundingClientRect().height || 1;
+    if (letterboxSwap && oldSrc) {
+      const oldBg = fxBgCssForFit(oldFit);
+      const oldLayer = document.createElement("div");
+      oldLayer.className = "wp-fx-old";
+      oldLayer.style.backgroundImage = `url("${oldSrc}")`;
+      oldLayer.style.backgroundSize = oldBg.size;
+      oldLayer.style.backgroundRepeat = oldBg.repeat;
+      if (samePreview) {
+        oldLayer.style.filter = "brightness(0.36) saturate(0.55) blur(3px)";
+      } else {
+        oldLayer.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: Math.max(1, total),
+          easing: easeCss,
+          fill: "both",
+        });
+      }
+      wrap.appendChild(oldLayer);
+    }
     const cells = buildFxCells(preset, cw, ch);
     cells.forEach((cell) => {
       const el = document.createElement("div");
       el.className = "wp-fx-cell";
       el.style.backgroundImage = `url("${cellSrc}")`;
-      // .wp-fx-cell 的 CSS 默认 clip-path 是 inset(100%)（完全收拢，等 clip 动画把它展开）。
-      // 淡入类预设只动画 opacity、没有 clip 关键帧，若不在这里先展开，
-      // 整层会全程不可见 —— 观感就是「没播放动效，等时长到了突然换图」。
+      el.style.backgroundSize = cellBg.size;
+      el.style.backgroundRepeat = cellBg.repeat;
       if (cell.fade) el.style.clipPath = cell.clip ? cell.clip.end : "inset(0px 0px 0px 0px)";
       const frames = cell.fade
         ? [{ opacity: dir ? 1 : 0 }, { opacity: dir ? 0 : 1 }]
@@ -1362,9 +1479,9 @@
     wpFxWrap = wrap;
     wpFxPendingSrc = newSrc;
     wpFxTargetSrc = newSrc;
-    // 先把动画层整块铺好盖住当前画面，再换主背景，避免切换瞬间露底。
     wallpaper.insertBefore(wrap, wallpaper.firstChild);
-    if (dir) stage.style.setProperty("--wallpaper-url", `url("${newSrc}")`);
+    if (letterboxSwap) stage.style.removeProperty("--wallpaper-url");
+    else if (dir) stage.style.setProperty("--wallpaper-url", `url("${newSrc}")`);
     stage.style.removeProperty("--wallpaper-next-url");
     wallpaper.classList.remove("crossfade");
     if (wpFxTimer) clearTimeout(wpFxTimer);
@@ -1375,18 +1492,18 @@
       wpFxPendingSrc = "";
       wpFxTargetSrc = "";
       commitWallpaper(newSrc);
-      // 切完就清：这张图接下来只会当「旧图」用，而它的解码缓存随时可能被回收，
-      // 留着的记录会让下一次切换误判它可用。必须清。
       pruneDecodedState();
     }, total + 80);
   }
 
-  // 淡入结束后把新图固化为主背景，并撤掉淡入层。
+  // 淡入结束后把新图固化为主背景，并撤掉淡入层（同时应用目标图的 wpfit）。
   function commitWallpaper(src) {
     wallpaperCurSrc = src;
+    if (decodedState[src] && decodedState[src].ratio) wallpaperRatio = decodedState[src].ratio;
     stage.style.setProperty("--wallpaper-url", `url("${src}")`);
     stage.style.removeProperty("--wallpaper-next-url");
     wallpaper.classList.remove("crossfade");
+    updateWallpaperFit();
   }
 
   function setWallpaperUrl(src) {
@@ -1407,8 +1524,12 @@
         clearTimeout(wallpaperFadeTimer);
         wallpaperFadeTimer = null;
       }
-      // 先淡出，过渡结束后再清 URL 与 data-wallpaper。
+      // 先淡出，过渡结束后再清 URL 与 data-wallpaper，并立刻同步回宿主明暗文字色。
       hideWallpaperLayer(true);
+      if (cfg) {
+        armThemeFade();
+        applyColors();
+      }
       return;
     }
     const next = `url("${src}")`;
@@ -1476,7 +1597,7 @@
         // 悬浮后取色重试成功才翻回暗色。probeOk=false 会让后续 applyWallpaper() 重试。
         wallpaperRatio = 0;
       }
-      updateWallpaperFit();
+      if (!wpFxWrap) updateWallpaperFit();
       const nextHsl = wpHsl ? wpHsl.join(",") : "";
       if (cfg && (effectiveTheme() !== prevEff || nextHsl !== prevHsl)) {
         // 取色只影响颜色。绝不能走完整 applyLook()：
@@ -1534,7 +1655,6 @@
     return clipName(parts.slice(0, parts.length - 1).join(" › "), 18);
   }
   function notifyWallpaper() {
-    if (!pf || typeof pf.post !== "function") return;
     let name = "", current = "", index = 0, total = 0;
     let sources = [];
     let deniedIndices = [];
@@ -1594,7 +1714,8 @@
     const stamp = JSON.stringify(payload);
     if (stamp === lastWallpaperPost) return;
     lastWallpaperPost = stamp;
-    pf.post(payload);
+    if (pf && typeof pf.post === "function") pf.post(payload);
+    emitSettingsChange("wallpaper");
   }
 
   // 路径只用于比较归属，不做磁盘访问；分隔符/大小写统一，避免 D:/ 与 D:\ 判成两个目录。
@@ -1949,6 +2070,7 @@
   }
 
   function showShortcutResult(kind, on) {
+    if (settingsOpen) return;
     const zh = activeLang() === "zh";
     let text;
     if (kind === "noWallpaper") {
@@ -2039,13 +2161,8 @@
     notifyWallpaper();
   }
 
-  async function applyWallpaper() {
+  async function applyWallpaper(forceEpoch) {
     const seq = ++wallpaperSeq;
-    // 每次换图都从零开始：推进解码纪元并清掉所有历史记录。
-    // 这样无论闲置多久，playWallpaperFx 都只会信任「本轮真实 decode 过」的图，
-    // 不会再因为一条过期的「已解码」记录而选到实际空白的切片图。
-    decodeEpoch++;
-    pruneDecodedState();
     syncRotateTimer();
     // 无壁纸模式：整层隐藏（data-wallpaper=0），不丢已选路径与轮播索引。
     if (cfg && cfg.noWallpaper) {
@@ -2058,6 +2175,12 @@
       setWallpaperUrl("");
       notifyWallpaper();
       return;
+    }
+    // 只有真正换图（或显式强刷）才推进解码纪元，避免改字体/阴影/焦点恢复时
+    // 把仍在显示的壁纸解码缓存记录作废。
+    if (forceEpoch || wallpaperUrlPath !== path) {
+      decodeEpoch++;
+      pruneDecodedState();
     }
     if (!pf || !pf.folder || typeof pf.folder.url !== "function") {
       // 没有宿主时只能在浏览器里预览 data URL；本地路径无法读。
@@ -2213,7 +2336,7 @@
     stage.dataset.mode = cfg.mode;
     applyVisibility();
     ensureStructure();
-    applyLook();
+    applyLook(true);
     renderTime();
     // 动效/数字样式改动时，当前显示的数字并不会跳变，setDigit 会提前返回；
     // 这里主动重放一次，用户改完设置立刻能看到效果，不用等下一秒。
@@ -2221,10 +2344,10 @@
     if (motionStamp !== null && motionStamp !== stamp) {
       // 离开笔画形变时立刻清掉可能还在扫出的旧字快照，避免残留半张字。
       if (motionStamp.indexOf("glyphmorph") === 0) digitSlots.forEach(clearGlyphMorph);
-      digitSlots.forEach(applySlotMotion);
+      replayCurrentMotion();
     }
     motionStamp = stamp;
-    renderWeather();
+    renderWeather(true);
     // 设置变更走这里：强制重排一次（清掉 fit 的指纹守卫），保证任何影响布局的设置立即生效。
     lastFitStamp = "";
     fit();
@@ -2281,6 +2404,7 @@
     for (const slot of digitSlots) {
       if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
       if (slot._glyphRAF) clearGlyphMorph(slot); // 连 SVG 置换滤镜一起摘掉，别把形变冻结在半路
+      if (slot._transTimer) clearDigitTrans(slot);
       if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
     }
     if (fxTimer) { clearInterval(fxTimer); fxTimer = null; }
@@ -2302,7 +2426,10 @@
     // 不能只 clearTimeout——否则 pending 图不落地，壁纸会停在半途。
     finishWallpaperFx();
     if (weather) weather.stop();
-    if (document.body) document.body.classList.add("is-occluded");
+    if (document.body) {
+      document.body.classList.remove("pc-hovering");
+      document.body.classList.add("is-occluded");
+    }
   }
 
   // 退出遮挡：display 已是真值，renderTime 比对相同直接 return，不会补跳。
@@ -2414,7 +2541,7 @@
           ctx.restore();
         }
       } else {
-        const textNode = el.querySelector(".flip-text") || el.querySelector(":not(.glyph-morph-snap) > .face-digit, .face-digit") || el;
+        const textNode = el.querySelector(".flip-text") || el.querySelector(":scope > .face-digit:not(.fx-text-overlay)") || el.querySelector(":scope > .face-digit") || el;
         const tr = textNode.getBoundingClientRect();
         const cs = getComputedStyle(textNode);
         const slotCs = getComputedStyle(el);
@@ -2470,8 +2597,10 @@
   // 绝不参与宽度竞争。旧版把整块 content（含一长串天气）算进去，天气一多就把时间压小。
   // 信息区字号 = 时间字号 × INFO_RATIO，全流程只有一个公式（旧版循环内 0.28、收尾又换成
   // 0.22/0.25，两套公式打架，实测绝大多数尺寸下都被钉死在 11.5px 下限）。
-  const INFO_RATIO = 0.28;
-  const INFO_MIN_PX = 9;
+  const INFO_RATIO = 0.27;
+  const INFO_MIN_PX = 9.5;
+  const INFO_MAX_PX = 34;
+  const calcInfoPx = (uVal) => Math.min(INFO_MAX_PX, Math.max(INFO_MIN_PX, uVal * INFO_RATIO));
 
   let lastFitStamp = "";
   function fit() {
@@ -2482,7 +2611,7 @@
     // 间接触发它。只要影响排版的输入都没变（容器尺寸、时间字符、信息行文本、字号/排版
     // 设置），就直接跳过，避免静止时反复重排。任何输入变化都会改指纹，正常重排照旧。
     const stamp = [
-      stage.clientWidth, stage.clientHeight, timeEl.textContent,
+      stage.clientWidth, stage.clientHeight, timeEl.children.length,
       dateEl.textContent, weekdayEl.textContent,
       wxCond.textContent, wxTemp.textContent, wxCity.textContent,
       wxFeels.textContent, wxHumid.textContent, wxRange.textContent,
@@ -2523,7 +2652,7 @@
       u = 20;
       for (let i = 0; i < 16; i++) {
         stage.style.fontSize = u + "px";
-        stage.style.setProperty("--info-px", Math.max(INFO_MIN_PX, u * INFO_RATIO).toFixed(2) + "px");
+        stage.style.setProperty("--info-px", calcInfoPx(u).toFixed(2) + "px");
         const pad = measurePad();
         const aw = stage.clientWidth - pad.px;
         const ah = stage.clientHeight - pad.py;
@@ -2553,9 +2682,10 @@
     document.body.dataset.infopos = String(pos);
     // 「时间大小」= 铺满可用空间后的百分比（20~100）。这是用户显式选择的留白，不再有别的隐式留白。
     const pct = Math.max(20, Math.min(100, Number(cfg.timeSize) || 100)) / 100;
+    stage.dataset.density = stage.clientHeight < 210 ? "tight" : "normal";
     let finalU = Math.max(1.5, u * pct);
     stage.style.fontSize = finalU + "px";
-    stage.style.setProperty("--info-px", Math.max(INFO_MIN_PX, finalU * INFO_RATIO).toFixed(2) + "px");
+    stage.style.setProperty("--info-px", calcInfoPx(finalU).toFixed(2) + "px");
     if (pos === 1 || pos === 2) {
       const pad = measurePad();
       info.style.maxWidth = Math.max(1, stage.clientWidth - pad.px) + "px";
@@ -2573,13 +2703,14 @@
       if (room <= 2 || !tw || tw <= room + 0.5) break;
       finalU = Math.max(1.5, finalU * (room / tw));
       stage.style.fontSize = finalU + "px";
-      stage.style.setProperty("--info-px", Math.max(INFO_MIN_PX, finalU * INFO_RATIO).toFixed(2) + "px");
+      stage.style.setProperty("--info-px", calcInfoPx(finalU).toFixed(2) + "px");
     }
 
     // 环形表盘尺寸随容器最小边自适应，避免在扁平或窄高窗口被裁切。
     const padNow = measurePad();
     const awNow = stage.clientWidth - padNow.px;
     const ahNow = stage.clientHeight - padNow.py;
+    stage.dataset.narrow = awNow < 360 || info.scrollWidth > awNow + 2 ? "1" : "0";
     stage.style.setProperty("--dial-size", Math.max(48, Math.min(awNow, ahNow) * 0.88) + "px");
 
     updateWallpaperFit();
@@ -2689,6 +2820,7 @@
     builtKey = key;
     for (const oldSlot of digitSlots) {
       clearGlyphMorph(oldSlot);
+      clearDigitTrans(oldSlot);
       if (oldSlot._morphRAF) { cancelAnimationFrame(oldSlot._morphRAF); oldSlot._morphRAF = null; }
       if (oldSlot._flipTimer) { clearTimeout(oldSlot._flipTimer); oldSlot._flipTimer = null; }
     }
@@ -2717,6 +2849,13 @@
     for (let i = 0; i < bars.length; i++) bars[i].classList.toggle("on", bits[i] === "1");
   }
 
+  function setFlipInstant(slot, ch) {
+    clearTimeout(slot._flipTimer);
+    slot._flipTimer = null;
+    slot.classList.remove("go");
+    slot.querySelectorAll(".flip-text").forEach((n) => (n.textContent = ch));
+  }
+
   function flipTo(slot, ch) {
     const old = slot.dataset.value || ch;
     slot.querySelector(".flip-top .flip-text").textContent = ch;
@@ -2728,9 +2867,10 @@
     slot.classList.add("go");
     clearTimeout(slot._flipTimer);
     slot._flipTimer = setTimeout(() => {
+      slot._flipTimer = null;
       slot.querySelector(".flip-bottom .flip-text").textContent = ch;
       slot.classList.remove("go");
-    }, 520);
+    }, 560);
   }
 
   // SVG 逐点补间：从当前点集插值到目标字形，得到连续的笔画形变。
@@ -2772,11 +2912,55 @@
   // 注意：数字样式本身是「流体形变（morph）」时，morphTo 已在做真正的 32 点骨骼插值，
   // 这里绝不能再叠加形变层，否则会把骨骼插值盖住（用户看到的就是遮罩切换而非骨骼形变）。
   function captureGlyphHTML(slot) {
-    // 清掉上一次未结束的形变残留，避免多层叠加；随后把「真实字形」的 HTML 存成字符串。
-    // 注意：此刻不往 slot 里插任何节点，保证 setDot/setSegment/flipTo/morphTo 里的
-    // children 遍历与 querySelector 操作的都是干净的真实 DOM。
     clearGlyphMorph(slot);
+    clearDigitTrans(slot);
     return slot.innerHTML;
+  }
+
+  // 双层退出/进入动效：旧字平滑退出、新字同步入场，避免旧字瞬间消失或与邻字相撞。
+  const TRANS_DUR = {
+    auto: 360, fade: 340, pop: 380, roll: 440, slide: 360, blur: 380,
+    glitch: 300, wave: 440, elastic: 520, dissolve: 420, tumble: 480,
+    ripple: 440, swing: 480, flip3d: 460, bounce: 480, squash: 440,
+    spiral: 460, sheen: 460, magnet: 420, focus: 420,
+  };
+
+  function clearDigitTrans(slot) {
+    if (!slot) return;
+    if (slot._transTimer) { clearTimeout(slot._transTimer); slot._transTimer = null; }
+    const ex = slot.querySelector(".digit-exit");
+    if (ex) ex.remove();
+    slot.classList.remove("trans-active");
+    for (const cls of Array.from(slot.classList)) {
+      if (cls.indexOf("trans-") === 0 || cls.indexOf("slot-") === 0) slot.classList.remove(cls);
+    }
+  }
+
+  function runDigitTrans(slot, exitHtml, motionName) {
+    if (occluded || !slot) return;
+    clearDigitTrans(slot);
+    const eff = motionName === "auto"
+      ? ((cfg.style === "dot" || cfg.style === "segment") ? "fade" : "auto")
+      : motionName;
+    if (exitHtml) {
+      const ex = document.createElement("div");
+      ex.className = slot.className
+        .replace(/\bglyph-(?:morphing|flow)\b/g, "")
+        .replace(/\b(?:slot|trans)-[a-z0-9-]+\b/g, "")
+        .trim();
+      ex.classList.add("digit-exit");
+      ex.setAttribute("aria-hidden", "true");
+      ex.innerHTML = exitHtml;
+      slot.insertBefore(ex, slot.firstChild);
+      syncSnapAnimations(slot, ex);
+    }
+    void slot.offsetWidth;
+    slot.classList.add("trans-active", exitHtml ? "trans-dual" : "trans-whole", "trans-" + eff);
+    const dur = TRANS_DUR[eff] || 420;
+    slot._transTimer = setTimeout(() => {
+      slot._transTimer = null;
+      clearDigitTrans(slot);
+    }, dur + 50);
   }
 
   // 快照是新插入的 DOM，里面的 CSS 动画会从 0 重播；底层新字的扫光却已跑了一段，
@@ -2797,7 +2981,7 @@
         slot.getAnimations({ subtree: true }).forEach(function (a) {
           // 快照已经插入，必须排除它自己的动画，否则会把刚插入的 0 进度当成源。
           const target = a.effect && a.effect.target;
-          if (target && target.closest && target.closest(".glyph-morph-snap")) return;
+          if (target && target.closest && target.closest(".glyph-morph-snap, .digit-exit")) return;
           const n = a.animationName || "";
           if (n && times[n] === undefined) times[n] = a.currentTime;
         });
@@ -2838,6 +3022,8 @@
   // 旧字快照与新字一起被扭曲并交叉融合，字体/描边/纹理/渐变/颜色动效全部原样保留。
   // feOffset 随时间平移噪声场，让形变像流体一样流动，而不是原地呼吸或整体缩放。
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const TS_FILTER_SLOT_SEL = ".gradient-digit, .fire-digit, .ice-digit, .rainbow-digit, .metal-digit, .candy-digit, .sparkle-digit, .terminal-digit, .hologram-digit, .glitchtv-digit";
+  const gmPool = [];
   let gmSeq = 0;
 
   function gmDefs() {
@@ -2855,17 +3041,27 @@
   }
 
   function createGMFilter(slot) {
+    if (gmPool.length) {
+      const reused = gmPool.pop();
+      slot._gmFilter = reused;
+      return reused;
+    }
     const id = "peco-gm-f" + ++gmSeq;
     const filter = document.createElementNS(SVG_NS, "filter");
     filter.setAttribute("id", id);
-    filter.setAttribute("x", "-40%");
-    filter.setAttribute("y", "-40%");
-    filter.setAttribute("width", "180%");
-    filter.setAttribute("height", "180%");
+    filter.setAttribute("x", "-60%");
+    filter.setAttribute("y", "-60%");
+    filter.setAttribute("width", "220%");
+    filter.setAttribute("height", "220%");
     filter.setAttribute("color-interpolation-filters", "sRGB");
     const turb = document.createElementNS(SVG_NS, "feTurbulence");
+    // 噪声源区域远大于置换区域，防止 feOffset 平移把透明边界拉入置换图造成竖向撕裂线。
+    turb.setAttribute("x", "-100%");
+    turb.setAttribute("y", "-100%");
+    turb.setAttribute("width", "300%");
+    turb.setAttribute("height", "300%");
     turb.setAttribute("type", "fractalNoise");
-    turb.setAttribute("baseFrequency", "0.013 0.031");
+    turb.setAttribute("baseFrequency", "0.018 0.028");
     turb.setAttribute("numOctaves", "2");
     turb.setAttribute("seed", String(1 + (gmSeq % 9)));
     turb.setAttribute("result", "gmNoise");
@@ -2896,33 +3092,48 @@
     if (snap) snap.remove();
     slot.classList.remove("glyph-morphing", "glyph-flow");
     slot.style.removeProperty("--gm-t");
-    slot.style.removeProperty("filter");
+    const targets = slot._gmTargets || [slot];
+    for (let i = 0; i < targets.length; i++) targets[i].style.removeProperty("filter");
+    slot._gmTargets = null;
     if (slot._gmFilter) {
-      slot._gmFilter.filter.remove();
+      const rec = slot._gmFilter;
       slot._gmFilter = null;
+      rec.disp.setAttribute("scale", "0");
+      rec.flow.setAttribute("dx", "0");
+      rec.flow.setAttribute("dy", "0");
+      if (gmPool.length < 12) gmPool.push(rec);
+      else rec.filter.remove();
     }
   }
 
   // 位移场驱动：有旧字快照时做「旧字淡出 / 新字淡入 + 逐点扭曲」；
-  // 没有快照时（flip 翻页、morph 骨骼插值）只把置换场压在样式自带动画上，
-  // 让翻页/骨骼形变本身也像流体一样被逐点扭曲——两种动效叠加，而不是互相顶掉。
+  // flip 翻页样式只作用于内部 .flip-text 字形，不弯曲实体翻页牌边框/阴影与 3D 透视；
+  // 自带 --ts-filter 的 10 种样式串联原阴影，避免形变期间阴影闪断。
   function glyphMorph(slot, amp) {
     const hasSnap = !!slot.querySelector(".glyph-morph-snap");
     slot.classList.add(hasSnap ? "glyph-morphing" : "glyph-flow");
     const f = slot._gmFilter || createGMFilter(slot);
-    slot.style.setProperty("filter", "url(#" + f.id + ")");
-    const strength = amp || 30;
+    const isFlip = slot.classList.contains("flip-tile");
+    const targets = isFlip ? Array.prototype.slice.call(slot.querySelectorAll(".flip-text")) : [slot];
+    slot._gmTargets = targets;
+    let baseFilter = "";
+    if (!isFlip && slot.matches && slot.matches(TS_FILTER_SLOT_SEL)) {
+      const raw = getComputedStyle(slot).getPropertyValue("--ts-filter").trim();
+      if (raw && raw !== "none") baseFilter = " " + raw;
+    }
+    const filterVal = "url(#" + f.id + ")" + baseFilter;
+    for (let i = 0; i < targets.length; i++) targets[i].style.setProperty("filter", filterVal);
+    const strength = amp || 14;
     const start = performance.now();
-    const dur = 560;
+    const dur = 500;
     function frame(now) {
       const t = Math.min(1, (now - start) / dur);
       const e = easeInOut(t);
       slot.style.setProperty("--gm-t", e.toFixed(4));
-      // 置换强度走钟形：首尾归零，收尾不留残余扭曲。
+      // 置换强度走柔和钟形：首尾归零，收尾无残余扭曲。
       f.disp.setAttribute("scale", (Math.sin(Math.PI * e) * strength).toFixed(1));
-      // 噪声场随进度平移，形变像流体流过字形，而不是原地抖动。
-      f.flow.setAttribute("dx", (-46 * e).toFixed(1));
-      f.flow.setAttribute("dy", (18 * e).toFixed(1));
+      f.flow.setAttribute("dx", (-20 * e).toFixed(1));
+      f.flow.setAttribute("dy", (8 * e).toFixed(1));
       if (t < 1) {
         slot._glyphRAF = requestAnimationFrame(frame);
       } else {
@@ -2936,48 +3147,22 @@
   // 内层字形自带的常驻动画（火焰、灯管、彩虹、全息等）照常播放，
   // 用户选的 motion 也不会被样式自己的 animation 覆盖掉。
   function applySlotMotion(slot) {
-    // 遮挡静默态不挂任何跳字动画类：设置变更的 applyAll() 是异步的，可能在进入遮挡
-    // 之后才跑到，若不拦住会把刚收尾干净的 slot 重新挂上动画类。CSS 侧另有 is-occluded
-    // 兜底暂停关键帧，这里从源头保证遮挡期间不产生动画。
     if (occluded) return;
     const m = cfg.motion || "auto";
-    for (const cls of Array.from(slot.classList)) {
-      if (cls.indexOf("slot-") === 0) slot.classList.remove(cls);
-    }
-    const fd = slot.querySelector(".face-digit");
-    if (fd) fd.classList.remove("anim");
-    const fx = slot.querySelector(".fx-text-overlay");
-    if (fx) fx.classList.remove("anim");
-    // 笔画形变由 JS 的字形快照 + 置换场驱动，不挂 slot 级 CSS 动画类；
-    // morph（32 点骨骼插值）与 flip（翻页结构动画）自带形变，再叠加会互相盖掉。
     if (m === "glyphmorph") return;
-    // 先回流再挂类，保证同一类连续触发时动画能重播。
-    void slot.offsetWidth;
-    if (m === "auto") {
-      if (!STYLE_OWN_ANIM.includes(cfg.style)) slot.classList.add("slot-auto");
-      return;
-    }
-    slot.classList.add("slot-" + m);
+    if (m === "auto" && STYLE_OWN_ANIM.includes(cfg.style)) return;
+    runDigitTrans(slot, null, m);
   }
 
-  // 遮挡静默落位：把字符直接写字形，不启动任何动画。进入遮挡时先对正在跳的位
-  // 调用它做「动画收尾」（cancel rAF/timer、摘掉置换滤镜与旧字快照），遮挡期间
-  // 每秒的时间更新也走它。这样 dataset.value 始终等于真值，恢复时不会补跳。
   function settleDigit(slot, ch) {
     if (!slot) return;
     if (slot._morphRAF) { cancelAnimationFrame(slot._morphRAF); slot._morphRAF = null; }
-    if (slot._glyphRAF) clearGlyphMorph(slot); // 连 SVG 置换滤镜一起摘掉，别把形变冻在半路
+    if (slot._glyphRAF) clearGlyphMorph(slot);
+    clearDigitTrans(slot);
     if (slot._flipTimer) { clearTimeout(slot._flipTimer); slot._flipTimer = null; }
-    // 翻页动画若停在半路，落位时把四片文本都对齐到终字并摘掉 go 类。
     if (cfg.style === "flip") {
-      slot.classList.remove("go");
-      for (const sel of [".flip-top .flip-text", ".flip-bottom-new .flip-text",
-                         ".flip-top-old .flip-text", ".flip-bottom .flip-text"]) {
-        const t = slot.querySelector(sel);
-        if (t) t.textContent = ch;
-      }
+      setFlipInstant(slot, ch);
     } else if (cfg.style === "morph") {
-      // 骨骼形变若停在插值中途，直接把点集与两条 path 落到目标字形。
       slot._pts = (MORPH_PTS[ch] || MORPH_PTS["0"]).map((p) => [p[0], p[1]]);
       const d = morphPath(slot._pts);
       const path = slot.querySelector(".morph-path:not(.morph-path-ghost)");
@@ -2994,11 +3179,6 @@
       if (fxText) fxText.textContent = ch;
       if (d) d.textContent = ch;
     }
-    // 清掉所有跳字类，避免切回时定格在半途的姿态；字形本身由上面的写入落位。
-    // 不按 MOTIONS 枚举：历史配置可能留下数组之外的 slot-* 值（如旧版 flip/morph）。
-    for (const cls of Array.from(slot.classList)) {
-      if (cls.indexOf("slot-") === 0) slot.classList.remove(cls);
-    }
     slot.classList.remove("glyph-morphing", "glyph-flow");
     const fd = slot.querySelector(".face-digit");
     if (fd) fd.classList.remove("anim");
@@ -3009,42 +3189,51 @@
 
   function setDigit(slot, ch) {
     if (!slot || slot.dataset.value === ch) return;
-    // 遮挡静默通道：时间照常走，但只落字不播动效。
     if (occluded) { settleDigit(slot, ch); return; }
-    // 点阵/七段也是「笔画」：快照复制整块 slot 的 DOM，位移场同样能扭曲它们的亮起单元。
-    // flip（翻页）与 morph（骨骼形变）自带形变：不再整块排除，改为「不加旧字快照，
-    // 只把逐点置换场压在样式自己的动画上」，让笔画形变和翻页/骨骼形变同时生效。
-    const glyphOn = (cfg.motion || "auto") === "glyphmorph";
-    const glyphSnap = glyphOn && !["morph", "flip"].includes(cfg.style);
-    const glyphFlow = glyphOn && !glyphSnap;
-    if (glyphFlow) clearGlyphMorph(slot);
-    // 改动字形前先存一份「真实字形」HTML；更新完成后再插回做扫出层。
-    const glyphHTML = glyphSnap ? captureGlyphHTML(slot) : null;
+    const m = cfg.motion || "auto";
+    clearDigitTrans(slot);
+    if (cfg.style === "flip") {
+      clearGlyphMorph(slot);
+      if (m === "auto") {
+        flipTo(slot, ch);
+      } else if (m === "glyphmorph") {
+        setFlipInstant(slot, ch);
+        glyphMorph(slot, 10);
+      } else {
+        setFlipInstant(slot, ch);
+        runDigitTrans(slot, null, m);
+      }
+      slot.dataset.value = ch;
+      schedulePunchAnim(560);
+      return;
+    }
+    if (cfg.style === "morph") {
+      clearGlyphMorph(slot);
+      morphTo(slot, ch);
+      if (m === "glyphmorph") glyphMorph(slot, 10);
+      else if (m !== "auto") runDigitTrans(slot, null, m);
+      slot.dataset.value = ch;
+      schedulePunchAnim(560);
+      return;
+    }
+    const prevHTML = captureGlyphHTML(slot);
     if (cfg.style === "dot") {
       setDot(slot, ch);
-      applySlotMotion(slot);
     } else if (cfg.style === "segment") {
       setSegment(slot, ch);
-      applySlotMotion(slot);
-    } else if (cfg.style === "flip") {
-      flipTo(slot, ch);
-      applySlotMotion(slot);
-    } else if (cfg.style === "morph") {
-      morphTo(slot, ch);
-      applySlotMotion(slot);
     } else {
       const d = slot.querySelector(".face-digit");
       const fxText = slot.querySelector(".fx-text-overlay");
       if (fxText) fxText.textContent = ch;
       if (d) d.textContent = ch;
-      applySlotMotion(slot);
     }
-    if (glyphSnap) {
-      insertGlyphSnap(slot, glyphHTML);
-      glyphMorph(slot, 30);
-    } else if (glyphFlow) {
-      // 样式自身已有形变，置换强度减半，避免盖住翻页/骨骼插值的辨识度。
-      glyphMorph(slot, 15);
+    if (m === "glyphmorph") {
+      insertGlyphSnap(slot, prevHTML);
+      glyphMorph(slot, 14);
+    } else {
+      const isMatrix = cfg.style === "dot" || cfg.style === "segment";
+      const useDual = !isMatrix || m === "auto" || m === "fade";
+      runDigitTrans(slot, useDual ? prevHTML : null, m);
     }
     slot.dataset.value = ch;
     schedulePunchAnim(560);
@@ -3117,7 +3306,7 @@
   }
 
   // —— 天气 ——
-  function renderWeather() {
+  function renderWeather(skipFit) {
     const lv = levels();
     const en = activeLang() === "en";
     const st = weather ? weather.state : null;
@@ -3151,7 +3340,8 @@
       wxHumid.textContent = parts.join(" · ");
     }
     void lv;
-    fit();
+    if (skipFit !== true) fit();
+    emitSettingsChange("weather");
   }
 
   function setCity(city) {
@@ -3187,105 +3377,383 @@
     armTick();
   }
 
-  // —— 宿主设置：只有宿主那边改过才覆盖本地 ——
-  const HOST_MAP = {
-    style: "style",
-    motion: "motion",
-    infoLayout: "infoLayout",
-    displaySpec: "displaySpec",
-    // 旧 timeSize 已并入「外观尺寸」(cornerRadius) 里的「时间大小」；旧 timeLevel/dateLevel/wxLevel 早已移除。
-    city: "wx.city",
-    background: "look.background",
-    alphaSpec: "alphaSpec",
-    wallpaperFit: "look.wallpaperFit",
-    wallpaperInterval: "look.wallpaperInterval",
-    wallpaperOrder: "look.wallpaperOrder",
-    wallpaperFx: "look.wallpaperFx",
-    cornerRadius: "look.cornerRadius",
-    colorFx: "look.colorFx",
-    font: "look.font",
-    shadow: "look.shadow",
-    textTone: "look.textTone",
-    toneSpec: "look.toneSpec",
-  };
+  // —— 插件内置 GUI 设置页状态与桥接 ——
+  // 完全取代宿主 pf.settings：配置保存在 <fenceId>-config.json + localStorage，
+  // 平时保持零常驻 UI；左键长按 650ms 或鼠标移至右上角点击⚙打开。
+  const LONG_PRESS_MS = 650;
+  const LONG_PRESS_SHOW_MS = 180;
+  let settingsOpen = false;
+  let popOpen = false;
+  let suppressDblClickUntil = 0;
+  const settingsChangeCbs = [];
 
-  function applyHostSettings(settings) {
-    if (!settings || typeof settings !== "object") return false;
-    const seen = cfg.host || (cfg.host = {});
-    let cityChanged = false;
-    let changed = false;
-    for (const key of Object.keys(HOST_MAP)) {
-      let value = settings[key];
-      if (value === undefined || value === null) continue;
-      if (key === "background") {
-        if (value === "wallpaper") value = "host";
-        if (!["host", "glass", "liquid", "blend", "obsidian", "aurora", "porcelain", "metal", "fabric", "neon", "none"].includes(value)) value = "host";
-      }
-      if (key === "alphaSpec") {
-        // 一个输入框 7 个参数：常态材质/壁纸/整体（0~100）、过渡（毫秒）、悬停材质2/壁纸2/整体2。
-        const store = typeof window !== "undefined" ? window.PecoStore : null;
-        const alpha = store && store.parseAlphaSpec
-          ? store.parseAlphaSpec(value)
-          : { plate: 100, wallpaper: 100, overall: 100, fade: 180, plate2: 100, wallpaper2: 100, overall2: 100 };
-        value = "材质=" + alpha.plate + "; 壁纸=" + alpha.wallpaper +
-          "; 整体=" + alpha.overall + "; 过渡=" + alpha.fade +
-          "; 材质2=" + alpha.plate2 + "; 壁纸2=" + alpha.wallpaper2 + "; 整体2=" + alpha.overall2;
-        if (cfg.look.plateAlpha !== alpha.plate) { cfg.look.plateAlpha = alpha.plate; changed = true; }
-        if (cfg.look.wallpaperAlpha !== alpha.wallpaper) { cfg.look.wallpaperAlpha = alpha.wallpaper; changed = true; }
-        if (cfg.look.widgetAlpha !== alpha.overall) { cfg.look.widgetAlpha = alpha.overall; changed = true; }
-        if (cfg.hoverMs !== alpha.fade) { cfg.hoverMs = alpha.fade; changed = true; }
-        if (cfg.hoverPlate !== alpha.plate2) { cfg.hoverPlate = alpha.plate2; changed = true; }
-        if (cfg.hoverWallpaper !== alpha.wallpaper2) { cfg.hoverWallpaper = alpha.wallpaper2; changed = true; }
-        if (cfg.hoverOverall !== alpha.overall2) { cfg.hoverOverall = alpha.overall2; changed = true; }
-      }
-      if (key === "cornerRadius") {
-        // 「外观尺寸」= 圆角=8; 边距=0; 时间大小=100。纯数字写法按旧的「圆角半径」解析。
-        const store = typeof window !== "undefined" ? window.PecoStore : null;
-        const sp = store && store.parseLayoutSpec
-          ? store.parseLayoutSpec(value)
-          : { radius: parseInt(String(value == null ? "" : value).trim(), 10), pad: null, timePct: null };
-        const r = sp.radius;
-        value = Number.isFinite(r) && r >= 0 && r <= 120 ? String(Math.round(r)) : "8";
-        // 边距 / 时间大小：只有宿主值里**明确写了**才覆盖，没写就保留配置里已有的值
-        // （否则插件升级后的新默认值会把用户原来的「中」冲成 100）。
-        if (sp.pad !== null && Number.isFinite(sp.pad)) {
-          const p = Math.max(0, Math.min(400, Math.round(sp.pad)));
-          if (get("look.pad") !== p) { set("look.pad", p); changed = true; }
-        }
-        if (sp.timePct !== null && Number.isFinite(sp.timePct)) {
-          const t = Math.max(20, Math.min(100, Math.round(sp.timePct)));
-          if (get("timeSize") !== t) { set("timeSize", t); changed = true; }
-        }
-      }
-      if (key === "colorFx" && !["static", "breathe", "flow", "hue", "pulse", "flicker", "shift", "random", "chromatic", "aurora", "rainbowwave", "metallic", "rgbwave", "rgbpulse", "wallglow", "wallblend"].includes(value)) value = "rainbowwave";
-      if (key === "textTone" && !["vivid", "auto", "transparent"].includes(value)) value = "vivid";
-      if (key === "wallpaperOrder" && !["sequence", "random"].includes(value)) value = "random";
-      if (key === "wallpaperFx") {
-        const store = typeof window !== "undefined" ? window.PecoStore : null;
-        const wfx = (store && store.parseWallpaperFx) ? store.parseWallpaperFx(value) : { fx: "random", ease: "random", duration: 5000 };
-        const fxName = typeof wfx.fx === "number" ? String(wfx.fx) : (wfx.fx === "off" ? "关闭" : wfx.fx === "fade" ? "淡入" : "随机");
-        const easeName = wfx.ease === "random" ? "随机" : wfx.ease;
-        value = "动效=" + fxName + "; 曲线=" + easeName + "; 时长=" + wfx.duration;
-      }
-      if (seen[key] === value) continue;
-      seen[key] = value;
-      const path = HOST_MAP[key];
-      if (get(path) !== value) {
-        set(path, value);
-        changed = true;
-        if (path === "wx.city") cityChanged = true;
-      }
-    }
-    if (changed) save();
-    if (cityChanged && weather) setCity(cfg.wx.city);
-    return changed;
+  function anyOverlayOpen() {
+    return settingsOpen || popOpen;
   }
+  function isSettingsUiTarget(t) {
+    return !!(t && t.closest && t.closest(".pc-set-overlay, .pc-set-gear-zone, .pc-pop-overlay, #wp-auth-hint"));
+  }
+  function isInfoTriggerTarget(t) {
+    return !!(t && t.closest && t.closest("#date, #weekday, #lunar, #period, #weather"));
+  }
+  function emitSettingsChange(reason) {
+    if (!anyOverlayOpen() || !settingsChangeCbs.length) return;
+    for (let i = 0; i < settingsChangeCbs.length; i++) {
+      try { settingsChangeCbs[i](reason || "update"); } catch (e) { /* 忽略 UI 回调异常 */ }
+    }
+  }
+  function openSettingsUi(tab) {
+    if (window.PecoPopViews && typeof window.PecoPopViews.close === "function") {
+      window.PecoPopViews.close();
+    }
+    if (window.PecoSettingsUI && typeof window.PecoSettingsUI.open === "function") {
+      window.PecoSettingsUI.open(tab);
+    }
+  }
+  function openPopView(kind) {
+    if (window.PecoPopViews && typeof window.PecoPopViews.open === "function") {
+      window.PecoPopViews.open(kind);
+    }
+  }
+  function bindInfoViewTriggers() {
+    const calEls = [dateEl, weekdayEl, lunarEl, periodEl];
+    calEls.forEach((el) => {
+      if (!el) return;
+      el.classList.add("pc-clickable");
+      el.addEventListener("pointerdown", (e) => { if (e && e.button !== 1) e.stopPropagation(); });
+      el.addEventListener("dblclick", (e) => e.stopPropagation());
+      el.addEventListener("click", (e) => {
+        if (anyOverlayOpen()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openPopView("calendar");
+      });
+    });
+    if (weatherEl) {
+      weatherEl.classList.add("pc-clickable");
+      weatherEl.addEventListener("pointerdown", (e) => { if (e && e.button !== 1) e.stopPropagation(); });
+      weatherEl.addEventListener("dblclick", (e) => e.stopPropagation());
+      weatherEl.addEventListener("click", (e) => {
+        if (anyOverlayOpen()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openPopView("weather");
+      });
+    }
+  }
+
+  let holdRingEl = null;
+  let holdRingCircle = null;
+  function ensureHoldRing() {
+    if (holdRingEl) return;
+    const el = document.createElement("div");
+    el.className = "pc-hold-ring";
+    el.setAttribute("aria-hidden", "true");
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 36 36");
+    const bg = document.createElementNS(SVG_NS, "circle");
+    bg.setAttribute("class", "pc-hold-bg");
+    bg.setAttribute("cx", "18");
+    bg.setAttribute("cy", "18");
+    bg.setAttribute("r", "14");
+    const fg = document.createElementNS(SVG_NS, "circle");
+    fg.setAttribute("class", "pc-hold-fg");
+    fg.setAttribute("cx", "18");
+    fg.setAttribute("cy", "18");
+    fg.setAttribute("r", "14");
+    svg.appendChild(bg);
+    svg.appendChild(fg);
+    el.appendChild(svg);
+    (document.body || document.documentElement).appendChild(el);
+    holdRingEl = el;
+    holdRingCircle = fg;
+  }
+  function showHoldRing(x, y) {
+    ensureHoldRing();
+    const maxW = Math.max(40, (window.innerWidth || 300) - 22);
+    const maxH = Math.max(40, (window.innerHeight || 200) - 22);
+    const lx = Math.max(22, Math.min(maxW, x));
+    const ly = Math.max(22, Math.min(maxH, y));
+    holdRingEl.style.left = lx + "px";
+    holdRingEl.style.top = ly + "px";
+    holdRingCircle.style.transition = "none";
+    holdRingCircle.style.strokeDashoffset = "87.96";
+    holdRingEl.classList.add("show");
+    void holdRingEl.offsetWidth;
+    const dur = Math.max(120, LONG_PRESS_MS - LONG_PRESS_SHOW_MS);
+    holdRingCircle.style.transition = "stroke-dashoffset " + dur + "ms linear";
+    holdRingCircle.style.strokeDashoffset = "0";
+  }
+  function hideHoldRing() {
+    if (!holdRingEl) return;
+    holdRingEl.classList.remove("show");
+    if (holdRingCircle) {
+      holdRingCircle.style.transition = "none";
+      holdRingCircle.style.strokeDashoffset = "87.96";
+    }
+  }
+
+  function bindLongPressSettings() {
+    let pid = null;
+    let sx = 0, sy = 0;
+    let showTimer = null;
+    let fireTimer = null;
+    const cancel = () => {
+      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+      if (fireTimer) { clearTimeout(fireTimer); fireTimer = null; }
+      hideHoldRing();
+      pid = null;
+    };
+    stage.addEventListener("pointerdown", (e) => {
+      if (!e || e.button !== 0 || anyOverlayOpen() || occluded) return;
+      if (isSettingsUiTarget(e.target) || isInfoTriggerTarget(e.target)) return;
+      if (pid !== null) cancel();
+      pid = e.pointerId;
+      sx = e.clientX;
+      sy = e.clientY;
+      showTimer = setTimeout(() => {
+        showTimer = null;
+        if (pid === null || anyOverlayOpen()) return;
+        stage.classList.remove("pressed");
+        showHoldRing(sx, sy);
+      }, LONG_PRESS_SHOW_MS);
+      fireTimer = setTimeout(() => {
+        fireTimer = null;
+        if (pid === null || anyOverlayOpen()) return;
+        cancel();
+        suppressDblClickUntil = performance.now() + 450;
+        openSettingsUi();
+      }, LONG_PRESS_MS);
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (pid === null || !e || e.pointerId !== pid) return;
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8) cancel();
+    }, true);
+    window.addEventListener("pointerup", (e) => {
+      if (pid !== null && e && e.pointerId === pid) cancel();
+    }, true);
+    window.addEventListener("pointercancel", (e) => {
+      if (pid !== null && e && e.pointerId === pid) cancel();
+    }, true);
+    stage.addEventListener("pointerleave", cancel);
+    window.addEventListener("blur", cancel);
+  }
+
+  // 右上角隐藏式⚙按钮：默认完全透明不占视觉空间，鼠标指向角落区域才淡入。
+  function mountSettingsGear() {
+    if (document.querySelector(".pc-set-gear-zone")) return;
+    const zone = document.createElement("div");
+    zone.className = "pc-set-gear-zone";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pc-set-gear";
+    btn.setAttribute("aria-label", "打开设置");
+    btn.setAttribute("title", "设置（也可左键长按打开）");
+    btn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/>' +
+      '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+      'stroke-linejoin="round" d="M12 2.8v2.1M12 19.1v2.1M4.6 5.6l1.5 1.5M17.9 18.9l1.5 1.5' +
+      'M2.8 12h2.1M19.1 12h2.1M4.6 18.4l1.5-1.5M17.9 5.1l1.5-1.5"/>' +
+      '</svg>';
+    btn.addEventListener("pointerdown", (e) => { if (e && e.button !== 1) e.stopPropagation(); });
+    btn.addEventListener("dblclick", (e) => e.stopPropagation());
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openSettingsUi();
+    });
+    zone.appendChild(btn);
+    (document.body || document.documentElement).appendChild(zone);
+  }
+
+  function buildWallpaperMeta() {
+    const all = cfg && cfg.wallpaper ? parseWallpaperEntries(cfg.wallpaper) : [];
+    const active = cfg ? get("wallpaperSource") : -1;
+    const deniedSet = new Set(wallpaperDenied.map(normPath));
+    const currentSource = active >= 0 && active < all.length
+      ? active
+      : (Number.isFinite(imageSourceIdx[folderIndex]) ? imageSourceIdx[folderIndex] : -1);
+    return {
+      lang: activeLang(),
+      theme: hostTheme,
+      effTheme: cfg ? effectiveTheme() : hostTheme,
+      wpHsl: wpHsl ? wpHsl.slice() : null,
+      wpLuminance,
+      sources: all,
+      sourceNames: all.map((p) => p.split(/[\\/]/).pop() || p),
+      deniedIndices: all.map((p, i) => (deniedSet.has(normPath(p)) ? i : -1)).filter((i) => i >= 0),
+      deniedCount: wallpaperDenied.length,
+      counts: all.map((p, i) => (Number.isFinite(sourceCounts[i]) ? sourceCounts[i] : -1)),
+      activeSource: active,
+      currentSource,
+      currentSub: subDirOf(all, currentSource),
+      total: folderImages.length,
+      index: folderImages.length ? folderIndex + 1 : 0,
+      currentFile: folderImages.length ? ((folderImages[folderIndex] || "").split(/[\\/]/).pop() || "") : "",
+      weather: weather ? weather.state : null,
+      version: "1.6.0",
+    };
+  }
+
+  function previewWallpaperFx() {
+    if (!cfg || !cfg.wallpaper || cfg.noWallpaper) return false;
+    if (folderImages && folderImages.length >= 2) {
+      nextWallpaper(false);
+      return true;
+    }
+    const src = wallpaperCurSrc || wallpaperUrl;
+    if (!src) return false;
+    finishWallpaperFx();
+    playWallpaperFx(src, src, fxCurrentSpec(), true);
+    return true;
+  }
+
+  function replayCurrentMotion() {
+    if (!cfg || occluded) return;
+    const m = cfg.motion || "auto";
+    digitSlots.forEach((slot) => {
+      const ch = slot.dataset.value || "0";
+      clearGlyphMorph(slot);
+      clearDigitTrans(slot);
+      if (cfg.style === "flip") {
+        if (m === "auto") flipTo(slot, ch);
+        else if (m === "glyphmorph") { setFlipInstant(slot, ch); glyphMorph(slot, 10); }
+        else { setFlipInstant(slot, ch); runDigitTrans(slot, null, m); }
+        return;
+      }
+      if (cfg.style === "morph") {
+        morphTo(slot, ch);
+        if (m === "glyphmorph") glyphMorph(slot, 10);
+        else if (m !== "auto") runDigitTrans(slot, null, m);
+        return;
+      }
+      const html = captureGlyphHTML(slot);
+      if (m === "glyphmorph") {
+        insertGlyphSnap(slot, html);
+        glyphMorph(slot, 14);
+      } else {
+        const isMatrix = cfg.style === "dot" || cfg.style === "segment";
+        const useDual = !isMatrix || m === "auto" || m === "fade";
+        runDigitTrans(slot, useDual ? html : null, m);
+      }
+    });
+  }
+
+  async function importConfigJson(text) {
+    let raw;
+    try { raw = JSON.parse(String(text || "")); }
+    catch (e) { return { ok: false, error: "JSON 格式无效" }; }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { ok: false, error: "配置必须是 JSON 对象" };
+    }
+    const prevWp = cfg.wallpaper;
+    const nextCfg = window.PecoStore.normalizeConfig(raw);
+    cfg = nextCfg;
+    window.PecoStore.save(cfg);
+    window.PecoStore.flushNow();
+    if (cfg.wallpaper !== prevWp) await loadWallpaperList(cfg.wallpaper);
+    applyAll();
+    if (weather && cfg.wx && cfg.wx.city) setCity(cfg.wx.city);
+    emitSettingsChange("import");
+    return { ok: true };
+  }
+
+  async function resetConfigDefaults(keepWallpaper) {
+    const prevWp = cfg.wallpaper;
+    cfg = window.PecoStore.cloneDefaults(keepWallpaper ? cfg : null);
+    window.PecoStore.save(cfg);
+    window.PecoStore.flushNow();
+    if (cfg.wallpaper !== prevWp) await loadWallpaperList(cfg.wallpaper);
+    applyAll();
+    if (weather && cfg.wx && cfg.wx.city) setCity(cfg.wx.city);
+    notifyWallpaper();
+    emitSettingsChange("reset");
+  }
+
+  window.PecoClockBridge = {
+    getConfig: () => cfg,
+    getState: buildWallpaperMeta,
+    isOpen: () => settingsOpen,
+    setOpenState(open) {
+      settingsOpen = !!open;
+      document.body.classList.toggle("pc-set-open", settingsOpen);
+      if (!settingsOpen && window.PecoStore) window.PecoStore.flushNow();
+      if (settingsOpen) emitSettingsChange("open");
+    },
+    setPopOpenState(open) {
+      popOpen = !!open;
+      document.body.classList.toggle("pc-pop-open", popOpen);
+      if (popOpen) emitSettingsChange("open");
+    },
+    openPopView,
+    getUiTheme: () => (cfg && ["auto", "light", "dark"].includes(cfg.uiTheme)) ? cfg.uiTheme : "auto",
+    setUiTheme(val) {
+      if (!cfg) return;
+      cfg.uiTheme = ["auto", "light", "dark"].includes(val) ? val : "auto";
+      document.body.dataset.uitheme = cfg.uiTheme;
+      save();
+      emitSettingsChange("theme");
+    },
+    cycleUiTheme() {
+      const order = ["auto", "light", "dark"];
+      const cur = (cfg && order.includes(cfg.uiTheme)) ? cfg.uiTheme : "auto";
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      this.setUiTheme(next);
+      return next;
+    },
+    closeAnyOverlay() {
+      if (window.PecoPopViews && window.PecoPopViews.isOpen()) window.PecoPopViews.close();
+      if (window.PecoSettingsUI && window.PecoSettingsUI.isOpen()) window.PecoSettingsUI.close();
+    },
+    patch(fn, opts) {
+      if (!cfg || typeof fn !== "function") return;
+      const prevTone = cfg.look && cfg.look.textTone;
+      fn(cfg);
+      save();
+      if (cfg.look && cfg.look.textTone !== prevTone) armThemeFade();
+      if (opts && opts.lookOnly) applyLook();
+      else applyAll();
+      if (!opts || !opts.silentNotify) notifyWallpaper();
+      emitSettingsChange("patch");
+    },
+    replayMotion: replayCurrentMotion,
+    previewWallpaperFx,
+    pickWallpaper: (kind) => pickWallpaper(kind),
+    addWallpaperFolder: () => addWallpaperFolder(),
+    authorizeNextFolder: () => authorizeNextWallpaperFolder(),
+    removeSource: (i) => removeWallpaperSource(i),
+    moveSource: (i, dir) => moveWallpaperSource(i, dir),
+    selectSource: (i) => selectWallpaperSource(i),
+    clearWallpaper: () => clearWallpaper(),
+    nextWallpaper: () => nextWallpaper(false),
+    toggleAutoRotate: () => toggleAutoRotate(),
+    toggleNoWallpaper: () => toggleNoWallpaper(),
+    toggleHoverOpaque: () => toggleHoverOpaque(),
+    refreshWeather: (city) => {
+      if (!cfg) return;
+      if (typeof city === "string" && city.trim()) {
+        cfg.wx.city = city.trim();
+        save();
+        setCity(cfg.wx.city);
+      } else if (weather) {
+        weather.refresh(true);
+      }
+    },
+    exportConfig: () => JSON.stringify(cfg, null, 2),
+    importConfig: importConfigJson,
+    resetDefaults: resetConfigDefaults,
+    onChange(fn) {
+      if (typeof fn === "function") settingsChangeCbs.push(fn);
+    },
+  };
 
   // 右键菜单由宿主弹出：Chromium 在右键按下时也可能让 .stage 进入 :active，
   // 从而误触发液态玻璃的按压动画。改为只认左键按下的 .pressed 类。
   function bindPressEffect() {
     stage.addEventListener("pointerdown", (e) => {
       if (e && e.button !== 0) return;
+      if (anyOverlayOpen() || isSettingsUiTarget(e && e.target) || isInfoTriggerTarget(e && e.target)) return;
       stage.classList.add("pressed");
     });
     const release = () => stage.classList.remove("pressed");
@@ -3326,8 +3794,39 @@
       downAt = 0;
       longFired = false;
     };
+    // 任意弹窗（日历/天气/设置）打开时，鼠标滚轮单击直接关闭并回到时间视图。
+    let overlayMiddlePid = null;
+    window.addEventListener("pointerdown", (e) => {
+      if (!e || e.button !== 1 || !anyOverlayOpen()) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      overlayMiddlePid = e.pointerId;
+    }, true);
+    window.addEventListener("pointerup", (e) => {
+      if (!e || e.button !== 1 || overlayMiddlePid === null) return;
+      if (e.pointerId !== overlayMiddlePid) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      overlayMiddlePid = null;
+      if (window.PecoClockBridge && window.PecoClockBridge.closeAnyOverlay) {
+        window.PecoClockBridge.closeAnyOverlay();
+      }
+    }, true);
+    window.addEventListener("mousedown", (e) => {
+      if (e && e.button === 1 && anyOverlayOpen()) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    window.addEventListener("auxclick", (e) => {
+      if (e && e.button === 1 && anyOverlayOpen()) {
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    window.addEventListener("blur", () => { overlayMiddlePid = null; });
     stage.addEventListener("pointerdown", (e) => {
-      if (!e || e.button !== 1) return;
+      if (!e || e.button !== 1 || anyOverlayOpen() || isSettingsUiTarget(e.target)) return;
       if (e.cancelable) e.preventDefault();
       if (pointerId !== null) cancel();
       // 上一次短按的单击动作还没执行：这次若是短按就是双击。
@@ -3393,10 +3892,15 @@
   window.addEventListener("resize", fit);
   bindPressEffect();
   bindMiddleShortcuts();
+  bindLongPressSettings();
+  bindInfoViewTriggers();
+  mountSettingsGear();
 
   // 多图/文件夹模式下支持双击切换下一张壁纸（单张或无壁纸时不触发）。
   document.addEventListener("dblclick", (e) => {
     if (e && e.button !== 0) return; // 中键双击走暂停轮播，不切壁纸
+    if (anyOverlayOpen() || performance.now() < suppressDblClickUntil) return;
+    if (isSettingsUiTarget(e && e.target) || isInfoTriggerTarget(e && e.target)) return;
     if (!cfg || !cfg.wallpaper) return;
     if (cfg.noWallpaper) return; // 无壁纸模式：看不到图，不响应双击切图
     if (!folderImages || folderImages.length < 2) return;
@@ -3480,7 +3984,6 @@
     cfg = await window.PecoStore.load();
     cache = await window.PecoStore.readCache();
     syncHostTheme();
-    applyHostSettings(pf ? pf.settings : null);
 
     weather = window.PecoWeather.create({
       readCache: () => cache,
@@ -3488,8 +3991,8 @@
         cache = obj;
         window.PecoStore.writeCache(obj);
       },
-      wantAir: () => levels().humid,
-      onUpdate: renderWeather,
+      wantAir: () => levels().humid || popOpen,
+      onUpdate: () => renderWeather(),
     });
 
     if (cfg.wallpaper) await loadWallpaperList(cfg.wallpaper, true);
@@ -3557,15 +4060,6 @@
 
     if (pf && typeof pf.on === "function") {
       pf.on("resize", fit);
-      pf.on("settings", async (s) => {
-        const prevWp = cfg ? cfg.wallpaper : "";
-        const prevTone = cfg && cfg.look ? cfg.look.textTone : "";
-        if (applyHostSettings(s)) {
-          if (cfg.wallpaper !== prevWp) await loadWallpaperList(cfg.wallpaper);
-          if (cfg.look && cfg.look.textTone !== prevTone) armThemeFade();
-          applyAll();
-        }
-      });
       // 新宿主检测到栅栏被别的窗口盖住 / 重新露出来时发来（PR #336 还会每秒复核一次，
       // 覆盖最大化窗口还原、Peek、栅栏移动等不改变前台窗口的情况）。
       // 与页面可见性按 OR 合并——旧宿主不发这个事件，靠 visibilitychange 兜底。
@@ -3638,12 +4132,21 @@
     // 唯一可靠的进入信号。reconcileLook() 会摘掉卡住的过渡类并校正旧颜色，平时无开销。
     stage.addEventListener("pointerenter", () => {
       pointerInsideStage = true;
+      document.body.classList.add("pc-hovering");
       reconcileLook();
     });
     stage.addEventListener("pointerleave", () => {
       pointerInsideStage = false;
-      // 悬浮中间态已结束；按当前权威宿主主题校正一次，颜色变化不与透明度变化抢帧。
       reconcileLook();
+    });
+    document.documentElement.addEventListener("pointerenter", () => {
+      document.body.classList.add("pc-hovering");
+    });
+    document.documentElement.addEventListener("pointerleave", () => {
+      document.body.classList.remove("pc-hovering");
+    });
+    window.addEventListener("blur", () => {
+      document.body.classList.remove("pc-hovering");
     });
     // 本地可见性信号：所有宿主都有，是静默态的第二信号源。
     // 旧宿主不发 occluded 事件，靠这里兜底——页面不可见（切桌面/最小化/标签失焦）时

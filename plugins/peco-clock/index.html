@@ -8,10 +8,12 @@
 // 每次启动都换一个版本号，WebView2 永远不会命中旧的 CSS/JS 缓存。
 (function () {
   window.__clockV = Date.now();
-  var link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "css/style.css?v=" + window.__clockV;
-  document.head.appendChild(link);
+  ["css/style.css", "css/settings-ui.css", "css/pop-views.css"].forEach(function (href) {
+    var link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href + "?v=" + window.__clockV;
+    document.head.appendChild(link);
+  });
 })();
 </script>
 </head>
@@ -59,7 +61,7 @@
 // 按顺序加载脚本，每个都带同一个时间戳，保证每次启动拿到最新文件。
 (function () {
   var v = window.__clockV || Date.now();
-  ["js/lunar.js", "js/weather.js", "js/store.js", "js/app.js"].forEach(function (src) {
+  ["js/lunar.js", "js/weather.js", "js/store.js", "js/app.js", "js/settings-ui.js", "js/pop-views.js"].forEach(function (src) {
     var s = document.createElement("script");
     s.src = src + "?v=" + v;
     s.async = false;
