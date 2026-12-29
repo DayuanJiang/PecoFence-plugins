@@ -654,18 +654,33 @@ body[data-pop="light"] .entry-progress:hover {
 body[data-pop="light"] .task {
   background: var(--card-bg);
   border-color: var(--card-border);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  box-shadow: var(--card-shadow);
   --task-prog-bg: rgb(15 23 42 / 0.06);
 }
+/* GPU-composited hover sheen overlay so gradient cards ALWAYS fade smoothly on hover. */
+.task::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.11) 0%, rgb(255 255 255 / 0.04) 100%);
+  opacity: 0;
+  transition: opacity .22s cubic-bezier(.22, 1, .36, 1);
+}
+body[data-pop="light"] .task:not([data-bg])::before {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.65) 0%, rgb(226 236 250 / 0.35) 100%);
+}
+.task:hover::before,
+.task.open::before { opacity: 1; }
 .task:hover {
-  background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
-  box-shadow: none;
+  box-shadow: var(--card-shadow-hover);
 }
 body[data-pop="light"] .task:hover {
-  background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+  box-shadow: var(--card-shadow-hover);
 }
 /* Subtle full-card background progress layer. */
 .task-bg-prog {
@@ -769,7 +784,6 @@ body[data-pop="light"] .task[data-bg] {
 .task[data-bg]:hover,
 body[data-pop="light"] .task[data-bg]:hover {
   border-color: rgb(255 255 255 / 0.34);
-  filter: brightness(1.06);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.38), 0 8px 20px color-mix(in srgb, var(--card-accent) 42%, rgb(0 0 0 / 0.34));
 }
 .task[data-bg] .t-chk {
@@ -1853,57 +1867,46 @@ body[data-pop="light"] .bdg {
 .bdg.clickable:hover { background: color-mix(in srgb, var(--fg) 16%, transparent); }
 .bdg .ic { font-size: 11px; line-height: 1; margin-right: 3px; vertical-align: 0; }
 .bdg .ic:only-child { margin-right: 0; }
-/* ---------- Unified Linear-style 3-bar priority indicators ---------- */
-.prio-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 2px;
-  width: 14px;
-  height: 12px;
-  vertical-align: middle;
+/* ---------- Unified clean dot priority indicators ---------- */
+.prio-dot {
+  display: inline-block;
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
 }
-.prio-bars .pb-bar {
-  display: block;
-  width: 2.5px;
-  border-radius: 1.5px;
-  background: currentColor;
-  opacity: 0.24;
-  transition: opacity .15s ease, background-color .15s ease;
-}
-.prio-bars .pb-bar.b1 { height: 4px; }
-.prio-bars .pb-bar.b2 { height: 7.5px; }
-.prio-bars .pb-bar.b3 { height: 11px; }
-.prio-bars.prio-none .pb-bar { opacity: 0.28; }
-.prio-bars.prio-low .pb-bar.b1 { opacity: 1; }
-.prio-bars.prio-med .pb-bar.b1,
-.prio-bars.prio-med .pb-bar.b2 { opacity: 1; }
-.prio-bars.prio-high .pb-bar { opacity: 1; }
+.prio-dot.prio-none { background: transparent; border: 1.5px solid currentColor; opacity: 0.45; }
+.prio-dot.prio-low  { background: #60a5fa; box-shadow: 0 0 0 2px rgb(96 165 250 / 0.24); }
+.prio-dot.prio-med  { background: #f5b13d; box-shadow: 0 0 0 2px rgb(245 177 61 / 0.24); }
+.prio-dot.prio-high { background: #ff6b6b; box-shadow: 0 0 0 2px rgb(255 107 107 / 0.26); }
 .mi-ico.prio-ico-slot { margin-right: 11px; }
 .mi-chip.prio-chip { gap: 5px; }
-.mi-chip.prio-chip.on .prio-bars .pb-bar { color: #ffffff; }
-.mi-chip.prio-chip.on .prio-bars.prio-none .pb-bar { opacity: 0.45; }
+.mi-chip.prio-chip.on .prio-dot { background: #ffffff; box-shadow: 0 0 0 2px rgb(255 255 255 / 0.28); }
+.mi-chip.prio-chip.on .prio-dot.prio-none { background: transparent; border-color: #ffffff; box-shadow: none; opacity: 0.75; }
 
 .bdg.prio-badge {
-  min-width: 22px;
-  height: 22px;
-  padding: 0;
-  justify-content: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
   border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
   border: 1px solid transparent;
   box-sizing: border-box;
-  transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .14s ease;
 }
-.bdg.prio-badge:active { transform: scale(0.90); }
-.bdg.prio-high { color: #ff7b72; background: rgb(255 86 78 / 0.16); border-color: rgb(255 123 114 / 0.30); }
-.bdg.prio-med  { color: #f6b64c; background: rgb(245 165 36 / 0.16); border-color: rgb(246 182 76 / 0.30); }
-.bdg.prio-low  { color: #60a5fa; background: rgb(59 130 246 / 0.16); border-color: rgb(96 165 250 / 0.30); }
+.bdg.prio-badge:active { transform: scale(0.92); }
+.bdg.prio-high { color: #ff8e88; background: rgb(255 86 78 / 0.14); border-color: rgb(255 123 114 / 0.26); }
+.bdg.prio-med  { color: #f6c064; background: rgb(245 165 36 / 0.14); border-color: rgb(246 182 76 / 0.26); }
+.bdg.prio-low  { color: #7bb8ff; background: rgb(59 130 246 / 0.14); border-color: rgb(96 165 250 / 0.26); }
 .task[data-bg] .bdg.prio-high,
-.task-group[data-bg] .bdg.prio-high { color: #ffb3ae; background: rgb(10 14 22 / 0.42); border-color: rgb(255 133 125 / 0.48); }
+.task-group[data-bg] .bdg.prio-high { color: #ffd0cd; background: rgb(10 14 22 / 0.42); border-color: rgb(255 133 125 / 0.42); }
 .task[data-bg] .bdg.prio-med,
-.task-group[data-bg] .bdg.prio-med  { color: #ffd48a; background: rgb(10 14 22 / 0.42); border-color: rgb(255 194 102 / 0.48); }
+.task-group[data-bg] .bdg.prio-med  { color: #ffe0a8; background: rgb(10 14 22 / 0.42); border-color: rgb(255 194 102 / 0.42); }
 .task[data-bg] .bdg.prio-low,
-.task-group[data-bg] .bdg.prio-low  { color: #90cbff; background: rgb(10 14 22 / 0.42); border-color: rgb(108 182 255 / 0.48); }
+.task-group[data-bg] .bdg.prio-low  { color: #b8dcff; background: rgb(10 14 22 / 0.42); border-color: rgb(108 182 255 / 0.42); }
 .bdg.overdue   { color: #ff6961; background: rgb(255 69 58 / 0.26); font-weight: 600; }
 .bdg.today     { color: #ffb340; background: rgb(255 159 10 / 0.24); }
 .bdg.tag       { color: #da8fff; background: rgb(191 90 242 / 0.24); }
@@ -2557,12 +2560,10 @@ body[data-pop="light"] .inline-panel .hist-bar {
 
 /* Unified refined glass hover & lift across neutral and jewel cards. */
 .task:hover {
-  background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
   box-shadow: var(--card-shadow-hover);
 }
 body[data-pop="light"] .task:hover {
-  background: var(--card-bg-hover);
   border-color: var(--card-border-hover);
   box-shadow: var(--card-shadow-hover);
 }

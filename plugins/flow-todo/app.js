@@ -1226,12 +1226,9 @@ function badgeIc(glyph, text, cls) {
 
 function icEl(glyph, cls) { return el("span", "ic" + (cls ? " " + cls : ""), glyph); }
 
-// Unified Linear-style 3-bar priority signal indicator (used identically in rows, badges, and popups).
-function prioBarsEl(level) {
-  const wrap = el("span", "prio-bars prio-" + (level || "none"));
-  wrap.setAttribute("aria-hidden", "true");
-  for (let i = 1; i <= 3; i++) wrap.appendChild(el("i", "pb-bar b" + i));
-  return wrap;
+// Unified priority indicator: clean colored dot (hollow ring for "none").
+function prioDotEl(level) {
+  return el("span", "prio-dot prio-" + (level || "none"));
 }
 
 function startInlineRename(item, textEl) {
@@ -1444,9 +1441,11 @@ function taskNode(item, isChild, c, animParentId) {
     return b;
   };
   if (item.priority !== "none") {
+    const lbl = ({ low: t.prioLow, med: t.prioMed, high: t.prioHigh })[item.priority];
     const pb = el("span", "bdg prio-badge prio-" + item.priority + " clickable");
-    pb.appendChild(prioBarsEl(item.priority));
-    pb.title = t.priority + ": " + ({ low: t.prioLow, med: t.prioMed, high: t.prioHigh })[item.priority];
+    pb.appendChild(prioDotEl(item.priority));
+    pb.appendChild(document.createTextNode(lbl));
+    pb.title = t.priority + ": " + lbl;
     pb.addEventListener("click", e => { e.stopPropagation(); toggleMenu(item.id, "priority", pb, false); });
     badges.appendChild(pb);
   }
@@ -1809,7 +1808,7 @@ function menuPanel(item, c) {
       if (icoSlot) {
         icoSlot.className = "mi-ico prio-ico-slot";
         icoSlot.textContent = "";
-        icoSlot.appendChild(prioBarsEl(p));
+        icoSlot.appendChild(prioDotEl(p));
       }
       wrap.appendChild(mi);
     }
@@ -2284,7 +2283,7 @@ function menuPanel(item, c) {
       const lbl = ({ none: t.prioNone, low: t.prioLow, med: t.prioMed, high: t.prioHigh })[p];
       const ch = el("button", "mi-chip prio-chip" + (item.priority === p ? " on" : "") + (p !== "none" ? " prio-chip-" + p : ""));
       ch.type = "button";
-      ch.appendChild(prioBarsEl(p));
+      ch.appendChild(prioDotEl(p));
       ch.appendChild(document.createTextNode(lbl));
       ch.addEventListener("click", e => { e.stopPropagation(); setField(item.id, "priority", p); closeMenu(); });
       prioRow.appendChild(ch);
@@ -2623,34 +2622,55 @@ function renderPopover() {
   let placedAbove = false;
   if (menuAnchor) {
     const a = menuAnchor;
-    const pw = pop.offsetWidth;
-    const ph = pop.offsetHeight;
+    const isPoint = a.left === a.right && a.top === a.bottom;
+    const gap = 10;
     const margin = 8;
+    const pw = pop.offsetWidth;
     const anchorCenterX = (a.left + a.right) / 2;
-    const anchorCenterY = (a.top + a.bottom) / 2;
 
-    let left = anchorCenterX < window.innerWidth / 2 ? a.left : (a.right - pw);
-    if (left < margin) left = margin;
-    if (left + pw > window.innerWidth - margin) left = window.innerWidth - pw - margin;
-
-    let top = a.bottom + 6;
-    if (top + ph > window.innerHeight - margin) {
-      const aboveTop = a.top - ph - 6;
-      if (aboveTop >= margin || aboveTop > window.innerHeight - margin - (top + ph)) {
-        top = Math.max(margin, aboveTop);
-        placedAbove = true;
-      } else {
-        top = Math.max(margin, window.innerHeight - ph - margin);
-      }
+    // Offset horizontally away from click point on right-click; keep aligned with margin on button click.
+    let left = isPoint
+      ? (a.left + gap)
+      : (anchorCenterX < window.innerWidth / 2 ? a.left : (a.right - pw));
+    if (left + pw > window.innerWidth - margin) {
+      left = isPoint ? (a.left - pw - gap) : (window.innerWidth - pw - margin);
     }
+    if (left < margin) left = margin;
+
+    // Pick whichever vertical side (below vs above) has more space and cap maxHeight to that space
+    // so the popover ALWAYS stays clear of the clicked row/button instead of overlapping it.
+    const spaceBelow = Math.max(0, window.innerHeight - (a.bottom + (isPoint ? 6 : gap)) - margin);
+    const spaceAbove = Math.max(0, (a.top - (isPoint ? 6 : gap)) - margin);
+    const naturalH = pop.offsetHeight;
+    let maxH = spaceBelow;
+    let top = a.bottom + (isPoint ? 6 : gap);
+
+    if (spaceBelow >= naturalH || (spaceBelow >= spaceAbove && spaceBelow >= 120)) {
+      maxH = Math.max(100, spaceBelow);
+      pop.style.maxHeight = maxH + "px";
+      top = a.bottom + (isPoint ? 6 : gap);
+      placedAbove = false;
+    } else if (spaceAbove >= 100) {
+      maxH = Math.max(100, spaceAbove);
+      pop.style.maxHeight = maxH + "px";
+      const actualH = Math.min(naturalH, maxH);
+      top = Math.max(margin, a.top - actualH - (isPoint ? 6 : gap));
+      placedAbove = true;
+    } else {
+      // Extreme tiny window: keep popover strictly to the left/right of the cursor if possible.
+      pop.style.maxHeight = Math.max(96, window.innerHeight - margin * 2) + "px";
+      top = margin;
+    }
+
     const ox = Math.max(8, Math.min(pw - 8, Math.round(anchorCenterX - left)));
-    const oy = placedAbove ? ph : Math.max(0, Math.min(ph, Math.round(anchorCenterY - top)));
+    const oy = placedAbove ? Math.min(naturalH, maxH) : 0;
     pop.style.setProperty("--pop-ox", ox + "px");
     pop.style.setProperty("--pop-oy", oy + "px");
     pop.style.left = Math.round(left) + "px";
     pop.style.top = Math.round(top) + "px";
     pop.style.transform = "none";
   } else {
+    pop.style.maxHeight = "calc(100vh - 16px)";
     pop.style.setProperty("--pop-ox", "50%");
     pop.style.setProperty("--pop-oy", "50%");
     pop.style.left = "50%";
