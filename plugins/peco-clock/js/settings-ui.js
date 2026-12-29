@@ -1201,13 +1201,13 @@
       exportText = txt;
       ta.value = txt;
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(txt);
+        if (window.pf && pf.clipboard && pf.clipboard.setText) {
+          await pf.clipboard.setText(txt);
+          setStatus(tr("已复制到剪贴板", "Copied to clipboard"));
         } else {
           ta.select();
-          document.execCommand("copy");
+          setStatus(tr("已全选，请按 Ctrl+C 复制", "Selected — press Ctrl+C"));
         }
-        setStatus(tr("已复制到剪贴板", "Copied to clipboard"));
       } catch (e) {
         ta.select();
         setStatus(tr("已全选，请按 Ctrl+C 复制", "Selected — press Ctrl+C"));

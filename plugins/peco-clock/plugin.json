@@ -20,6 +20,7 @@
       "geocoding-api.open-meteo.com",
       "air-quality-api.open-meteo.com"
     ],
-    "folders": "read"
+    "folders": "read",
+    "clipboard": "write"
   }
 }
