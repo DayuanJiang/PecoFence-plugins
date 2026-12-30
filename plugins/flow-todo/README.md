@@ -46,6 +46,9 @@ All preferences are stored locally in `flow-todo.json` (`state.prefs`) and confi
 
 ## Changelog / 更新日志
 
+### 1.2.1
+- Pause long-title CSS marquee animation (`is-occluded`) and stop the 3-second theme-sync interval on `hide` (and `occluded`), restarting both on `show`. Only the 30-second reminder timer stays active in the background.
+
 ### 1.2.0
 - **Built-in GUI Settings Menu**: moved all settings out of host `plugin.json` (`"settings": []`) into a dedicated 4-tab in-plugin Settings view (`⚙` / `,`) with automatic migration from legacy host settings, plus Row density (`comfortable` / `compact`), Bidirectional parent-child completion, Clear completed tasks, storage meter, and shortcuts cheat sheet.
 - **Bug fixes**:

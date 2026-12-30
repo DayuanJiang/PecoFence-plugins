@@ -4141,6 +4141,7 @@ document.addEventListener("keydown", e => {
 
 let themeSyncTimer = null;
 let isOccluded = false;
+let isHidden = false;
 function syncThemeIfChanged(explicitTheme) {
   const mode = resolveTheme(explicitTheme || "");
   if (document.body.dataset.pop !== mode || document.documentElement.dataset.theme !== mode) {
@@ -4148,6 +4149,18 @@ function syncThemeIfChanged(explicitTheme) {
     return true;
   }
   return false;
+}
+function stopThemeSyncTimer() {
+  if (themeSyncTimer) {
+    clearInterval(themeSyncTimer);
+    themeSyncTimer = null;
+  }
+}
+function startThemeSyncTimer() {
+  stopThemeSyncTimer();
+  themeSyncTimer = setInterval(() => {
+    if (!document.hidden && !isHidden && !isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
+  }, 3000);
 }
 
 if (window.matchMedia) {
@@ -4163,15 +4176,29 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden) syncThemeIfChanged("");
 });
 
-pf.on("show", () => { isOccluded = false; document.body.classList.remove("is-occluded"); syncThemeIfChanged(""); render(); });
+pf.on("show", () => {
+  isHidden = false;
+  isOccluded = false;
+  document.body.classList.remove("is-occluded");
+  syncThemeIfChanged("");
+  startThemeSyncTimer();
+  render();
+});
 pf.on("occluded", data => {
   const next = !!(data && data.occluded);
   if (next === isOccluded) return;
   isOccluded = next;
-  document.body.classList.toggle("is-occluded", isOccluded);
-  if (!isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
+  document.body.classList.toggle("is-occluded", isOccluded || isHidden);
+  if (isOccluded) stopThemeSyncTimer();
+  else if (!isHidden) {
+    if (cfg().popupTheme === "auto") syncThemeIfChanged("");
+    startThemeSyncTimer();
+  }
 });
 pf.on("hide", () => {
+  isHidden = true;
+  document.body.classList.add("is-occluded");
+  stopThemeSyncTimer();
   flushSave();
   hideHoverCard();
   closeMenuState();
@@ -4277,7 +4304,4 @@ applyTheme("");
 load();
 if (reminderTimer) clearInterval(reminderTimer);
 reminderTimer = setInterval(checkReminders, 30000);
-if (themeSyncTimer) clearInterval(themeSyncTimer);
-themeSyncTimer = setInterval(() => {
-  if (!document.hidden && !isOccluded && cfg().popupTheme === "auto") syncThemeIfChanged("");
-}, 3000);
+startThemeSyncTimer();
