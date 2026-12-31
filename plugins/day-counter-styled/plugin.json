@@ -1,0 +1,15 @@
+{
+  "id": "day-counter-styled",
+  "version": "1.0.0",
+  "api": 1,
+  "layer": "light",
+  "name": {"en":"Day Counter","ko":"날짜 카운터","zh-CN":"日期计数器"},
+  "description": {"en":"Count days to or since a date.","ko":"설정한 날짜까지 또는 날짜부터 며칠인지 표시합니다.","zh-CN":"显示距离日期的天数。"},
+  "author": "leehojun456",
+  "minPecoFence": "0.5.7",
+  "permissions": {"network": [], "links": [], "clipboard": "none", "background": false, "system": [], "folders": false, "notify": false},
+  "settings": [
+    {"key":"title","type":"text","label":{"en":"Event name","ko":"이벤트 이름","zh-CN":"事件名称"},"default":"D-Day"},
+    {"key":"start","type":"text","label":{"en":"Date (YYYY-MM-DD)","ko":"기준일 (YYYY-MM-DD)","zh-CN":"日期 (YYYY-MM-DD)"},"default":""}
+  ]
+}
