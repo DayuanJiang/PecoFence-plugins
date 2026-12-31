@@ -1,6 +1,6 @@
 # Dida To-do
 
-Shows the undone tasks of Dida365 (滴答清单, China) or TickTick (International) in a fence. Tasks are sorted by due date (overdue first, then today, then upcoming, then tasks without a date), and a click on the check box completes the task in Dida365 / TickTick through the official Open API.
+Shows the undone tasks of Dida365 (滴答清单, China) or TickTick (International) in a fence. Tasks are sorted by due date (overdue first, then today, then upcoming, then tasks without a date), a click on the check box completes the task in Dida365 / TickTick through the official Open API, and a click on a task opens that task in the web app.
 
 ## What it shows
 
@@ -9,6 +9,7 @@ Shows the undone tasks of Dida365 (滴答清单, China) or TickTick (Internation
   - its title and, for a task with subtasks, how many are done (`1/3 subtasks`);
   - the due date in the fence's language: overdue in red, today in orange, tomorrow, the weekday within a week, or the date; timed tasks also show the time;
   - its list name and, for priority medium or high, a priority label.
+- A click on the task (its title or its date, list and priority line) opens that task in the web app in the browser: `https://dida365.com/webapp/#p/<projectId>/tasks/<taskId>` on Dida365, `https://ticktick.com/webapp/#p/<projectId>/tasks/<taskId>` on TickTick. The Inbox uses the `inbox<account id>` project id the service returns for its tasks. The browser must be signed in to that service. PecoFence opens http and https addresses only, so the desktop app is not called; the link is the format the web app's own *Copy link* (复制链接) uses and is not documented by the service, so it may change with a web app update. The check box still completes the task and does not open anything.
 - An empty state when nothing is undone, and clear messages for a missing or wrong token, rate limiting, and network errors. A failed refresh keeps the last tasks on screen.
 
 At the start the plugin shows the result saved from the last run, then reads fresh data. Settings choose what to show (see below), hide tasks without a due date and set the refresh interval (default 5 minutes, 1 to 60). A refresh can always be asked for with the refresh button.
@@ -55,7 +56,7 @@ PecoFence reads a local plugin in place from the folder you loaded and watches i
 ## Permissions
 
 - `network`: `api.dida365.com`, `api.ticktick.com` — the Open API requests above.
-- `links`: `dida365.com`, `ticktick.com` — the “open the web app” link in the setup card; it opens in the browser only when clicked.
+- `links`: `dida365.com`, `ticktick.com` — the “open the web app” link in the setup card and the task links; both open in the browser only when clicked.
 - Nothing else: no clipboard, no files, no programs, no notifications.
 
 ## Data kept on this computer
@@ -70,6 +71,8 @@ PecoFence reads a local plugin in place from the folder you loaded and watches i
 - The plugin is not affiliated with Dida365 or TickTick.
 
 ## Change line
+
+1.2.0: a click on a task opens it in the web app (Dida365 or TickTick) in the browser; the check box still completes it.
 
 1.1.2: the `author` field names the GitHub account ZuoYouCe; no code change. If a local copy was approved with the earlier author name, PecoFence stops it once: choose the same folder again with **Load a local plugin…**.
 
