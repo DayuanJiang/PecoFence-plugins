@@ -50,6 +50,7 @@ function strings() {
       count: function (n) { return n + " 项"; },
       updated: function (t) { return "更新于 " + t; },
       subtasks: function (d, n) { return "子任务 " + d + "/" + n; },
+      openTip: function () { return "在" + serviceName() + "中打开"; },
       priorityHigh: "高优先级",
       priorityMedium: "中优先级",
       errAuth: "API 口令无效或已过期，请在插件设置里检查。",
@@ -89,6 +90,7 @@ function strings() {
     count: function (n) { return n + (n === 1 ? " task" : " tasks"); },
     updated: function (t) { return "Updated " + t; },
     subtasks: function (d, n) { return d + "/" + n + " subtasks"; },
+    openTip: function () { return "Open in " + serviceName(); },
     priorityHigh: "High priority",
     priorityMedium: "Medium priority",
     errAuth: "The API token is missing, wrong or expired. Check it in the plugin settings.",
@@ -248,6 +250,13 @@ function dueText(info, L) {
 }
 
 // ---------- tasks ----------
+
+// The web app opens a task at /webapp/#p/<projectId>/tasks/<taskId>. The Inbox
+// projectId (inbox<account id>) comes from the task itself, so its link works too.
+function taskUrl(task) {
+  var host = server() === "intl" ? "https://ticktick.com" : "https://dida365.com";
+  return host + "/webapp/#p/" + encodeURIComponent(task.projectId) + "/tasks/" + encodeURIComponent(task.id);
+}
 
 function normalizeTask(raw, project) {
   var items = Array.isArray(raw.items) ? raw.items : [];
@@ -850,6 +859,8 @@ function taskRow(task, L) {
     column.push({ style: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }, children: meta });
   }
   return {
+    id: "open:" + task.id,
+    tip: L.openTip(),
     style: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
     children: [
       { input: { type: "checkbox", id: "done:" + task.id, checked: false }, style: { alignSelf: "flex-start" } },
@@ -932,8 +943,27 @@ pf.on("theme", function () {
   draw();
 });
 
+function openTask(taskId) {
+  for (var i = 0; i < state.tasks.length; i++) {
+    if (state.tasks[i].id === taskId && state.tasks[i].projectId) {
+      // pf.open goes in the browser; it must run inside the click handler.
+      try {
+        pf.open(taskUrl(state.tasks[i]));
+      } catch (err) {
+        // A refused call only means nothing opened; leave the view as it is.
+      }
+      return;
+    }
+  }
+}
+
 pf.on("click", function (e) {
-  if (e && e.id === "refresh") load();
+  if (!e || typeof e.id !== "string") return;
+  if (e.id === "refresh") {
+    load();
+  } else if (e.id.indexOf("open:") === 0) {
+    openTask(e.id.slice(5));
+  }
 });
 
 pf.on("change", function (e) {
