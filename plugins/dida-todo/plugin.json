@@ -1,0 +1,118 @@
+{
+  "id": "dida-todo",
+  "version": "1.1.2",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Dida To-do",
+    "zh-CN": "滴答待办"
+  },
+  "description": {
+    "en": "Shows your undone TickTick / Dida365 tasks in a fence, sorted by due date, and lets you tick them off.",
+    "zh-CN": "在栅栏里显示滴答清单 / TickTick 的未完成任务，按截止时间排序，点一下即可完成。"
+  },
+  "author": "ZuoYouCe",
+  "minPecoFence": "0.5.7",
+  "permissions": {
+    "network": [
+      "api.dida365.com",
+      "api.ticktick.com"
+    ],
+    "links": [
+      "dida365.com",
+      "ticktick.com"
+    ]
+  },
+  "settings": [
+    {
+      "key": "server",
+      "type": "choice",
+      "default": "cn",
+      "label": {
+        "en": "Service",
+        "zh-CN": "服务"
+      },
+      "options": [
+        {
+          "value": "cn",
+          "label": {
+            "en": "Dida365 (China)",
+            "zh-CN": "滴答清单（国内版）"
+          }
+        },
+        {
+          "value": "intl",
+          "label": {
+            "en": "TickTick (International)",
+            "zh-CN": "TickTick（国际版）"
+          }
+        }
+      ]
+    },
+    {
+      "key": "scope",
+      "type": "choice",
+      "default": "all",
+      "label": {
+        "en": "Show",
+        "zh-CN": "显示内容"
+      },
+      "options": [
+        {
+          "value": "all",
+          "label": {
+            "en": "All undone tasks",
+            "zh-CN": "全部未完成"
+          }
+        },
+        {
+          "value": "today",
+          "label": {
+            "en": "Today (with overdue)",
+            "zh-CN": "今天（含逾期）"
+          }
+        },
+        {
+          "value": "week",
+          "label": {
+            "en": "Next 7 days (with overdue)",
+            "zh-CN": "最近 7 天（含逾期）"
+          }
+        },
+        {
+          "value": "inbox",
+          "label": {
+            "en": "Inbox",
+            "zh-CN": "收集箱"
+          }
+        }
+      ]
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "API token",
+        "zh-CN": "API 口令"
+      }
+    },
+    {
+      "key": "refresh",
+      "type": "number",
+      "default": 5,
+      "label": {
+        "en": "Refresh every (minutes)",
+        "zh-CN": "自动刷新间隔（分钟）"
+      }
+    },
+    {
+      "key": "hideUndated",
+      "type": "switch",
+      "default": false,
+      "label": {
+        "en": "Hide tasks without a due date",
+        "zh-CN": "隐藏没有截止日期的任务"
+      }
+    }
+  ]
+}
