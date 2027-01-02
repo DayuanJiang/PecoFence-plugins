@@ -1,0 +1,92 @@
+{
+  "id": "zen-progress-tracker",
+  "version": "1.2.24",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Zen Progress Tracker",
+    "zh-CN": "Zen 进度追踪"
+  },
+  "description": {
+    "en": "A date panel with plus/minus progress bars. Works offline out of the box; optionally picks a folder inside your Obsidian vault to log progress and check-ins to one Markdown note.",
+    "zh-CN": "带日期栏与加减号进度条：每项任务可单独设增量、目标、单位，右键任务行即可调整，底部可直接输入新增任务；装好即可离线使用，右键选择 Obsidian 文件夹即可把进度与打卡记录写进一篇笔记，最新打卡置顶、自动保留最近 30 条并在日记中汇总今日合计。"
+  },
+  "author": "Juhao147",
+  "minPecoFence": "0.5.2",
+  "permissions": {
+    "folders": "readwrite"
+  },
+  "settings": [
+    {
+      "key": "step",
+      "type": "text",
+      "default": "1",
+      "label": {
+        "zh-CN": "每次加/减的数量（默认 1）",
+        "en": "Amount per tap (default 1)"
+      }
+    },
+    {
+      "key": "accent",
+      "type": "choice",
+      "default": "default",
+      "label": {
+        "zh-CN": "进度条颜色",
+        "en": "Progress bar colour"
+      },
+      "options": [
+        {
+          "value": "default",
+          "label": {
+            "zh-CN": "跟随主题（推荐）",
+            "en": "Follow theme (recommended)"
+          }
+        },
+        {
+          "value": "blue",
+          "label": {
+            "zh-CN": "蓝色",
+            "en": "Blue"
+          }
+        },
+        {
+          "value": "red",
+          "label": {
+            "zh-CN": "珊瑚红",
+            "en": "Coral"
+          }
+        },
+        {
+          "value": "orange",
+          "label": {
+            "zh-CN": "橙色",
+            "en": "Orange"
+          }
+        },
+        {
+          "value": "green",
+          "label": {
+            "zh-CN": "绿色",
+            "en": "Green"
+          }
+        },
+        {
+          "value": "purple",
+          "label": {
+            "zh-CN": "紫色",
+            "en": "Purple"
+          }
+        }
+      ]
+    },
+    {
+      "key": "obsNote",
+      "type": "text",
+      "default": "进度追踪.md",
+      "label": {
+        "zh-CN": "笔记名（仅显示保存的路径的名字；只填这里不生效；右键小组件选文件夹，不是选笔记）",
+        "en": "Filename only; inactive alone; right-click folder, not note"
+      }
+    }
+  ]
+}

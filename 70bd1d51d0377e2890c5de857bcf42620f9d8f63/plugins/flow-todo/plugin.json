@@ -1,0 +1,37 @@
+{
+  "id": "flow-todo",
+  "version": "1.2.1",
+  "api": 3,
+  "layer": "web",
+  "name": {
+    "en": "Peco Flow Todo",
+    "zh-CN": "流式待办",
+    "zh-TW": "流式待辦"
+  },
+  "description": {
+    "en": "A fixed to-do in a fence with built-in settings GUI: priority, tags, due dates, repeat rules, subtasks, Markdown notes and images. Local by default.",
+    "zh-CN": "栅栏里的固定待办（内置独立设置菜单）：优先级、标签、截止日期、重复规则、子待办、Markdown 备注与图片。数据默认只存本机。",
+    "zh-TW": "柵欄裡的固定待辦（內建獨立設定選單）：優先級、標籤、截止日期、重複規則、子待辦、Markdown 備註與圖片。資料預設只存本機。"
+  },
+  "author": "lisiwen",
+  "minPecoFence": "0.5.1",
+  "permissions": {
+    "notify": true,
+    "background": true,
+    "drop": [
+      "files"
+    ],
+    "commands": [
+      {
+        "id": "quick-add",
+        "title": {
+          "en": "Quick add task",
+          "zh-CN": "快速添加待办",
+          "zh-TW": "快速新增待辦"
+        },
+        "key": "Alt+Shift+T"
+      }
+    ]
+  },
+  "settings": []
+}

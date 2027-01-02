@@ -1,0 +1,26 @@
+{
+  "id": "peco-clock",
+  "version": "1.6.0",
+  "api": 3,
+  "layer": "web",
+  "name": {
+    "en": "Time Wallpaper",
+    "zh-CN": "时光壁纸",
+    "zh-TW": "時光壁紙"
+  },
+  "description": {
+    "en": "Desktop clock with built-in layered GUI settings (hover gear or long-press), zero-scroll clickable calendar (lunar/terms/festivals) and adaptive weather (24h curve & 7-day forecast), 30 faces, 30 fonts, 16 colour effects, 21 dual-layer motions, 11 backgrounds, and local wallpapers with 40 presets.",
+    "zh-CN": "多功能桌面时钟（内置分层卡片设置页：悬停右上角⚙或左键长按打开；点击日期看零滚屏万年历/农历/节气/节日，点击天气看自适应 24h 曲线与 7 天预报）：30 种样式、30 种字体、21 种双层跳动、16 种色彩动效、11 种背景材质，本地壁纸轮播与 40 种切换预设 × 5 种曲线。"
+  },
+  "author": "lisiwen",
+  "minPecoFence": "0.5.1",
+  "permissions": {
+    "network": [
+      "api.open-meteo.com",
+      "geocoding-api.open-meteo.com",
+      "air-quality-api.open-meteo.com"
+    ],
+    "folders": "read",
+    "clipboard": "write"
+  }
+}

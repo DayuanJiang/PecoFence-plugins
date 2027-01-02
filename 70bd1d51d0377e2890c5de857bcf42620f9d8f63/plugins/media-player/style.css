@@ -1,0 +1,163 @@
+/* The player in a fence: the page is transparent, the fence's glass shows through. */
+:root {
+  --fg: #f3f3f3;
+  --dim: rgba(243, 243, 243, 0.62);
+  --line: rgba(255, 255, 255, 0.14);
+  --btn: rgba(255, 255, 255, 0.10);
+  --btn-hover: rgba(255, 255, 255, 0.20);
+  --accent: #4cc2ff;
+  --row-sel: rgba(76, 194, 255, 0.20);
+  --track: rgba(255, 255, 255, 0.22);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --fg: #1b1b1b;
+  --dim: rgba(27, 27, 27, 0.62);
+  --line: rgba(0, 0, 0, 0.14);
+  --btn: rgba(0, 0, 0, 0.07);
+  --btn-hover: rgba(0, 0, 0, 0.15);
+  --accent: #005fb8;
+  --row-sel: rgba(0, 95, 184, 0.16);
+  --track: rgba(0, 0, 0, 0.22);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--fg);
+  font: 13px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+button, input { font: inherit; color: inherit; }
+.hidden { display: none !important; }
+.dim { color: var(--dim); }
+.small { font-size: 11px; }
+.grow { flex: 1; min-width: 0; }
+
+#app { display: flex; flex-direction: column; height: 100%; padding: 6px 8px 6px; gap: 6px; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+
+/* Tabs */
+#tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); flex: none; }
+.tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 3px 10px 4px;
+  color: var(--dim); cursor: pointer;
+}
+.tab:hover { color: var(--fg); }
+.tab.on { color: var(--fg); border-bottom-color: var(--accent); }
+
+.row { display: flex; align-items: center; gap: 6px; flex: none; }
+.row.center { justify-content: center; }
+.row.wrap { flex-wrap: wrap; }
+
+/* Buttons */
+button { cursor: pointer; }
+.icon, .text, .speedValue, .chip {
+  background: var(--btn); border: 0; border-radius: 5px; color: var(--fg);
+}
+.icon:hover, .text:hover, .speedValue:hover, .chip:hover { background: var(--btn-hover); }
+.icon {
+  width: 32px; height: 28px; padding: 0;
+  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif; font-size: 15px;
+}
+.icon.small { width: 24px; height: 22px; font-size: 11px; }
+.icon.on, .text.on { color: var(--accent); background: var(--row-sel); }
+.icon:disabled, .text:disabled { opacity: 0.4; cursor: default; }
+.text { padding: 3px 10px; }
+.chip { padding: 2px 9px; font-size: 12px; }
+.chip.on { background: var(--row-sel); color: var(--accent); }
+.speed { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; }
+/* The Lucide icon "dices" (dices.svg, ISC license) in the colour of the text. */
+.lucide {
+  display: inline-block; width: 17px; height: 17px; vertical-align: middle; background: currentColor;
+  -webkit-mask: url(dices.svg) center / contain no-repeat; mask: url(dices.svg) center / contain no-repeat;
+}
+.ico { font-family: "Segoe UI Emoji", "Segoe UI Symbol", sans-serif; font-size: 13px; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#source { gap: 6px; }
+#srcPath { color: var(--dim); font-size: 12px; }
+.irow { display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.irow > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.irow > .ico { flex: none; width: 18px; text-align: center; }
+.speedValue { min-width: 48px; height: 22px; padding: 0 4px; font-size: 12px; }
+
+/* Playback */
+#top { display: flex; gap: 10px; flex: none; align-items: flex-start; }
+#stage {
+  position: relative; width: 84px; height: 84px; flex: none; border-radius: 6px; overflow: hidden;
+  background: var(--btn);
+}
+#stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: transparent; }
+#stage video.idle { visibility: hidden; }
+#cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#top.video { flex-direction: column; }
+#top.video #stage { width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 38vh; background: #000; }
+#top.video #cover { display: none; }
+#info { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.title { font-size: 15px; font-weight: 600; }
+.tech { font-size: 11px; }
+.time { font-size: 11px; min-width: 38px; font-variant-numeric: tabular-nums; color: var(--dim); }
+.time.right { text-align: right; }
+/* The volume bar starts where the seek bar does: the mute button (24 px) takes the 38 px of a time. */
+#bMute { margin-right: 14px; }
+.live { color: var(--accent); font-weight: 600; }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 18px; margin: 0;
+  background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--track) var(--fill, 0%));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%;
+  background: var(--fg); border: 0;
+}
+input[type="range"]:disabled { opacity: 0.4; cursor: default; }
+input[type="text"] {
+  background: var(--btn); border: 1px solid transparent; border-radius: 5px; padding: 3px 7px;
+  user-select: text; outline: none;
+}
+input[type="text"]:focus { border-color: var(--accent); }
+
+.check { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dim); cursor: pointer; }
+.check input { margin: 0; accent-color: var(--accent); }
+#boxes { gap: 2px 12px; }
+
+/* Lyrics and subtitles */
+#lyricsBox { flex: 1; min-height: 0; position: relative; }
+#lyrics {
+  position: absolute; inset: 0; overflow-y: auto; padding: 4px 2px; text-align: center;
+  scrollbar-width: thin; user-select: text;
+  mask-image: linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent);
+}
+/* The lines before the one being sung are dimmed, the one being sung is blue with its word bold. */
+.line { padding: 2px 4px; line-height: 1.35; overflow-wrap: anywhere; }
+.line.past { color: var(--dim); }
+.line.cur { color: var(--accent); }
+.line .w.sung { font-weight: 700; }
+.message { padding: 8px; color: var(--dim); text-align: center; }
+.status { flex: none; min-height: 0; font-size: 11px; color: var(--dim); text-align: center; }
+.status:empty { display: none; }
+.status.link { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+/* Lists */
+.list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.item {
+  display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 4px; cursor: pointer;
+  content-visibility: auto; contain-intrinsic-size: auto 26px;
+}
+.item:hover { background: var(--btn); }
+.item.sel { background: var(--row-sel); }
+.item .mark { width: 16px; flex: none; color: var(--dim); font-size: 10px; text-align: center; }
+.item .mark.now { color: var(--accent); }
+.item .mark:is(:first-child) { font-family: "Segoe UI Symbol", "Segoe UI Emoji", sans-serif; }
+.item .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .go { flex: none; display: none; gap: 4px; }
+.item.sel .go { display: flex; }
+.chips { gap: 4px; }

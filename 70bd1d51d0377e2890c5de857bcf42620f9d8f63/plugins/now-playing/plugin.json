@@ -1,0 +1,29 @@
+{
+  "id": "now-playing",
+  "version": "1.1.0",
+  "api": 2,
+  "layer": "light",
+  "name": {
+    "en": "Now playing", "zh-CN": "正在播放", "zh-TW": "正在播放", "ja": "再生中", "ko": "지금 재생 중", "de": "Läuft gerade",
+    "fr": "En cours de lecture", "es": "Reproduciendo", "pt-BR": "Tocando agora", "ru": "Сейчас играет", "it": "In riproduzione"
+  },
+  "description": {
+    "en": "The song or video playing now, with its cover, and buttons to pause it and skip. Shows what is playing in QQ Music, foobar2000, LX Music and Edge. NetEase Cloud Music needs its switch 设置 › 系统 › 开启SMTC turned on first. Kuwo Music, AIMP and VLC 3 do not tell Windows what they play.",
+    "zh-CN": "显示正在播放的歌曲或视频和它的封面，可以暂停和切歌。能显示 QQ音乐、foobar2000、洛雪音乐助手和 Edge 浏览器里正在播放的内容。网易云音乐要先在它的「设置 › 系统」里打开「开启SMTC」。酷我音乐、AIMP 和 VLC 3 不把播放内容告诉 Windows，显示不了。",
+    "zh-TW": "顯示正在播放的歌曲或影片和它的封面，可以暫停和切歌。能顯示 QQ音樂、foobar2000、洛雪音樂助手和 Edge 瀏覽器裡正在播放的內容。網易雲音樂要先在它的「设置 › 系统」裡打開「开启SMTC」。酷我音樂、AIMP 和 VLC 3 不把播放內容告訴 Windows，顯示不了。",
+    "ja": "再生中の曲や動画とそのジャケットを表示し、一時停止や曲の切り替えができます。QQ Music、foobar2000、LX Music、Edge で再生中の内容を表示できます。NetEase Cloud Music は先に「设置 › 系统 › 开启SMTC」をオンにしてください。Kuwo Music、AIMP、VLC 3 は再生中の内容を Windows に伝えないため、表示できません。",
+    "ko": "지금 재생 중인 노래나 동영상과 표지를 보여 주고, 일시 정지하거나 곡을 넘길 수 있습니다. QQ Music, foobar2000, LX Music, Edge에서 재생 중인 내용을 보여 줍니다. NetEase Cloud Music은 먼저 「设置 › 系统 › 开启SMTC」를 켜야 합니다. Kuwo Music, AIMP, VLC 3은 재생 중인 내용을 Windows에 알리지 않아 표시할 수 없습니다.",
+    "de": "Das Lied oder Video, das gerade läuft, mit Cover, und Tasten zum Anhalten und Weiterspringen. Zeigt, was in QQ Music, foobar2000, LX Music und Edge läuft. Bei NetEase Cloud Music zuerst 设置 › 系统 › 开启SMTC einschalten. Kuwo Music, AIMP und VLC 3 teilen Windows nicht mit, was sie spielen.",
+    "fr": "La chanson ou la vidéo en cours, avec sa pochette, et des boutons pour la mettre en pause et passer au suivant. Affiche ce qui joue dans QQ Music, foobar2000, LX Music et Edge. NetEase Cloud Music : activez d'abord 设置 › 系统 › 开启SMTC. Kuwo Music, AIMP et VLC 3 ne disent pas à Windows ce qu'ils jouent.",
+    "es": "La canción o el vídeo que se reproduce, con su portada, y botones para pausar y saltar. Muestra lo que se reproduce en QQ Music, foobar2000, LX Music y Edge. En NetEase Cloud Music hay que activar antes 设置 › 系统 › 开启SMTC. Kuwo Music, AIMP y VLC 3 no indican a Windows lo que reproducen.",
+    "pt-BR": "A música ou o vídeo que está tocando, com a capa, e botões para pausar e pular. Mostra o que está tocando no QQ Music, foobar2000, LX Music e Edge. No NetEase Cloud Music é preciso ativar antes 设置 › 系统 › 开启SMTC. Kuwo Music, AIMP e VLC 3 não informam ao Windows o que tocam.",
+    "ru": "Песня или видео, которое сейчас играет, с обложкой и кнопками паузы и переключения. Показывает, что играет в QQ Music, foobar2000, LX Music и Edge. В NetEase Cloud Music сначала нужно включить 设置 › 系统 › 开启SMTC. Kuwo Music, AIMP и VLC 3 не сообщают Windows, что они играют, поэтому показать их нельзя.",
+    "it": "Il brano o il video in riproduzione, con la copertina, e pulsanti per metterlo in pausa e passare al successivo. Mostra ciò che suona in QQ Music, foobar2000, LX Music ed Edge. Per NetEase Cloud Music attiva prima 设置 › 系统 › 开启SMTC. Kuwo Music, AIMP e VLC 3 non dicono a Windows cosa riproducono."
+  },
+  "author": "DayuanJiang",
+  "minPecoFence": "0.5.7",
+  "permissions": {
+    "media": "control",
+    "apps": ["spotify.exe"]
+  }
+}
